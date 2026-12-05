@@ -398,6 +398,60 @@ describe('DailySignupView admin sign-up controls', () => {
     expect(post.headers.get('Authorization')).toBe('Bearer admin-token');
   });
 
+  test('admin can stamp an added player with a local signup time converted to UTC', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: playerProfile, loading: false, isAdmin: true });
+    installFetch([other], async (request) => {
+      if (request.url.endsWith('/signups/admin') && request.method === 'POST') {
+        return jsonResponse({ ...other, id: 202, player_profile_id: 8, player_name: 'Terry Fuerst' });
+      }
+      return null;
+    });
+    render(<DailySignupView selectedDate={selectedDate} />);
+
+    const localTime = '2026-11-30T11:20';
+    fireEvent.change(await screen.findByLabelText('Signup time'), { target: { value: localTime } });
+    const picker = screen.getByLabelText('Player to add');
+    await waitFor(() => expect(within(picker).getAllByRole('option')).toHaveLength(2));
+    fireEvent.change(picker, { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    expect(await screen.findByText('Added Terry Fuerst.')).toBeInTheDocument();
+    const post = fetch.mock.calls.map(([r]) => r).find(r => r.url.endsWith('/signups/admin') && r.method === 'POST');
+    expect(JSON.parse(await post.clone().text())).toEqual({
+      date: selectedDate,
+      player_profile_id: 8,
+      signup_time: new Date(localTime).toISOString(),
+    });
+  });
+
+  test('admin can edit an existing signup time', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: playerProfile, loading: false, isAdmin: true });
+    installFetch([other], async (request) => {
+      if (request.url.endsWith('/signups/admin/201/signup-time') && request.method === 'PATCH') {
+        return jsonResponse({ ...other, signup_time: '2026-11-30T19:20:00.000Z' });
+      }
+      return null;
+    });
+    render(<DailySignupView selectedDate={selectedDate} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit signup time for Gregg Colburn' }));
+    const timeInput = screen.getByLabelText('Signup time for Gregg Colburn');
+    const stored = new Date(other.signup_time);
+    const pad = (n) => String(n).padStart(2, '0');
+    expect(timeInput.value).toBe(
+      `${stored.getFullYear()}-${pad(stored.getMonth() + 1)}-${pad(stored.getDate())}T${pad(stored.getHours())}:${pad(stored.getMinutes())}`,
+    );
+    const localTime = '2026-11-30T11:20';
+    fireEvent.change(timeInput, { target: { value: localTime } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save signup time' }));
+
+    await waitFor(() => expect(fetch.mock.calls.some(([r]) => r.method === 'PATCH')).toBe(true));
+    const patch = fetch.mock.calls.map(([r]) => r).find(r => r.method === 'PATCH');
+    expect(patch.url).toMatch(/\/signups\/admin\/201\/signup-time$/);
+    expect(patch.headers.get('Authorization')).toBe('Bearer admin-token');
+    expect(JSON.parse(await patch.clone().text())).toEqual({ signup_time: new Date(localTime).toISOString() });
+  });
+
   test('admin can remove someone else after confirming, with the auth token', async () => {
     mockUsePlayerProfile.mockReturnValue({ profile: playerProfile, loading: false, isAdmin: true });
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -423,6 +477,8 @@ describe('DailySignupView admin sign-up controls', () => {
 
     expect(await screen.findByText('Gregg Colburn')).toBeInTheDocument();
     expect(screen.queryByLabelText('Player to add')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Signup time')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove Gregg Colburn' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit signup time for Gregg Colburn' })).not.toBeInTheDocument();
   });
 });

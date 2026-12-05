@@ -5051,6 +5051,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/signups/admin/{signup_id}/signup-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin Set Signup Time */
+        patch: operations["admin_set_signup_time_signups_admin__signup_id__signup_time_patch"];
+        trace?: never;
+    };
     "/signups/tee-times/{date}": {
         parameters: {
             query?: never;
@@ -5552,6 +5569,25 @@ export interface components {
             notes?: string | null;
             /** Player Profile Id */
             player_profile_id: number;
+            /** Signup Time */
+            signup_time?: string | null;
+        };
+        /**
+         * AdminSignupTimeUpdate
+         * @description Move a sign-up in the day's order, or put a cancelled one back.
+         *
+         *     ``signup_time`` is ISO-8601 and UTC when it has no offset. ``reactivate``
+         *     returns a cancelled sign-up to ``signed_up`` and leaves its original
+         *     ``signup_time`` in place unless a new one is sent too.
+         */
+        AdminSignupTimeUpdate: {
+            /**
+             * Reactivate
+             * @default false
+             */
+            reactivate: boolean;
+            /** Signup Time */
+            signup_time?: string | null;
         };
         /** AdminTestEmailRequest */
         AdminTestEmailRequest: {
@@ -15783,6 +15819,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    admin_set_signup_time_signups_admin__signup_id__signup_time_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                signup_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSignupTimeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailySignupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

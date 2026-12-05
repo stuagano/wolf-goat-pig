@@ -8,7 +8,8 @@ import { acquireAccessToken, apiTokenOptions } from '../../services/authToken';
  * Admin-only: put a player on this day's sign-up sheet
  * (e.g. someone who asked an organizer by text).
  *   GET  /signups/admin/players — active profiles, roster name or profile name
- *   POST /signups/admin {date, player_profile_id}
+ *   POST /signups/admin {date, player_profile_id, signup_time?}
+ * Optional signup time is local and sent as UTC. Blank stamps the player at now.
  */
 const authHeaders = async getAccessTokenSilently => ({
   Authorization: `Bearer ${await acquireAccessToken(getAccessTokenSilently, apiTokenOptions)}`,
@@ -18,6 +19,7 @@ export default function AdminAddSignup({ date, signedUpProfileIds = [], onAdded 
   const { getAccessTokenSilently } = useAuth0();
   const [players, setPlayers] = useState([]);
   const [choice, setChoice] = useState('');
+  const [signupTime, setSignupTime] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
 
@@ -45,12 +47,19 @@ export default function AdminAddSignup({ date, signedUpProfileIds = [], onAdded 
     if (!player) return;
     setBusy(true); setMessage(null);
     try {
+      const body = { date, player_profile_id: player.id };
+      if (signupTime) {
+        const parsed = new Date(signupTime);
+        if (Number.isNaN(parsed.getTime())) throw new Error('Signup time is not a valid date.');
+        body.signup_time = parsed.toISOString();
+      }
       const { error } = await api.POST('/signups/admin', {
         headers: await authHeaders(getAccessTokenSilently),
-        body: { date, player_profile_id: player.id },
+        body,
       });
       if (error) throw new Error(errorDetail(error) || 'Could not add that player');
       setChoice('');
+      setSignupTime('');
       setMessage({ error: false, text: `Added ${player.name || player.legacy_name}.` });
       onAdded?.();
     } catch (err) {
@@ -82,6 +91,19 @@ export default function AdminAddSignup({ date, signedUpProfileIds = [], onAdded 
         >
           {busy ? 'Adding…' : 'Add'}
         </button>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
+        <label htmlFor="admin-signup-time" style={{ fontSize: '12px', color: '#6b7280' }}>Signup time</label>
+        <input
+          id="admin-signup-time"
+          type="datetime-local"
+          aria-label="Signup time"
+          value={signupTime}
+          onChange={e => setSignupTime(e.target.value)}
+          disabled={busy}
+          style={{ padding: '4px 6px', border: '1px solid #d1d5db', borderRadius: '6px', color: '#374151' }}
+        />
+        <span style={{ fontSize: '12px', color: '#9ca3af' }}>Optional, local time</span>
       </div>
       {message && (
         <div role={message.error ? 'alert' : 'status'} style={{ marginTop: '6px', fontSize: '13px', color: message.error ? '#b91c1c' : '#047857' }}>
