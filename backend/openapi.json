@@ -91,6 +91,18 @@
             "exclusiveMinimum": 0.0,
             "title": "Player Profile Id",
             "type": "integer"
+          },
+          "signup_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO-8601 time this player joined the list. UTC when no offset is given. Omit to stamp the sign-up at the current time.",
+            "title": "Signup Time"
           }
         },
         "required": [
@@ -98,6 +110,31 @@
           "player_profile_id"
         ],
         "title": "AdminSignupCreate",
+        "type": "object"
+      },
+      "AdminSignupTimeUpdate": {
+        "description": "Move a sign-up in the day's order, or put a cancelled one back.\n\n``signup_time`` is ISO-8601 and UTC when it has no offset. ``reactivate``\nreturns a cancelled sign-up to ``signed_up`` and leaves its original\n``signup_time`` in place unless a new one is sent too.",
+        "properties": {
+          "reactivate": {
+            "default": false,
+            "description": "Set a cancelled sign-up back to signed_up without changing its signup_time.",
+            "title": "Reactivate",
+            "type": "boolean"
+          },
+          "signup_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO-8601 queue time. UTC when no offset is given. Omit to keep the current time.",
+            "title": "Signup Time"
+          }
+        },
+        "title": "AdminSignupTimeUpdate",
         "type": "object"
       },
       "AdminTestEmailRequest": {
@@ -18252,6 +18289,64 @@
           }
         ],
         "summary": "List Signup Players",
+        "tags": [
+          "signups"
+        ]
+      }
+    },
+    "/signups/admin/{signup_id}/signup-time": {
+      "patch": {
+        "description": "Change one sign-up's queue time, or reactivate a cancelled sign-up.\n\nAdmins only. Reactivating keeps the original signup_time unless a new\nsignup_time is sent as well, and fails when that player already has an\nactive sign-up on the same day.",
+        "operationId": "admin_set_signup_time_signups_admin__signup_id__signup_time_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "signup_id",
+            "required": true,
+            "schema": {
+              "title": "Signup Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSignupTimeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailySignupResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Set Signup Time",
         "tags": [
           "signups"
         ]

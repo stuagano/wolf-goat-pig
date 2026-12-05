@@ -7,6 +7,7 @@ import { acquireAccessToken, apiTokenOptions } from '../../services/authToken';
 import { api } from '../../api/client';
 import { errorDetail } from '../../api/http';
 import AdminAddSignup from './AdminAddSignup';
+import AdminEditSignupTime from './AdminEditSignupTime';
 import DayTeeTimes from './DayTeeTimes';
 import { apiConfig } from '../../config/api.config';
 
@@ -726,6 +727,14 @@ const DailySignupView = ({ selectedDate: initialDate, onBack }) => {
                                 hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short',
                               })}
                             </time>
+                          )}
+                          {isAdmin && (
+                            <AdminEditSignupTime
+                              signupId={player.id}
+                              playerName={player.player_name}
+                              signupTime={player.signup_time}
+                              onSaved={() => loadWeeklyData(currentWeekStart)}
+                            />
                           )}
                         </td>
                         <td style={{ padding: '6px 8px', color: '#6b7280', fontSize: '13px' }}>
