@@ -3,6 +3,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { roundPath } from '../components/game/leaderboard/roundLink';
 import ScorecardLink from '../components/game/leaderboard/ScorecardLink';
 import { apiConfig } from '../config/api.config';
+import { profileTotals } from './playerProfileTotals';
 import { useAccessToken } from '../hooks/useAccessToken';
 import { usePlayerProfile } from '../hooks/usePlayerProfile';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
@@ -61,6 +62,10 @@ const PlayerProfilePage = () => {
   const [showcaseError, setShowcaseError] = useState(null);
   const [expandedRound, setExpandedRound] = useState(null);
   const [venmoHandle, setVenmoHandle] = useState(null);
+  const [fullHistory, setFullHistory] = useState(null);
+  const [showAllRounds, setShowAllRounds] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [historyError, setHistoryError] = useState(null);
 
   const load = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -89,6 +94,9 @@ const PlayerProfilePage = () => {
   };
 
   useEffect(() => {
+    setFullHistory(null);
+    setShowAllRounds(false);
+    setHistoryError(null);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerId, features.livsow]);
@@ -206,17 +214,36 @@ const PlayerProfilePage = () => {
   const remainingBadges = Math.max(0, (total_badges ?? badges.length) - badges.length);
   const lockedSlots = Math.min(remainingBadges, LOCKED_PREVIEW_COUNT);
 
-  const roundsWithoutDetail = game_history.filter(g => !g.holes || g.holes.length === 0).length;
+  const totals = profileTotals(profile);
+  const { knownAppearances, scoredCount, incompleteCount, totalQuarters, avgQuarters, roundsWithDetail } = totals;
+  const roundsWithoutDetail = knownAppearances - roundsWithDetail;
+  const visibleHistory = showAllRounds && fullHistory ? fullHistory : game_history;
+  const hasMoreRounds = knownAppearances > game_history.length;
 
-  // Quarters are the club's only standing metric, and `game_history` (sheet +
-  // attested + in-app) is the complete record — the player_statistics table
-  // only covers rounds scored live in the app.
-  // Only accepted, score-eligible totals may be summed or averaged. A NULL
-  // quarters value is unknown, so it cannot enter either the sum or the
-  // denominator; known appearances are reported separately.
-  const scored = game_history.filter(g => g.score != null && g.score_eligible !== false);
-  const totalQuarters = scored.length ? scored.reduce((sum, g) => sum + g.score, 0) : null;
-  const avgQuarters = scored.length ? totalQuarters / scored.length : null;
+  const showAllHistory = async () => {
+    if (fullHistory) {
+      setShowAllRounds(true);
+      setExpandedRound(null);
+      return;
+    }
+    setLoadingHistory(true);
+    setHistoryError(null);
+    try {
+      const res = await fetch(`${API_URL}/players/${playerId}/public-profile?history_limit=0`);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || 'Could not load every round');
+      }
+      const data = await res.json();
+      setFullHistory(Array.isArray(data.game_history) ? data.game_history : []);
+      setShowAllRounds(true);
+      setExpandedRound(null);
+    } catch (e) {
+      setHistoryError(e.message);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
 
   return (
     <div className="wgp-clubhouse wgp-profile">
@@ -295,11 +322,11 @@ const PlayerProfilePage = () => {
 
           <div className="wgp-profile__scoreboard">
             {[
-              { label: 'Known appearances (shown)', value: game_history.length },
-              { label: 'Scored rounds (shown)', value: scored.length },
-              { label: 'Incomplete / provisional (shown)', value: game_history.length - scored.length },
-              { label: 'Quarters (shown)', value: totalQuarters == null ? 'Unavailable' : formatScore(totalQuarters) },
-              { label: 'Avg Quarters (scored, shown)', value: avgQuarters == null ? 'Unavailable' : formatScore(avgQuarters) },
+              { label: 'Known appearances', value: knownAppearances },
+              { label: 'Scored rounds', value: scoredCount },
+              { label: 'Incomplete / provisional', value: incompleteCount },
+              { label: 'Quarters', value: totalQuarters == null ? 'Unavailable' : formatScore(totalQuarters) },
+              { label: 'Avg Quarters (scored)', value: avgQuarters == null ? 'Unavailable' : formatScore(avgQuarters) },
             ].map(({ label, value }) => (
               <div key={label} className="wgp-profile__stat">
                 <div className="wgp-profile__stat-value">{value}</div>
@@ -336,13 +363,13 @@ const PlayerProfilePage = () => {
         {/* Game history — actual played/scored rounds */}
         <div className="wgp-clubhouse__section">
           <span className="wgp-clubhouse__section-title">
-            Game History {game_history.length > 0 && <span className="wgp-clubhouse__section-count">({game_history.length})</span>}
+            Game History {knownAppearances > 0 && <span className="wgp-clubhouse__section-count">({knownAppearances})</span>}
           </span>
-          {game_history.length === 0 ? (
+          {visibleHistory.length === 0 ? (
             <p className="wgp-clubhouse__empty">No recorded rounds yet</p>
           ) : (
             <div className="wgp-profile__ledger">
-              {game_history.map((g, i) => {
+              {visibleHistory.map((g, i) => {
                 const hasHoleDetail = Array.isArray(g.holes) && g.holes.length > 0;
                 const isExpanded = expandedRound === i;
                 return (
@@ -387,10 +414,28 @@ const PlayerProfilePage = () => {
               })}
             </div>
           )}
+          {hasMoreRounds && (
+            <button
+              type="button"
+              className="wgp-profile__show-all"
+              disabled={loadingHistory}
+              onClick={() => {
+                if (showAllRounds) {
+                  setShowAllRounds(false);
+                  setExpandedRound(null);
+                  return;
+                }
+                showAllHistory();
+              }}
+            >
+              {loadingHistory ? 'Loading…' : showAllRounds ? 'Show recent' : 'Show all'}
+            </button>
+          )}
+          {historyError && <p className="wgp-profile__upload-error">{historyError}</p>}
           {roundsWithoutDetail > 0 && (
             <p className="wgp-profile__badges-hint">
               💡 Score live in the app or scan your scorecard to capture hole-by-hole detail for future rounds
-              {game_history.length > roundsWithoutDetail ? ` (${game_history.length - roundsWithoutDetail} of ${game_history.length} rounds already have it)` : ''}.
+              {knownAppearances > roundsWithoutDetail ? ` (${roundsWithDetail} of ${knownAppearances} rounds already have it)` : ''}.
             </p>
           )}
         </div>

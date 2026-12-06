@@ -325,6 +325,23 @@
   font-style: italic;
 }
 
+.wgp-profile__show-all {
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--wgp-rule);
+  background: transparent;
+  color: var(--wgp-green);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.wgp-profile__show-all:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 /* ---- Responsive ---- */
 
 @media (max-width: 480px) {

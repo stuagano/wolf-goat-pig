@@ -49,6 +49,14 @@ from .players import (
     PlayerStatisticsResponse,
     PublicPlayerProfileResponse,
 )
+from .public_profile import (
+    PublicProfileBadge,
+    PublicProfileHistorySummary,
+    PublicProfileHole,
+    PublicProfilePage,
+    PublicProfileRound,
+    PublicProfileStats,
+)
 from .signups import (
     DailyMessageCreate,
     DailyMessageResponse,
@@ -96,6 +104,12 @@ __all__ = [
     "PlayerProfileCreate",
     "PlayerProfileResponse",
     "PublicPlayerProfileResponse",
+    "PublicProfileBadge",
+    "PublicProfileHistorySummary",
+    "PublicProfileHole",
+    "PublicProfilePage",
+    "PublicProfileRound",
+    "PublicProfileStats",
     "PlayerProfileUpdate",
     "PlayerProfileWithStats",
     "PlayerStatisticsResponse",

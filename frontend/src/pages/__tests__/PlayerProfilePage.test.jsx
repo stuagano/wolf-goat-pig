@@ -85,17 +85,18 @@ describe('PlayerProfilePage game history', () => {
     mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
     renderPage();
 
-    expect(await screen.findByText('Quarters (shown)')).toBeInTheDocument();
-    expect(screen.getByText('Avg Quarters (scored, shown)')).toBeInTheDocument();
+    expect(await screen.findByText('Quarters')).toBeInTheDocument();
+    expect(screen.getByText('Avg Quarters (scored)')).toBeInTheDocument();
     expect(screen.queryByText('Wins')).toBeNull();
+    expect(screen.queryByText(/\(shown\)/)).toBeNull();
 
     const scoreboard = [...document.querySelectorAll('.wgp-profile__stat')].map(el => el.textContent);
     expect(scoreboard).toEqual([
-      '2Known appearances (shown)',
-      '2Scored rounds (shown)',
-      '0Incomplete / provisional (shown)',
-      '+2Quarters (shown)',
-      '+1Avg Quarters (scored, shown)',
+      '2Known appearances',
+      '2Scored rounds',
+      '0Incomplete / provisional',
+      '+2Quarters',
+      '+1Avg Quarters (scored)',
     ]);
   });
 
@@ -111,11 +112,11 @@ describe('PlayerProfilePage game history', () => {
     }) }));
     renderPage();
 
-    expect(await screen.findByText('Scored rounds (shown)')).toBeInTheDocument();
+    expect(await screen.findByText('Scored rounds')).toBeInTheDocument();
     const scoreboard = [...document.querySelectorAll('.wgp-profile__stat')].map(el => el.textContent);
     expect(scoreboard).toEqual([
-      '3Known appearances (shown)', '1Scored rounds (shown)',
-      '2Incomplete / provisional (shown)', '+2.5Quarters (shown)', '+2.5Avg Quarters (scored, shown)',
+      '3Known appearances', '1Scored rounds',
+      '2Incomplete / provisional', '+2.5Quarters', '+2.5Avg Quarters (scored)',
     ]);
     expect(screen.getByText('Not recorded')).toBeInTheDocument();
   });
@@ -165,6 +166,64 @@ describe('PlayerProfilePage game history', () => {
 
     expect(screen.getByText(/Score live in the app or scan your scorecard/)).toBeInTheDocument();
     expect(screen.getByText(/1 of 2 rounds already have it/)).toBeInTheDocument();
+  });
+
+  test('scoreboard counts every round while the list stays collapsed until Show all', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
+    const summary = {
+      known_appearances: 3,
+      scored_rounds: 2,
+      incomplete_rounds: 1,
+      total_quarters: 6.5,
+      avg_quarters: 3.25,
+      rounds_with_hole_detail: 1,
+    };
+    const recent = [
+      { date: '2026-06-13', location: 'Wingpoint', score: 4, score_eligible: true, holes: null },
+      { date: '2026-06-06', location: 'Wingpoint', score: null, score_eligible: false, holes: null },
+    ];
+    const older = {
+      date: '2026-05-01',
+      location: 'Older Course',
+      score: 2.5,
+      score_eligible: true,
+      holes: [{ hole: 1, quarters: 2.5, gross_score: 4 }],
+    };
+    global.fetch = vi.fn(async (url) => {
+      const href = String(url);
+      if (href.includes('/public-profile')) {
+        const full = href.includes('history_limit=0');
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            history_summary: summary,
+            game_history: full ? [...recent, older] : recent,
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    renderPage();
+
+    expect(await screen.findByText('Known appearances')).toBeInTheDocument();
+    const scoreboard = [...document.querySelectorAll('.wgp-profile__stat')].map(el => el.textContent);
+    expect(scoreboard).toEqual([
+      '3Known appearances', '2Scored rounds',
+      '1Incomplete / provisional', '+6.5Quarters', '+3.25Avg Quarters (scored)',
+    ]);
+    expect(screen.getByText(/Game History/)).toHaveTextContent('(3)');
+    expect(screen.queryByText('Older Course')).toBeNull();
+    expect(screen.getByText(/1 of 3 rounds already have it/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(await screen.findByText('Older Course')).toBeInTheDocument();
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('history_limit=0'))).toBe(true);
+    expect(screen.getByText('+2.5')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show recent' }));
+    expect(screen.queryByText('Older Course')).toBeNull();
+    expect(screen.getByText('+6.5')).toBeInTheDocument();
   });
 });
 
