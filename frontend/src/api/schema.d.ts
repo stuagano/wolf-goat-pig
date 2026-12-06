@@ -4458,7 +4458,9 @@ export interface paths {
          * @description Public profile — no auth required.
          *
          *     Name, handicap, avatar, and game history only. Venmo and GHIN stay on
-         *     the authenticated member-contacts list.
+         *     the authenticated member-contacts list. ``history_summary`` counts every
+         *     round; ``game_history`` is the most recent slice unless ``history_limit``
+         *     asks for more.
          */
         get: operations["get_public_player_profile_players__player_id__public_profile_get"];
         put?: never;
@@ -5064,7 +5066,14 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Admin Set Signup Time */
+        /**
+         * Admin Set Signup Time
+         * @description Change one sign-up's queue time, or reactivate a cancelled sign-up.
+         *
+         *     Admins only. Reactivating keeps the original signup_time unless a new
+         *     signup_time is sent as well, and fails when that player already has an
+         *     active sign-up on the same day.
+         */
         patch: operations["admin_set_signup_time_signups_admin__signup_id__signup_time_patch"];
         trace?: never;
     };
@@ -5569,7 +5578,10 @@ export interface components {
             notes?: string | null;
             /** Player Profile Id */
             player_profile_id: number;
-            /** Signup Time */
+            /**
+             * Signup Time
+             * @description ISO-8601 time this player joined the list. UTC when no offset is given. Omit to stamp the sign-up at the current time.
+             */
             signup_time?: string | null;
         };
         /**
@@ -5583,10 +5595,14 @@ export interface components {
         AdminSignupTimeUpdate: {
             /**
              * Reactivate
+             * @description Set a cancelled sign-up back to signed_up without changing its signup_time.
              * @default false
              */
             reactivate: boolean;
-            /** Signup Time */
+            /**
+             * Signup Time
+             * @description ISO-8601 queue time. UTC when no offset is given. Omit to keep the current time.
+             */
             signup_time?: string | null;
         };
         /** AdminTestEmailRequest */
@@ -7022,6 +7038,154 @@ export interface components {
             role: "normal" | "admin" | "super_admin";
             /** Updated At */
             updated_at?: string | null;
+        };
+        /** PublicProfileBadge */
+        PublicProfileBadge: {
+            /** Category */
+            category?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Earned At */
+            earned_at?: string | null;
+            /** Emoji */
+            emoji?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Rarity */
+            rarity?: string | null;
+            /**
+             * Showcased
+             * @default false
+             */
+            showcased: boolean;
+        };
+        /**
+         * PublicProfileHistorySummary
+         * @description Quarters totals over every round, not the ``game_history`` slice.
+         */
+        PublicProfileHistorySummary: {
+            /** Avg Quarters */
+            avg_quarters?: number | null;
+            /** Incomplete Rounds */
+            incomplete_rounds: number;
+            /** Known Appearances */
+            known_appearances: number;
+            /**
+             * Rounds With Hole Detail
+             * @default 0
+             */
+            rounds_with_hole_detail: number;
+            /** Scored Rounds */
+            scored_rounds: number;
+            /** Total Quarters */
+            total_quarters?: number | null;
+        };
+        /** PublicProfileHole */
+        PublicProfileHole: {
+            /** Gross Score */
+            gross_score?: number | null;
+            /** Hole */
+            hole?: number | null;
+            /** Quarters */
+            quarters?: number | null;
+        };
+        /** PublicProfilePage */
+        PublicProfilePage: {
+            /** Available Days */
+            available_days?: number[];
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /** Badges */
+            badges?: components["schemas"]["PublicProfileBadge"][];
+            /** Created At */
+            created_at?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Game History */
+            game_history?: components["schemas"]["PublicProfileRound"][];
+            /** Handicap */
+            handicap?: number | null;
+            /**
+             * Has Avatar Image
+             * @default false
+             */
+            has_avatar_image: boolean;
+            history_summary: components["schemas"]["PublicProfileHistorySummary"];
+            /** Id */
+            id: number;
+            /** Last Played */
+            last_played?: string | null;
+            /** Name */
+            name: string;
+            stats: components["schemas"]["PublicProfileStats"];
+            /**
+             * Total Badges
+             * @default 0
+             */
+            total_badges: number;
+        };
+        /** PublicProfileRound */
+        PublicProfileRound: {
+            /** Date */
+            date?: string | null;
+            /** Detail Coverage */
+            detail_coverage?: string | null;
+            /** Duration */
+            duration?: string | null;
+            /** Game Id */
+            game_id?: string | null;
+            /** Group */
+            group?: string | null;
+            /** Holes */
+            holes?: components["schemas"]["PublicProfileHole"][] | null;
+            /** Location */
+            location?: string | null;
+            /** Participant Id */
+            participant_id?: string | null;
+            /** Score */
+            score?: number | null;
+            /** Score Eligible */
+            score_eligible?: boolean | null;
+            /** Source */
+            source?: string | null;
+        };
+        /**
+         * PublicProfileStats
+         * @description In-app player_statistics row. Not the sheet-plus-app history totals.
+         */
+        PublicProfileStats: {
+            /**
+             * Games Played
+             * @default 0
+             */
+            games_played: number;
+            /**
+             * Games Won
+             * @default 0
+             */
+            games_won: number;
+            /**
+             * Incomplete Round Count
+             * @default 0
+             */
+            incomplete_round_count: number;
+            /**
+             * Known Participation Count
+             * @default 0
+             */
+            known_participation_count: number;
+            /**
+             * Solo Wins
+             * @default 0
+             */
+            solo_wins: number | null;
+            /**
+             * Total Earnings
+             * @default 0
+             */
+            total_earnings: number;
         };
         /** RecipientAttestation */
         RecipientAttestation: {
@@ -14771,7 +14935,10 @@ export interface operations {
     };
     get_public_player_profile_players__player_id__public_profile_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description How many most-recent rounds to include in game_history. Defaults to 20. Pass 0 to include every round. history_summary always covers the full record. */
+                history_limit?: number;
+            };
             header?: never;
             path: {
                 player_id: number;
@@ -14786,9 +14953,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicProfilePage"];
                 };
             };
             /** @description Validation Error */

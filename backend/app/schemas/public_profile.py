@@ -1,0 +1,77 @@
+"""Public player profile page payload.
+
+``game_history`` is the most recent slice (20 unless the caller asks for more).
+``history_summary`` always counts every round the player has.
+"""
+
+from pydantic import BaseModel, Field
+
+
+class PublicProfileHole(BaseModel):
+    hole: int | None = None
+    quarters: float | None = None
+    gross_score: float | None = None
+
+
+class PublicProfileRound(BaseModel):
+    date: str | None = None
+    location: str | None = None
+    group: str | None = None
+    score: float | None = None
+    duration: str | None = None
+    source: str | None = None
+    game_id: str | None = None
+    participant_id: str | None = None
+    score_eligible: bool | None = None
+    detail_coverage: str | None = None
+    holes: list[PublicProfileHole] | None = None
+
+
+class PublicProfileHistorySummary(BaseModel):
+    """Quarters totals over every round, not the ``game_history`` slice."""
+
+    known_appearances: int
+    scored_rounds: int
+    incomplete_rounds: int
+    total_quarters: float | None = None
+    avg_quarters: float | None = None
+    rounds_with_hole_detail: int = 0
+
+
+class PublicProfileBadge(BaseModel):
+    id: int
+    name: str
+    description: str | None = None
+    rarity: str | None = None
+    category: str | None = None
+    emoji: str | None = None
+    earned_at: str | None = None
+    showcased: bool = False
+
+
+class PublicProfileStats(BaseModel):
+    """In-app player_statistics row. Not the sheet-plus-app history totals."""
+
+    games_played: int = 0
+    known_participation_count: int = 0
+    incomplete_round_count: int = 0
+    games_won: int = 0
+    total_earnings: float = 0.0
+    solo_wins: int | None = 0
+
+
+class PublicProfilePage(BaseModel):
+    id: int
+    name: str
+    handicap: float | None = None
+    description: str | None = None
+    avatar_url: str | None = None
+    has_avatar_image: bool = False
+    last_played: str | None = None
+    created_at: str | None = None
+    available_days: list[int] = Field(default_factory=list)
+    game_history: list[PublicProfileRound] = Field(default_factory=list)
+    history_summary: PublicProfileHistorySummary
+    badges: list[PublicProfileBadge] = Field(default_factory=list)
+    total_badges: int = 0
+    stats: PublicProfileStats
