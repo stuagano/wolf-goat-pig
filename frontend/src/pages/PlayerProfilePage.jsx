@@ -50,6 +50,7 @@ const PlayerProfilePage = () => {
   const { getToken } = useAccessToken();
   const { profile: myProfile } = usePlayerProfile();
   const fileInputRef = useRef(null);
+  const historyRequestRef = useRef(0);
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -94,9 +95,11 @@ const PlayerProfilePage = () => {
   };
 
   useEffect(() => {
+    historyRequestRef.current += 1;
     setFullHistory(null);
     setShowAllRounds(false);
     setHistoryError(null);
+    setLoadingHistory(false);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerId, features.livsow]);
@@ -226,6 +229,8 @@ const PlayerProfilePage = () => {
       setExpandedRound(null);
       return;
     }
+    const requestId = historyRequestRef.current + 1;
+    historyRequestRef.current = requestId;
     setLoadingHistory(true);
     setHistoryError(null);
     try {
@@ -235,13 +240,15 @@ const PlayerProfilePage = () => {
         throw new Error(data.detail || 'Could not load every round');
       }
       const data = await res.json();
+      if (historyRequestRef.current !== requestId) return;
       setFullHistory(Array.isArray(data.game_history) ? data.game_history : []);
       setShowAllRounds(true);
       setExpandedRound(null);
     } catch (e) {
+      if (historyRequestRef.current !== requestId) return;
       setHistoryError(e.message);
     } finally {
-      setLoadingHistory(false);
+      if (historyRequestRef.current === requestId) setLoadingHistory(false);
     }
   };
 

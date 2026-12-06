@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import PlayerProfilePage from '../PlayerProfilePage';
 import { useAuth0 as mockUseAuth0 } from '@auth0/auth0-react';
 
@@ -224,6 +224,89 @@ describe('PlayerProfilePage game history', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show recent' }));
     expect(screen.queryByText('Older Course')).toBeNull();
     expect(screen.getByText('+6.5')).toBeInTheDocument();
+  });
+
+  test('a late show-all response does not replace the next player', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
+    let releaseFullHistory;
+    const fullHistoryGate = new Promise((resolve) => {
+      releaseFullHistory = resolve;
+    });
+    const summary = {
+      known_appearances: 2,
+      scored_rounds: 1,
+      incomplete_rounds: 1,
+      total_quarters: 4,
+      avg_quarters: 4,
+      rounds_with_hole_detail: 0,
+    };
+    global.fetch = vi.fn(async (url) => {
+      const href = String(url);
+      if (href.includes('history_limit=0')) {
+        await fullHistoryGate;
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            history_summary: summary,
+            game_history: [{ date: '2026-05-01', location: 'Stale Course', score: 9 }],
+          }),
+        };
+      }
+      if (href.includes('/players/22/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            id: 22,
+            name: 'Other Golfer',
+            history_summary: summary,
+            game_history: [{ date: '2026-01-01', location: 'Other Course', score: 4 }],
+          }),
+        };
+      }
+      if (href.includes('/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            history_summary: summary,
+            game_history: [{ date: '2026-06-13', location: 'Wingpoint', score: 4 }],
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+
+    const OpenOtherProfile = () => {
+      const navigate = useNavigate();
+      return <button type="button" onClick={() => navigate('/players/22')}>Open other profile</button>;
+    };
+    render(
+      <MemoryRouter initialEntries={['/players/21']}>
+        <OpenOtherProfile />
+        <Routes>
+          <Route path="/players/:playerId" element={<PlayerProfilePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Kevin Gent')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open other profile' }));
+    expect(await screen.findByText('Other Golfer')).toBeInTheDocument();
+    expect(screen.getByText('Other Course')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show all' })).toBeEnabled();
+
+    await act(async () => {
+      releaseFullHistory();
+      await fullHistoryGate;
+    });
+
+    expect(screen.queryByText('Stale Course')).toBeNull();
+    expect(screen.getByText('Other Golfer')).toBeInTheDocument();
+    expect(screen.getByText('Other Course')).toBeInTheDocument();
+    expect(screen.queryByText('Could not load every round')).toBeNull();
   });
 });
 
