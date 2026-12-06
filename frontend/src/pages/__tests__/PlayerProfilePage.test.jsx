@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import PlayerProfilePage from '../PlayerProfilePage';
 import { useAuth0 as mockUseAuth0 } from '@auth0/auth0-react';
 
@@ -85,17 +85,18 @@ describe('PlayerProfilePage game history', () => {
     mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
     renderPage();
 
-    expect(await screen.findByText('Quarters (shown)')).toBeInTheDocument();
-    expect(screen.getByText('Avg Quarters (scored, shown)')).toBeInTheDocument();
+    expect(await screen.findByText('Quarters')).toBeInTheDocument();
+    expect(screen.getByText('Avg Quarters (scored)')).toBeInTheDocument();
     expect(screen.queryByText('Wins')).toBeNull();
+    expect(screen.queryByText(/\(shown\)/)).toBeNull();
 
     const scoreboard = [...document.querySelectorAll('.wgp-profile__stat')].map(el => el.textContent);
     expect(scoreboard).toEqual([
-      '2Known appearances (shown)',
-      '2Scored rounds (shown)',
-      '0Incomplete / provisional (shown)',
-      '+2Quarters (shown)',
-      '+1Avg Quarters (scored, shown)',
+      '2Known appearances',
+      '2Scored rounds',
+      '0Incomplete / provisional',
+      '+2Quarters',
+      '+1Avg Quarters (scored)',
     ]);
   });
 
@@ -111,11 +112,11 @@ describe('PlayerProfilePage game history', () => {
     }) }));
     renderPage();
 
-    expect(await screen.findByText('Scored rounds (shown)')).toBeInTheDocument();
+    expect(await screen.findByText('Scored rounds')).toBeInTheDocument();
     const scoreboard = [...document.querySelectorAll('.wgp-profile__stat')].map(el => el.textContent);
     expect(scoreboard).toEqual([
-      '3Known appearances (shown)', '1Scored rounds (shown)',
-      '2Incomplete / provisional (shown)', '+2.5Quarters (shown)', '+2.5Avg Quarters (scored, shown)',
+      '3Known appearances', '1Scored rounds',
+      '2Incomplete / provisional', '+2.5Quarters', '+2.5Avg Quarters (scored)',
     ]);
     expect(screen.getByText('Not recorded')).toBeInTheDocument();
   });
@@ -165,6 +166,147 @@ describe('PlayerProfilePage game history', () => {
 
     expect(screen.getByText(/Score live in the app or scan your scorecard/)).toBeInTheDocument();
     expect(screen.getByText(/1 of 2 rounds already have it/)).toBeInTheDocument();
+  });
+
+  test('scoreboard counts every round while the list stays collapsed until Show all', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
+    const summary = {
+      known_appearances: 3,
+      scored_rounds: 2,
+      incomplete_rounds: 1,
+      total_quarters: 6.5,
+      avg_quarters: 3.25,
+      rounds_with_hole_detail: 1,
+    };
+    const recent = [
+      { date: '2026-06-13', location: 'Wingpoint', score: 4, score_eligible: true, holes: null },
+      { date: '2026-06-06', location: 'Wingpoint', score: null, score_eligible: false, holes: null },
+    ];
+    const older = {
+      date: '2026-05-01',
+      location: 'Older Course',
+      score: 2.5,
+      score_eligible: true,
+      holes: [{ hole: 1, quarters: 2.5, gross_score: 4 }],
+    };
+    global.fetch = vi.fn(async (url) => {
+      const href = String(url);
+      if (href.includes('/public-profile')) {
+        const full = href.includes('history_limit=0');
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            history_summary: summary,
+            game_history: full ? [...recent, older] : recent,
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    renderPage();
+
+    expect(await screen.findByText('Known appearances')).toBeInTheDocument();
+    const scoreboard = [...document.querySelectorAll('.wgp-profile__stat')].map(el => el.textContent);
+    expect(scoreboard).toEqual([
+      '3Known appearances', '2Scored rounds',
+      '1Incomplete / provisional', '+6.5Quarters', '+3.25Avg Quarters (scored)',
+    ]);
+    expect(screen.getByText(/Game History/)).toHaveTextContent('(3)');
+    expect(screen.queryByText('Older Course')).toBeNull();
+    expect(screen.getByText(/1 of 3 rounds already have it/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(await screen.findByText('Older Course')).toBeInTheDocument();
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('history_limit=0'))).toBe(true);
+    expect(screen.getByText('+2.5')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show recent' }));
+    expect(screen.queryByText('Older Course')).toBeNull();
+    expect(screen.getByText('+6.5')).toBeInTheDocument();
+  });
+
+  test('a late show-all response does not replace the next player', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
+    let releaseFullHistory;
+    const fullHistoryGate = new Promise((resolve) => {
+      releaseFullHistory = resolve;
+    });
+    const summary = {
+      known_appearances: 2,
+      scored_rounds: 1,
+      incomplete_rounds: 1,
+      total_quarters: 4,
+      avg_quarters: 4,
+      rounds_with_hole_detail: 0,
+    };
+    global.fetch = vi.fn(async (url) => {
+      const href = String(url);
+      if (href.includes('history_limit=0')) {
+        await fullHistoryGate;
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            history_summary: summary,
+            game_history: [{ date: '2026-05-01', location: 'Stale Course', score: 9 }],
+          }),
+        };
+      }
+      if (href.includes('/players/22/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            id: 22,
+            name: 'Other Golfer',
+            history_summary: summary,
+            game_history: [{ date: '2026-01-01', location: 'Other Course', score: 4 }],
+          }),
+        };
+      }
+      if (href.includes('/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            history_summary: summary,
+            game_history: [{ date: '2026-06-13', location: 'Wingpoint', score: 4 }],
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+
+    const OpenOtherProfile = () => {
+      const navigate = useNavigate();
+      return <button type="button" onClick={() => navigate('/players/22')}>Open other profile</button>;
+    };
+    render(
+      <MemoryRouter initialEntries={['/players/21']}>
+        <OpenOtherProfile />
+        <Routes>
+          <Route path="/players/:playerId" element={<PlayerProfilePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Kevin Gent')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open other profile' }));
+    expect(await screen.findByText('Other Golfer')).toBeInTheDocument();
+    expect(screen.getByText('Other Course')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show all' })).toBeEnabled();
+
+    await act(async () => {
+      releaseFullHistory();
+      await fullHistoryGate;
+    });
+
+    expect(screen.queryByText('Stale Course')).toBeNull();
+    expect(screen.getByText('Other Golfer')).toBeInTheDocument();
+    expect(screen.getByText('Other Course')).toBeInTheDocument();
+    expect(screen.queryByText('Could not load every round')).toBeNull();
   });
 });
 

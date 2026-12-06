@@ -500,6 +500,146 @@ class TestPublicProfile:
         assert history[0]["game_id"] == "8571419c-c312-4b3c-a8bd-12ee060fd056"
         assert history[1]["game_id"] is None
 
+    def test_public_profile_summary_counts_every_round(self):
+        """Stats cover the full record. game_history stays the recent slice unless asked."""
+        from unittest.mock import MagicMock, patch
+
+        from app.services.unified_data_service import UnifiedRound
+
+        create = post_player_as_admin({"name": unique_name("FullHistory"), "handicap": 8.0})
+        player_id = create.json()["id"]
+        member = create.json()["name"]
+
+        rounds = []
+        # Newest first, matching UnifiedDataService. The default response keeps 20.
+        for index in range(18):
+            day = 28 - index
+            rounds.append(
+                UnifiedRound(
+                    date=f"{day}-Jun",
+                    date_sortable=f"2026-06-{day:02d}",
+                    group="A",
+                    member=member,
+                    score=1,
+                    location="Wing Point",
+                    source="primary_sheet",
+                    score_eligible=True,
+                    hole_scores=[{"hole": 1, "quarters": 1}] if index == 0 else None,
+                )
+            )
+        rounds.append(
+            UnifiedRound(
+                date="10-Jun",
+                date_sortable="2026-06-10",
+                group="A",
+                member=member,
+                score=None,
+                location="Wing Point",
+                source="primary_sheet",
+                score_eligible=True,
+            )
+        )
+        rounds.append(
+            UnifiedRound(
+                date="9-Jun",
+                date_sortable="2026-06-09",
+                group="A",
+                member=member,
+                score=99,
+                location="Wing Point",
+                source="database",
+                score_eligible=False,
+            )
+        )
+        for day, score, holes in (
+            (8, 2.5, [{"hole": 3, "quarters": 2.5}]),
+            (7, 2.5, None),
+            (6, 2.5, None),
+        ):
+            rounds.append(
+                UnifiedRound(
+                    date=f"{day}-Jun",
+                    date_sortable=f"2026-06-{day:02d}",
+                    group="B",
+                    member=member,
+                    score=score,
+                    location="Older Course",
+                    source="primary_sheet",
+                    score_eligible=True,
+                    hole_scores=holes,
+                )
+            )
+        rounds.append(
+            UnifiedRound(
+                date="5-Jun",
+                date_sortable="2026-06-05",
+                group="B",
+                member=member,
+                score=None,
+                location="Older Course",
+                source="primary_sheet",
+                score_eligible=False,
+            )
+        )
+        rounds.append(
+            UnifiedRound(
+                date="4-Jun",
+                date_sortable="2026-06-04",
+                group="B",
+                member=member,
+                score=0,
+                location="Older Course",
+                source="primary_sheet",
+                score_eligible=True,
+            )
+        )
+
+        fake_service = MagicMock()
+        fake_service.get_player_history.return_value = rounds
+        fake_service.get_profile_history.return_value = rounds
+
+        with patch("app.routers.players_by_id.get_unified_data_service", return_value=fake_service):
+            limited = client.get(f"/players/{player_id}/public-profile")
+            everything = client.get(f"/players/{player_id}/public-profile", params={"history_limit": 0})
+            newest_five = client.get(f"/players/{player_id}/public-profile", params={"history_limit": 5})
+            rejected = client.get(f"/players/{player_id}/public-profile", params={"history_limit": -1})
+
+        assert limited.status_code == 200
+        body = limited.json()
+        assert len(body["game_history"]) == 20
+        assert body["game_history"][0]["date"] == "2026-06-28"
+        assert body["game_history"][-1]["date"] == "2026-06-09"
+        assert all(row["location"] != "Older Course" for row in body["game_history"])
+        # A zero and the older 2.5s change the full total; the recent slice would sum to 18.
+        summary = body["history_summary"]
+        assert summary == {
+            "known_appearances": 25,
+            "scored_rounds": 22,
+            "incomplete_rounds": 3,
+            "total_quarters": 25.5,
+            "avg_quarters": 25.5 / 22,
+            "rounds_with_hole_detail": 2,
+        }
+        assert "stats" in body
+
+        assert everything.status_code == 200
+        full = everything.json()
+        assert len(full["game_history"]) == 25
+        assert full["game_history"][-1]["date"] == "2026-06-04"
+        assert full["game_history"][-1]["score"] == 0
+        assert full["history_summary"] == summary
+
+        assert newest_five.status_code == 200
+        assert [row["date"] for row in newest_five.json()["game_history"]] == [
+            "2026-06-28",
+            "2026-06-27",
+            "2026-06-26",
+            "2026-06-25",
+            "2026-06-24",
+        ]
+        assert newest_five.json()["history_summary"] == summary
+        assert rejected.status_code == 422
+
 
 # ── PUT /players/{player_id} ──────────────────────────────────────────────────
 

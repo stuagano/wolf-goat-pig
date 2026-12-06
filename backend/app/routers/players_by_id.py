@@ -1,9 +1,9 @@
 """Players router — avatar, public profile and admin CRUD by ``player_id``."""
 
 import logging
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,61 @@ from .players_avatar import (
 logger = logging.getLogger("app.routers.players")
 
 router = APIRouter(prefix="/players", tags=["players"])
+
+# Existing callers receive this many most-recent rounds unless they ask for more.
+DEFAULT_PUBLIC_HISTORY_LIMIT = 20
+
+
+def _round_is_scored(round_result: Any) -> bool:
+    """A recorded, score-eligible total. Unknown and provisional results stay out."""
+    return round_result.score is not None and getattr(round_result, "score_eligible", True) is not False
+
+
+def _history_summary(rounds: list[Any]) -> dict[str, Any]:
+    """Quarters totals over every round, independent of the returned slice."""
+    scored = [round_result for round_result in rounds if _round_is_scored(round_result)]
+    total = sum(round_result.score for round_result in scored) if scored else None
+    return {
+        "known_appearances": len(rounds),
+        "scored_rounds": len(scored),
+        "incomplete_rounds": len(rounds) - len(scored),
+        "total_quarters": total,
+        "avg_quarters": (total / len(scored)) if total is not None else None,
+        "rounds_with_hole_detail": sum(1 for round_result in rounds if round_result.hole_scores),
+    }
+
+
+def _public_round(round_result: Any) -> dict[str, Any]:
+    return {
+        "date": round_result.date_sortable,
+        "location": round_result.location,
+        "group": round_result.group,
+        "score": round_result.score,
+        "duration": round_result.duration,
+        "source": round_result.source,
+        "game_id": round_result.game_id,
+        "participant_id": round_result.participant_id,
+        "score_eligible": round_result.score_eligible,
+        "detail_coverage": round_result.detail_coverage,
+        # Only ever present for rounds scored live in the app or via
+        # scorecard scan — legacy sheet rounds are a total only.
+        "holes": (
+            [
+                {"hole": hole.get("hole"), "quarters": hole.get("quarters"), "gross_score": hole.get("gross_score")}
+                for hole in sorted(round_result.hole_scores, key=lambda hole: hole.get("hole") or 0)
+            ]
+            if round_result.hole_scores
+            else None
+        ),
+    }
+
+
+def _recent_rounds(rounds: list[Any], limit: int) -> list[Any]:
+    """Most recent first. ``limit`` of 0 keeps the full record."""
+    ordered = sorted(rounds, key=lambda round_result: round_result.date_sortable or "", reverse=True)
+    if limit <= 0:
+        return ordered
+    return ordered[:limit]
 
 
 # ============================================================================
@@ -40,16 +95,29 @@ def get_player_avatar(player_id: int, db: Session = Depends(get_db)) -> Response
     return Response(content=image_bytes, media_type="image/jpeg")
 
 
-@router.get("/{player_id}/public-profile")
+@router.get("/{player_id}/public-profile", response_model=schemas.PublicProfilePage)
 @handle_api_errors(operation_name="get public player profile")
 def get_public_player_profile(
     player_id: int,
+    history_limit: Annotated[
+        int,
+        Query(
+            ge=0,
+            description=(
+                "How many most-recent rounds to include in game_history. "
+                "Defaults to 20. Pass 0 to include every round. "
+                "history_summary always covers the full record."
+            ),
+        ),
+    ] = DEFAULT_PUBLIC_HISTORY_LIMIT,
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Public profile — no auth required.
 
     Name, handicap, avatar, and game history only. Venmo and GHIN stay on
-    the authenticated member-contacts list.
+    the authenticated member-contacts list. ``history_summary`` counts every
+    round; ``game_history`` is the most recent slice unless ``history_limit``
+    asks for more.
     """
     player = db.query(models.PlayerProfile).filter(models.PlayerProfile.id == player_id).first()
     if not player:
@@ -96,7 +164,9 @@ def get_public_player_profile(
     total_badges = db.query(models.Badge).count()
 
     # Game history — actual played/scored rounds (sheet-synced + in-app).
-    game_history = []
+    # The summary covers every round. The list is the recent slice so the
+    # default payload stays the size existing callers already receive.
+    rounds: list[Any] = []
     if player.legacy_name or player.name:
         from ..services.canonical_round_reads import canonical_mode
 
@@ -106,31 +176,8 @@ def get_public_player_profile(
             if canonical_mode(db)
             else service.get_player_history(player.legacy_name or player.name)
         )
-        game_history = [
-            {
-                "date": r.date_sortable,
-                "location": r.location,
-                "group": r.group,
-                "score": r.score,
-                "duration": r.duration,
-                "source": r.source,
-                "game_id": r.game_id,
-                "participant_id": r.participant_id,
-                "score_eligible": r.score_eligible,
-                "detail_coverage": r.detail_coverage,
-                # Only ever present for rounds scored live in the app or via
-                # scorecard scan — legacy sheet rounds are a total only.
-                "holes": (
-                    [
-                        {"hole": h.get("hole"), "quarters": h.get("quarters"), "gross_score": h.get("gross_score")}
-                        for h in sorted(r.hole_scores, key=lambda h: h.get("hole") or 0)
-                    ]
-                    if r.hole_scores
-                    else None
-                ),
-            }
-            for r in rounds[:20]
-        ]
+    history_summary = _history_summary(rounds)
+    game_history = [_public_round(round_result) for round_result in _recent_rounds(rounds, history_limit)]
 
     return {
         "id": player.id,
@@ -143,6 +190,7 @@ def get_public_player_profile(
         "created_at": player.created_at,
         "available_days": available_days,
         "game_history": game_history,
+        "history_summary": history_summary,
         "badges": badges,
         "total_badges": total_badges,
         "stats": {

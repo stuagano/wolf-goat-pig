@@ -4158,6 +4158,460 @@
         "title": "PublicPlayerProfileResponse",
         "type": "object"
       },
+      "PublicProfileBadge": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "earned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned At"
+          },
+          "emoji": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emoji"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rarity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rarity"
+          },
+          "showcased": {
+            "default": false,
+            "title": "Showcased",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PublicProfileBadge",
+        "type": "object"
+      },
+      "PublicProfileHistorySummary": {
+        "description": "Quarters totals over every round, not the ``game_history`` slice.",
+        "properties": {
+          "avg_quarters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Quarters"
+          },
+          "incomplete_rounds": {
+            "title": "Incomplete Rounds",
+            "type": "integer"
+          },
+          "known_appearances": {
+            "title": "Known Appearances",
+            "type": "integer"
+          },
+          "rounds_with_hole_detail": {
+            "default": 0,
+            "title": "Rounds With Hole Detail",
+            "type": "integer"
+          },
+          "scored_rounds": {
+            "title": "Scored Rounds",
+            "type": "integer"
+          },
+          "total_quarters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Quarters"
+          }
+        },
+        "required": [
+          "known_appearances",
+          "scored_rounds",
+          "incomplete_rounds"
+        ],
+        "title": "PublicProfileHistorySummary",
+        "type": "object"
+      },
+      "PublicProfileHole": {
+        "properties": {
+          "gross_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross Score"
+          },
+          "hole": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hole"
+          },
+          "quarters": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quarters"
+          }
+        },
+        "title": "PublicProfileHole",
+        "type": "object"
+      },
+      "PublicProfilePage": {
+        "properties": {
+          "available_days": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Available Days",
+            "type": "array"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/PublicProfileBadge"
+            },
+            "title": "Badges",
+            "type": "array"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "game_history": {
+            "items": {
+              "$ref": "#/components/schemas/PublicProfileRound"
+            },
+            "title": "Game History",
+            "type": "array"
+          },
+          "handicap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handicap"
+          },
+          "has_avatar_image": {
+            "default": false,
+            "title": "Has Avatar Image",
+            "type": "boolean"
+          },
+          "history_summary": {
+            "$ref": "#/components/schemas/PublicProfileHistorySummary"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_played": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Played"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/PublicProfileStats"
+          },
+          "total_badges": {
+            "default": 0,
+            "title": "Total Badges",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "history_summary",
+          "stats"
+        ],
+        "title": "PublicProfilePage",
+        "type": "object"
+      },
+      "PublicProfileRound": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "detail_coverage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Coverage"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "game_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Id"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "holes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PublicProfileHole"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holes"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "participant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participant Id"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "score_eligible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Eligible"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "title": "PublicProfileRound",
+        "type": "object"
+      },
+      "PublicProfileStats": {
+        "description": "In-app player_statistics row. Not the sheet-plus-app history totals.",
+        "properties": {
+          "games_played": {
+            "default": 0,
+            "title": "Games Played",
+            "type": "integer"
+          },
+          "games_won": {
+            "default": 0,
+            "title": "Games Won",
+            "type": "integer"
+          },
+          "incomplete_round_count": {
+            "default": 0,
+            "title": "Incomplete Round Count",
+            "type": "integer"
+          },
+          "known_participation_count": {
+            "default": 0,
+            "title": "Known Participation Count",
+            "type": "integer"
+          },
+          "solo_wins": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "title": "Solo Wins"
+          },
+          "total_earnings": {
+            "default": 0.0,
+            "title": "Total Earnings",
+            "type": "number"
+          }
+        },
+        "title": "PublicProfileStats",
+        "type": "object"
+      },
       "RecipientAttestation": {
         "additionalProperties": false,
         "properties": {
@@ -16822,7 +17276,7 @@
     },
     "/players/{player_id}/public-profile": {
       "get": {
-        "description": "Public profile — no auth required.\n\nName, handicap, avatar, and game history only. Venmo and GHIN stay on\nthe authenticated member-contacts list.",
+        "description": "Public profile — no auth required.\n\nName, handicap, avatar, and game history only. Venmo and GHIN stay on\nthe authenticated member-contacts list. ``history_summary`` counts every\nround; ``game_history`` is the most recent slice unless ``history_limit``\nasks for more.",
         "operationId": "get_public_player_profile_players__player_id__public_profile_get",
         "parameters": [
           {
@@ -16833,6 +17287,19 @@
               "title": "Player Id",
               "type": "integer"
             }
+          },
+          {
+            "description": "How many most-recent rounds to include in game_history. Defaults to 20. Pass 0 to include every round. history_summary always covers the full record.",
+            "in": "query",
+            "name": "history_limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "How many most-recent rounds to include in game_history. Defaults to 20. Pass 0 to include every round. history_summary always covers the full record.",
+              "minimum": 0,
+              "title": "History Limit",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -16840,9 +17307,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Public Player Profile Players  Player Id  Public Profile Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PublicProfilePage"
                 }
               }
             },
