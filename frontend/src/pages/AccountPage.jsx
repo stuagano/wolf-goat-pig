@@ -10,6 +10,7 @@ import EmailPreferences from '../components/signup/EmailPreferences';
 import MyMatches from '../components/signup/MyMatches';
 import { FORETEES_ENABLED } from '../config/features';
 import { playerDisplayName } from '../utils/playerDisplayName';
+import { formatAverageQuarters } from '../utils/formatAverageQuarters';
 import ScorecardLink from '../components/game/leaderboard/ScorecardLink';
 
 const STORAGE_KEY = 'wgp_account_settings';
@@ -495,8 +496,7 @@ function AccountPage() {
                   color: stats.averageScore == null ? theme.colors.textSecondary
                     : stats.averageScore >= 0 ? theme.colors.success : theme.colors.error,
                 }}>
-                  {stats.averageScore == null ? 'Unavailable'
-                    : `${stats.averageScore >= 0 ? '+' : ''}${stats.averageScore}`}
+                  {formatAverageQuarters(stats.averageScore) ?? 'Unavailable'}
                 </div>
                 <div style={statLabelStyle}>Avg Quarters (scored rounds)</div>
               </div>

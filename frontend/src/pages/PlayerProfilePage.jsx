@@ -4,6 +4,7 @@ import { roundPath } from '../components/game/leaderboard/roundLink';
 import ScorecardLink from '../components/game/leaderboard/ScorecardLink';
 import { apiConfig } from '../config/api.config';
 import { profileTotals } from './playerProfileTotals';
+import { formatAverageQuarters } from '../utils/formatAverageQuarters';
 import { useAccessToken } from '../hooks/useAccessToken';
 import { usePlayerProfile } from '../hooks/usePlayerProfile';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
@@ -333,7 +334,7 @@ const PlayerProfilePage = () => {
               { label: 'Scored rounds', value: scoredCount },
               { label: 'Incomplete / provisional', value: incompleteCount },
               { label: 'Quarters', value: totalQuarters == null ? 'Unavailable' : formatScore(totalQuarters) },
-              { label: 'Avg Quarters (scored)', value: avgQuarters == null ? 'Unavailable' : formatScore(avgQuarters) },
+              { label: 'Avg Quarters (scored)', value: formatAverageQuarters(avgQuarters) ?? 'Unavailable' },
             ].map(({ label, value }) => (
               <div key={label} className="wgp-profile__stat">
                 <div className="wgp-profile__stat-value">{value}</div>

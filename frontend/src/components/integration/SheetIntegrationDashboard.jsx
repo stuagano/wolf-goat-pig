@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card } from '../ui';
 import { apiConfig } from '../../config/api.config';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
+import { formatAverageQuarters } from '../../utils/formatAverageQuarters';
 
 /**
  * SheetIntegrationDashboard - Manages Google Sheets integration for metrics and leaderboards
@@ -337,9 +338,8 @@ const SheetIntegrationDashboard = () => {
                                 {formatQuarters(player.total_earnings)}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                {formatQuarters(
+                                {formatAverageQuarters(
                                     player.games_played ? (player.total_earnings || 0) / player.games_played : 0,
-                                    1,
                                 )}
                             </td>
                         </tr>

@@ -130,7 +130,8 @@ def test_echo_same_day_guests_and_unknown_year(canonical_history):
     assert unknown.date_sortable is None
     entries = service.get_unified_leaderboard()
     assert len(entries) == 1  # guests never acquire a profile by display name
-    assert (entries[0].quarters, entries[0].rounds) == (2.5, 2)
+    # Prior-season 99 counts; an unknown played date stays unscored.
+    assert (entries[0].quarters, entries[0].rounds) == (101.5, 3)
 
 
 def test_retracted_records_and_slots_never_count(canonical_history):
@@ -184,7 +185,8 @@ def test_actual_profile_admin_and_analytics_reads(canonical_history):
     assert len({(r["game_id"], r["participant_id"]) for r in posted}) == 5
     assert sum(r["score_eligible"] for r in posted) == 3  # all-time history includes the prior season
     admin = spreadsheet_sync.get_spreadsheet_leaderboard(db=db)
-    assert (admin[0].rounds, admin[0].quarters, admin[0].average) == (2, 2.5, 1.25)
+    # Same scored set as the profile card: two current games plus the prior-season 999.
+    assert (admin[0].rounds, admin[0].quarters, admin[0].average) == (3, 1001.5, round(1001.5 / 3, 2))
     assert len(spreadsheet_sync.get_all_rounds(limit=100, db=db)) == 10
     assert len(spreadsheet_sync.get_rounds_by_date("2026-10-19", db=db)) == 3
     assert len(spreadsheet_sync.get_player_history("Avery", db=db)) == 5
@@ -359,7 +361,9 @@ def test_commissioner_sql_view_and_retractions(canonical_history):
     ensure_canonical_round_results_view(db.get_bind())
     result = _execute_readonly_sql(db, "SELECT SUM(score), COUNT(*) FROM canonical_round_results")
     assert result["rows"] == [[1.25, 1]]
-    assert "1 scored rounds" in _build_data_context(db)
+    # The SQL view stays on the configured season. Standings match the profile:
+    # the 2026 round (1.25) plus the prior-season 999.
+    assert "Avery: +1000.25Q over 2 scored rounds; 4 known appearances" in _build_data_context(db)
     assert "error" in _execute_readonly_sql(db, "SELECT * FROM game_player_results")
     assert "error" in _execute_readonly_sql(db, "SELECT * FROM player_statistics")
     db.query(models.GamePlayerResult).filter_by(

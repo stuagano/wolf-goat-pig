@@ -1,6 +1,7 @@
 import React from 'react';
 import { BANQUET_QUALIFICATION_ROUNDS, SORT_COLUMNS } from './standings';
 import PlayerName from './PlayerName';
+import { formatAverageQuarters } from '../../../utils/formatAverageQuarters';
 
 function SortGlyph({ active, dir }) {
   return (
@@ -75,7 +76,7 @@ export default function StandingsTable({
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{entry.quarters ?? '—'}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{entry.rounds ?? '—'}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {entry.average != null ? Number(entry.average).toFixed(1) : '—'}
+                  {formatAverageQuarters(entry.average) ?? '—'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   {qualified ? (

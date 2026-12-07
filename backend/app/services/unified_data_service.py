@@ -30,6 +30,11 @@ SHEET_SOURCES = {"primary_sheet", "writable_sheet"}
 DUPLICATE_WINDOW_DAYS = 6
 
 
+def is_scored_round(round_result: Any) -> bool:
+    """A recorded, score-eligible total. Unknown and provisional results stay out."""
+    return round_result.score is not None and getattr(round_result, "score_eligible", True) is not False
+
+
 @dataclass
 class UnifiedRound:
     """A round result from any source."""
@@ -98,6 +103,14 @@ class UnifiedLeaderboardEntry:
         """Recalculate average based on total and rounds."""
         if self.rounds > 0:
             self.average = self.quarters / self.rounds
+
+
+def _record_scored_round(entry: UnifiedLeaderboardEntry, score: float) -> None:
+    entry.quarters += score
+    entry.rounds += 1
+    entry.best_round = score if entry.rounds == 1 else max(entry.best_round, score)
+    entry.worst_round = score if entry.rounds == 1 else min(entry.worst_round, score)
+    entry.recalculate_average()
 
 
 def _keep_first(rounds: dict[tuple, UnifiedRound], r: UnifiedRound) -> None:
@@ -354,16 +367,17 @@ class UnifiedDataService:
         return kept
 
     def get_unified_leaderboard(self) -> list[UnifiedLeaderboardEntry]:
-        """Get the current season leaderboard, leaving all-time history intact.
+        """Rank players by every scored round, the same total as the profile card.
 
-        Returns:
-            List of leaderboard entries sorted by total quarters (descending)
+        Best/worst lists and the rounds tab stay on ``get_season_rounds``.
+        Standings do not: a round played before the season sheet still counts
+        on the profile, so it counts here too.
         """
         from .canonical_round_reads import canonical_mode
 
         if canonical_mode(self._get_db()):
             entries = {}
-            for row in self.get_season_rounds():
+            for row in self.get_all_rounds():
                 if row.player_id is None:
                     continue
                 entry = entries.setdefault(
@@ -374,53 +388,20 @@ class UnifiedDataService:
                 )
                 entry.known_participation_count += 1
                 entry.sources.add(row.source)
-                if not row.score_eligible:
+                if not is_scored_round(row):
                     entry.incomplete_round_count += 1
                     continue
-                entry.quarters += row.score
-                entry.rounds += 1
-                entry.best_round = row.score if entry.rounds == 1 else max(entry.best_round, row.score)
-                entry.worst_round = row.score if entry.rounds == 1 else min(entry.worst_round, row.score)
-                entry.recalculate_average()
+                _record_scored_round(entry, row.score)
             return sorted(entries.values(), key=lambda e: (-e.quarters, e.player_id))
 
-        dated_rounds = self._dated_rounds()
-
-        # ponytail: the season sheet's first round defines the cutoff; use an
-        # explicit season calendar if app play must precede the first sheet round.
-        season_start = min((day for day, r in dated_rounds if r.source == "primary_sheet"), default=None)
-        if season_start is None:
-            logger.warning("No dated season sheet rounds; withholding the leaderboard")
-            return []
-
-        # Aggregate by player
         player_stats: dict[str, UnifiedLeaderboardEntry] = {}
-
-        for day, round_data in dated_rounds:
-            if day < season_start:
+        for round_data in self.get_all_rounds():
+            if not is_scored_round(round_data):
                 continue
-            member = round_data.member
-            if member not in player_stats:
-                player_stats[member] = UnifiedLeaderboardEntry(member=member)
-
-            entry = player_stats[member]
-            entry.quarters += round_data.score
-            entry.rounds += 1
+            entry = player_stats.setdefault(round_data.member, UnifiedLeaderboardEntry(member=round_data.member))
             entry.sources.add(round_data.source)
-
-            # Track best/worst
-            if entry.best_round is None or round_data.score > entry.best_round:
-                entry.best_round = round_data.score
-            if entry.worst_round is None or round_data.score < entry.worst_round:
-                entry.worst_round = round_data.score
-
-        # Calculate averages
-        for entry in player_stats.values():
-            entry.recalculate_average()
-
-        # Sort by total quarters (descending)
-        sorted_leaderboard = sorted(player_stats.values(), key=lambda e: e.quarters, reverse=True)
-        return sorted_leaderboard
+            _record_scored_round(entry, round_data.score)
+        return sorted(player_stats.values(), key=lambda e: e.quarters, reverse=True)
 
     def _dated_rounds(self) -> list[tuple[date, UnifiedRound]]:
         """Rounds with a parseable ISO date, in the order get_all_rounds returns them."""

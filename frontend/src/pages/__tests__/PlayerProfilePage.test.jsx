@@ -100,6 +100,36 @@ describe('PlayerProfilePage game history', () => {
     ]);
   });
 
+  test('rounds the scored average and keeps the exact quarters total', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
+    global.fetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        ...baseProfile,
+        history_summary: {
+          known_appearances: 23,
+          scored_rounds: 23,
+          incomplete_rounds: 0,
+          total_quarters: 397,
+          avg_quarters: 397 / 23,
+          rounds_with_hole_detail: 0,
+        },
+        game_history: [],
+      }),
+    }));
+    renderPage();
+
+    expect(await screen.findByText('Quarters')).toBeInTheDocument();
+    const scoreboard = [...document.querySelectorAll('.wgp-profile__stat')].map(el => el.textContent);
+    expect(scoreboard).toEqual([
+      '23Known appearances',
+      '23Scored rounds',
+      '0Incomplete / provisional',
+      '+397Quarters',
+      '+17Avg Quarters (scored)',
+    ]);
+  });
+
   test('keeps incomplete participation outside scored totals and preserves fractions', async () => {
     mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({
@@ -116,7 +146,7 @@ describe('PlayerProfilePage game history', () => {
     const scoreboard = [...document.querySelectorAll('.wgp-profile__stat')].map(el => el.textContent);
     expect(scoreboard).toEqual([
       '3Known appearances', '1Scored rounds',
-      '2Incomplete / provisional', '+2.5Quarters', '+2.5Avg Quarters (scored)',
+      '2Incomplete / provisional', '+2.5Quarters', '+3Avg Quarters (scored)',
     ]);
     expect(screen.getByText('Not recorded')).toBeInTheDocument();
   });
@@ -210,7 +240,7 @@ describe('PlayerProfilePage game history', () => {
     const scoreboard = [...document.querySelectorAll('.wgp-profile__stat')].map(el => el.textContent);
     expect(scoreboard).toEqual([
       '3Known appearances', '2Scored rounds',
-      '1Incomplete / provisional', '+6.5Quarters', '+3.25Avg Quarters (scored)',
+      '1Incomplete / provisional', '+6.5Quarters', '+3Avg Quarters (scored)',
     ]);
     expect(screen.getByText(/Game History/)).toHaveTextContent('(3)');
     expect(screen.queryByText('Older Course')).toBeNull();
