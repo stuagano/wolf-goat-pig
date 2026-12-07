@@ -27,15 +27,39 @@ router = APIRouter(prefix="/ghin", tags=["ghin"])
 @router.get("/lookup")
 async def ghin_lookup(
     last_name: str = Query(..., description="Golfer's last name"),
-    first_name: str = Query(None, description="Golfer's first name (optional)"),
+    first_name: str | None = Query(None, description="Golfer's first name (optional)"),
+    state: str | None = Query(
+        None,
+        description="State code such as WA. Required unless country, association_id, or club_id is set.",
+    ),
+    country: str | None = Query(
+        None,
+        description="Country code such as USA. Required unless state, association_id, or club_id is set.",
+    ),
+    association_id: str | None = Query(None, description="GHIN association id. Alternative to state or country."),
+    club_id: str | None = Query(None, description="GHIN club id. Alternative to state or country."),
     page: int = Query(1),
     per_page: int = Query(10),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Look up golfers by name using GHIN API"""
-    try:
-        from ..services.ghin_service import GHINService
+    """Look up golfers by name using GHIN API.
 
+    GHIN rejects a last name alone. The caller must send a state or a country,
+    or an association_id or club_id. This route does not choose one for them.
+    """
+    from ..services.ghin_service import GHINLookupRequirementsError, GHINService, ghin_lookup_qualifier
+
+    try:
+        qualifier = ghin_lookup_qualifier(
+            state=state,
+            country=country,
+            association_id=association_id,
+            club_id=club_id,
+        )
+    except GHINLookupRequirementsError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    try:
         # Get GHIN credentials from environment
         email = os.getenv("GHIN_API_USER")
         password = os.getenv("GHIN_API_PASS")
@@ -54,9 +78,11 @@ async def ghin_lookup(
                 detail="GHIN service not available. Check credentials and logs.",
             )
 
-        search_results = await ghin_service.search_golfers(last_name, first_name, page, per_page)
+        search_results = await ghin_service.search_golfers(last_name, first_name, page, per_page, **qualifier)
         return search_results
 
+    except GHINLookupRequirementsError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except httpx.HTTPStatusError as e:
         logger.error(f"GHIN API error: {e.response.status_code} - {e.response.text}")
         raise HTTPException(

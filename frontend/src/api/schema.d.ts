@@ -2926,7 +2926,10 @@ export interface paths {
         };
         /**
          * Ghin Lookup
-         * @description Look up golfers by name using GHIN API
+         * @description Look up golfers by name using GHIN API.
+         *
+         *     GHIN rejects a last name alone. The caller must send a state or a country,
+         *     or an association_id or club_id. This route does not choose one for them.
          */
         get: operations["ghin_lookup_ghin_lookup_get"];
         put?: never;
@@ -12345,7 +12348,15 @@ export interface operations {
                 /** @description Golfer's last name */
                 last_name: string;
                 /** @description Golfer's first name (optional) */
-                first_name?: string;
+                first_name?: string | null;
+                /** @description State code such as WA. Required unless country, association_id, or club_id is set. */
+                state?: string | null;
+                /** @description Country code such as USA. Required unless state, association_id, or club_id is set. */
+                country?: string | null;
+                /** @description GHIN association id. Alternative to state or country. */
+                association_id?: string | null;
+                /** @description GHIN club id. Alternative to state or country. */
+                club_id?: string | null;
                 page?: number;
                 per_page?: number;
             };

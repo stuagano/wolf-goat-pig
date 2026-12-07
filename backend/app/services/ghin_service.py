@@ -27,8 +27,52 @@ from ..utils.time import utc_now
 logger = logging.getLogger(__name__)
 
 # Name search used to call /golfer_search.json, which GHIN answers with an empty
-# 204. The live name search is /golfers/search.json.
+# 204. The live name search is /golfers/search.json. That search rejects a last
+# name alone: GHIN requires a state or a country, or an association_id or club_id.
 _GOLFER_SEARCH_PATH = "/golfers/search.json"
+# /courses.json answers with an empty body. The live course search returns
+# {"courses": [...]} from SearchCourses.json. A name is enough; do not assume a country.
+_COURSE_SEARCH_PATH = "/crsCourseMethods.asmx/SearchCourses.json"
+_LOOKUP_REQUIREMENT = (
+    "GHIN lookup requires a state or a country, or an association_id or club_id, "
+    "along with the last name. None was provided, and no state or country was assumed."
+)
+
+
+class GHINLookupRequirementsError(ValueError):
+    """Name search is missing the state, country, association, or club GHIN requires."""
+
+
+def ghin_lookup_qualifier(
+    *,
+    state: str | None = None,
+    country: str | None = None,
+    association_id: str | None = None,
+    club_id: str | None = None,
+) -> dict[str, str]:
+    """Return only the qualifiers the caller actually supplied.
+
+    GHIN will not search on last name alone. An empty value is omitted, and this
+    never fills in a state or country the caller did not type.
+    """
+    provided: dict[str, str] = {}
+    for key, value in (
+        ("state", state),
+        ("country", country),
+        ("association_id", association_id),
+        ("club_id", club_id),
+    ):
+        if value is None:
+            continue
+        cleaned = str(value).strip()
+        if not cleaned:
+            continue
+        provided[key] = cleaned.upper() if key in {"state", "country"} else cleaned
+    if not provided:
+        raise GHINLookupRequirementsError(_LOOKUP_REQUIREMENT)
+    return provided
+
+
 _GOLFER_PUBLIC_FIELDS = (
     "ghin",
     "ghin_number",
@@ -55,6 +99,43 @@ _GOLFER_PUBLIC_FIELDS = (
 def _public_golfer(golfer: dict[str, Any]) -> dict[str, Any]:
     """Handicap and identity only. GHIN also returns email and phone."""
     return {key: golfer[key] for key in _GOLFER_PUBLIC_FIELDS if key in golfer}
+
+
+_COURSE_PUBLIC_FIELDS = (
+    "CourseID",
+    "CourseName",
+    "FullName",
+    "City",
+    "State",
+    "StateCode",
+    "Country",
+    "FacilityID",
+    "FacilityName",
+    "CourseStatus",
+    "FacilityStatus",
+    "Facilities",
+)
+
+
+def _public_course(course: dict[str, Any]) -> dict[str, Any]:
+    """Identity fields the course picker already reads. Drop email and phone."""
+    public = {key: course[key] for key in _COURSE_PUBLIC_FIELDS if key in course and key != "Facilities"}
+    if "StateCode" not in public and course.get("State"):
+        public["StateCode"] = course["State"]
+    facilities = course.get("Facilities")
+    if isinstance(facilities, list):
+        public["Facilities"] = facilities
+    return public
+
+
+def _courses_from_payload(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, dict):
+        raw = payload.get("courses") or []
+    elif isinstance(payload, list):
+        raw = payload
+    else:
+        raw = []
+    return [_public_course(course) for course in raw if isinstance(course, dict)]
 
 
 class GHINService:
@@ -311,8 +392,23 @@ class GHINService:
         first_name: str | None = None,
         page: int = 1,
         per_page: int = 10,
+        *,
+        state: str | None = None,
+        country: str | None = None,
+        association_id: str | None = None,
+        club_id: str | None = None,
     ) -> dict[str, Any]:
-        """Search for golfers by name using the GHIN API."""
+        """Search for golfers by name using the GHIN API.
+
+        A last name is not enough. The caller must pass a state or a country,
+        or an association_id or club_id. Nothing is filled in when they do not.
+        """
+        qualifier = ghin_lookup_qualifier(
+            state=state,
+            country=country,
+            association_id=association_id,
+            club_id=club_id,
+        )
         if not self.is_available():
             raise ConnectionError("GHIN service is not initialized or available.")
 
@@ -334,6 +430,7 @@ class GHINService:
         }
         if first_name:
             params["first_name"] = first_name
+        params.update(qualifier)
 
         async with httpx.AsyncClient(timeout=15.0) as client:
             response = await client.get(url, headers=headers, params=params)
@@ -561,16 +658,20 @@ class GHINService:
             "Origin": "https://www.ghin.com",
             "Referer": "https://www.ghin.com/",
         }
-        params = {"name": name, "per_page": 20, "page": 1, "country_code": "US"}
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        params = {"name": name}
+        async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.get(
-                f"{self.GHIN_API_BASE_URL}/courses.json",
+                f"{self.GHIN_API_BASE_URL}{_COURSE_SEARCH_PATH}",
                 headers=headers,
                 params=params,
             )
             logger.info("GHIN course search %s → %d", name, resp.status_code)
+            if resp.status_code >= 400:
+                resp.raise_for_status()
+            if resp.status_code == 204 or not resp.content:
+                return {"courses": []}
             resp.raise_for_status()
-            return cast("dict[str, Any]", resp.json())
+            return {"courses": _courses_from_payload(resp.json())}
 
     async def post_score(
         self,

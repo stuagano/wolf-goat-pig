@@ -13319,7 +13319,7 @@
     },
     "/ghin/lookup": {
       "get": {
-        "description": "Look up golfers by name using GHIN API",
+        "description": "Look up golfers by name using GHIN API.\n\nGHIN rejects a last name alone. The caller must send a state or a country,\nor an association_id or club_id. This route does not choose one for them.",
         "operationId": "ghin_lookup_ghin_lookup_get",
         "parameters": [
           {
@@ -13339,9 +13339,88 @@
             "name": "first_name",
             "required": false,
             "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "description": "Golfer's first name (optional)",
-              "title": "First Name",
-              "type": "string"
+              "title": "First Name"
+            }
+          },
+          {
+            "description": "State code such as WA. Required unless country, association_id, or club_id is set.",
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "State code such as WA. Required unless country, association_id, or club_id is set.",
+              "title": "State"
+            }
+          },
+          {
+            "description": "Country code such as USA. Required unless state, association_id, or club_id is set.",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Country code such as USA. Required unless state, association_id, or club_id is set.",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "GHIN association id. Alternative to state or country.",
+            "in": "query",
+            "name": "association_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "GHIN association id. Alternative to state or country.",
+              "title": "Association Id"
+            }
+          },
+          {
+            "description": "GHIN club id. Alternative to state or country.",
+            "in": "query",
+            "name": "club_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "GHIN club id. Alternative to state or country.",
+              "title": "Club Id"
             }
           },
           {

@@ -12,7 +12,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.models import Base, PlayerProfile
-from app.services.ghin_service import GHINService
+from app.services.ghin_service import GHINLookupRequirementsError, GHINService
 
 # Test database setup
 TEST_DATABASE_URL = "sqlite:///./test_ghin.db"
@@ -270,13 +270,15 @@ class TestGHINGolferSearch:
         client.__aexit__ = AsyncMock(return_value=False)
 
         with patch("app.services.ghin_service.httpx.AsyncClient", return_value=client):
-            result = await service.search_golfers("Cook", "Patrick", 1, 10)
+            result = await service.search_golfers("Cook", "Patrick", 1, 10, state="wa")
 
         url = client.get.await_args.args[0]
         params = client.get.await_args.kwargs["params"]
         assert url == "https://api2.ghin.com/api/v1/golfers/search.json"
         assert params["last_name"] == "Cook"
         assert params["first_name"] == "Patrick"
+        assert params["state"] == "WA"
+        assert "country" not in params
         assert params["status"] == "Active"
         assert "from_ghin" not in params
         assert result["golfers"] == [
@@ -306,6 +308,109 @@ class TestGHINGolferSearch:
         client.__aexit__ = AsyncMock(return_value=False)
 
         with patch("app.services.ghin_service.httpx.AsyncClient", return_value=client):
-            result = await service.search_golfers("Smith")
+            result = await service.search_golfers("Smith", state="WA")
 
         assert result == {"golfers": [], "total": 0}
+
+    @pytest.mark.asyncio
+    async def test_search_sends_country_when_that_is_what_the_caller_supplied(self, db):
+        service = GHINService(db)
+        service.initialized = True
+        service.jwt_token = "test_token"
+        response = Mock()
+        response.status_code = 200
+        response.content = b"{}"
+        response.raise_for_status = Mock()
+        response.json.return_value = {"golfers": [], "total": 0}
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=response)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("app.services.ghin_service.httpx.AsyncClient", return_value=client):
+            await service.search_golfers("Cook", "Patrick", country="usa")
+
+        params = client.get.await_args.kwargs["params"]
+        assert params["country"] == "USA"
+        assert "state" not in params
+
+    @pytest.mark.asyncio
+    async def test_search_does_not_invent_a_state_when_omitted(self, db):
+        service = GHINService(db)
+        service.initialized = True
+        service.jwt_token = "test_token"
+
+        with (
+            patch("app.services.ghin_service.httpx.AsyncClient") as client_cls,
+            pytest.raises(GHINLookupRequirementsError) as raised,
+        ):
+            await service.search_golfers("Cook", "Patrick")
+
+        message = str(raised.value)
+        assert "state" in message
+        assert "country" in message
+        assert "no state or country was assumed" in message
+        client_cls.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_blank_state_is_treated_as_omitted(self, db):
+        service = GHINService(db)
+        service.initialized = True
+        service.jwt_token = "test_token"
+
+        with (
+            patch("app.services.ghin_service.httpx.AsyncClient") as client_cls,
+            pytest.raises(GHINLookupRequirementsError),
+        ):
+            await service.search_golfers("Cook", state="   ")
+
+        client_cls.assert_not_called()
+
+
+class TestGHINCourseSearch:
+    """Course search hits SearchCourses.json and returns the courses in the body."""
+
+    @pytest.mark.asyncio
+    async def test_search_parses_a_non_empty_course_response(self, db):
+        service = GHINService(db)
+        service.initialized = True
+        service.jwt_token = "test_token"
+        response = Mock()
+        response.status_code = 200
+        response.content = b"{}"
+        response.raise_for_status = Mock()
+        response.json.return_value = {
+            "courses": [
+                {
+                    "CourseID": 13995,
+                    "CourseName": "Wing Point",
+                    "FullName": "Wing Point Golf & Country Club",
+                    "City": "Bainbridge Island",
+                    "State": "US-WA",
+                    "Email": "secret@example.com",
+                    "Telephone": "555-0100",
+                }
+            ]
+        }
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=response)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("app.services.ghin_service.httpx.AsyncClient", return_value=client):
+            result = await service.search_courses("Wing Point")
+
+        url = client.get.await_args.args[0]
+        params = client.get.await_args.kwargs["params"]
+        assert url == "https://api2.ghin.com/api/v1/crsCourseMethods.asmx/SearchCourses.json"
+        assert params == {"name": "Wing Point"}
+        assert result["courses"] == [
+            {
+                "CourseID": 13995,
+                "CourseName": "Wing Point",
+                "FullName": "Wing Point Golf & Country Club",
+                "City": "Bainbridge Island",
+                "State": "US-WA",
+                "StateCode": "US-WA",
+            }
+        ]

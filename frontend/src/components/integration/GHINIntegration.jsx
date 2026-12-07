@@ -12,6 +12,12 @@ const GHINIntegration = () => {
   const [players, setPlayers] = useState([]);
   const [selectedPlayer, setSelectedPlayer] = useState('');
   const [ghinId, setGhinId] = useState('');
+  const [lookupLast, setLookupLast] = useState('');
+  const [lookupFirst, setLookupFirst] = useState('');
+  const [lookupState, setLookupState] = useState('');
+  const [lookupResults, setLookupResults] = useState([]);
+  const [lookupError, setLookupError] = useState('');
+  const [lookupLoading, setLookupLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('');
@@ -58,6 +64,41 @@ const GHINIntegration = () => {
       }
     } catch (error) {
       console.error('Error loading enhanced leaderboard:', error);
+    }
+  };
+
+  const lookupGolfer = async () => {
+    const last = lookupLast.trim();
+    const stateCode = lookupState.trim();
+    if (!last || !stateCode) {
+      setLookupError('Enter a last name and a state. GHIN does not search by name alone.');
+      setLookupResults([]);
+      return;
+    }
+    setLookupError('');
+    setLookupLoading(true);
+    try {
+      const params = new URLSearchParams({ last_name: last, state: stateCode });
+      const first = lookupFirst.trim();
+      if (first) params.set('first_name', first);
+      const response = await fetch(`${API_URL}/ghin/lookup?${params.toString()}`);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = typeof data.detail === 'string' ? data.detail : 'GHIN lookup failed';
+        setLookupError(detail);
+        setLookupResults([]);
+        return;
+      }
+      const golfers = data.golfers || [];
+      setLookupResults(golfers);
+      if (golfers.length === 0) {
+        setLookupError('No golfers matched that name and state.');
+      }
+    } catch (error) {
+      setLookupError(error.message || 'GHIN lookup failed');
+      setLookupResults([]);
+    } finally {
+      setLookupLoading(false);
     }
   };
 
@@ -202,6 +243,80 @@ const GHINIntegration = () => {
       {/* Add GHIN ID Card */}
       <div style={cardStyle}>
         <h3 style={{ color: theme.colors.primary }}>Add GHIN ID to Player</h3>
+        <p style={{ fontSize: '14px', marginTop: 0 }}>
+          Look up a golfer by name and the state they play in, such as WA.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 100px 120px', gap: '10px', alignItems: 'end' }}>
+          <div>
+            <label style={{ fontSize: '14px', fontWeight: '600', marginBottom: '5px', display: 'block' }}>
+              Last name
+            </label>
+            <input
+              type="text"
+              value={lookupLast}
+              onChange={(e) => setLookupLast(e.target.value)}
+              placeholder="Cook"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '14px', fontWeight: '600', marginBottom: '5px', display: 'block' }}>
+              First name
+            </label>
+            <input
+              type="text"
+              value={lookupFirst}
+              onChange={(e) => setLookupFirst(e.target.value)}
+              placeholder="Patrick"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={{ fontSize: '14px', fontWeight: '600', marginBottom: '5px', display: 'block' }}>
+              State
+            </label>
+            <input
+              type="text"
+              value={lookupState}
+              onChange={(e) => setLookupState(e.target.value)}
+              placeholder="WA"
+              maxLength={20}
+              style={inputStyle}
+            />
+          </div>
+          <button
+            onClick={lookupGolfer}
+            disabled={lookupLoading || !lookupLast.trim() || !lookupState.trim()}
+            style={buttonStyle}
+          >
+            {lookupLoading ? 'Searching...' : 'Look up'}
+          </button>
+        </div>
+        {lookupError && (
+          <p style={{ color: theme.colors.error, fontSize: '14px' }}>{lookupError}</p>
+        )}
+        {lookupResults.length > 0 && (
+          <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0' }}>
+            {lookupResults.map((golfer) => {
+              const number = golfer.ghin || golfer.ghin_number || golfer.golfer_id;
+              return (
+                <li key={`${number}-${golfer.club_name || ''}`} style={{ marginBottom: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setGhinId(String(number || ''))}
+                    style={{ ...buttonStyle, minWidth: 0, textAlign: 'left' }}
+                  >
+                    {golfer.first_name} {golfer.last_name}
+                    {number ? ` · GHIN ${number}` : ''}
+                    {golfer.state ? ` · ${golfer.state}` : ''}
+                    {golfer.club_name ? ` · ${golfer.club_name}` : ''}
+                    {golfer.handicap_index ? ` · ${golfer.handicap_index}` : ''}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 200px 120px', gap: '10px', alignItems: 'end' }}>
           <div>
             <label style={{ fontSize: '14px', fontWeight: '600', marginBottom: '5px', display: 'block' }}>
