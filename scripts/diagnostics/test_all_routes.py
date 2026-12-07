@@ -189,7 +189,7 @@ class RouteTestSuite:
         
         # GHIN lookup (will fail without credentials)
         try:
-            response = await client.get(f"{API_BASE_URL}/ghin/lookup?last_name=Smith")
+            response = await client.get(f"{API_BASE_URL}/ghin/lookup?last_name=Smith&state=WA")
             if response.status_code == 200:
                 self.log_result("/ghin/lookup", "GET", "PASS", "GHIN configured", response.status_code)
             elif response.status_code == 500:

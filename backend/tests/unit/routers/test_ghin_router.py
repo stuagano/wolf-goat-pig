@@ -67,10 +67,11 @@ class TestGhinLookup:
         mock_svc.search_golfers = AsyncMock(return_value={"golfers": [{"name": "Smith", "ghin_number": "123456"}]})
         MockGHINService.return_value = mock_svc
 
-        resp = client.get("/ghin/lookup", params={"last_name": "Smith"})
+        resp = client.get("/ghin/lookup", params={"last_name": "Smith", "state": "WA"})
         assert resp.status_code == 200
         data = resp.json()
         assert "golfers" in data
+        mock_svc.search_golfers.assert_called_once_with("Smith", None, 1, 10, state="WA")
 
     @patch("app.services.ghin_service.GHINService", autospec=False)
     @patch.dict("os.environ", {"GHIN_API_USER": "u@t.com", "GHIN_API_PASS": "p"})
@@ -79,13 +80,21 @@ class TestGhinLookup:
         mock_svc.initialize = AsyncMock(return_value=False)
         MockGHINService.return_value = mock_svc
 
-        resp = client.get("/ghin/lookup", params={"last_name": "Smith"})
+        resp = client.get("/ghin/lookup", params={"last_name": "Smith", "state": "WA"})
         assert resp.status_code == 500
 
     @patch.dict("os.environ", {}, clear=True)
     def test_returns_500_without_credentials(self):
-        resp = client.get("/ghin/lookup", params={"last_name": "Smith"})
+        resp = client.get("/ghin/lookup", params={"last_name": "Smith", "state": "WA"})
         assert resp.status_code == 500
+
+    def test_missing_state_or_country_is_400_and_does_not_search(self):
+        resp = client.get("/ghin/lookup", params={"last_name": "Cook", "first_name": "Patrick"})
+        assert resp.status_code == 400
+        detail = resp.json()["detail"]
+        assert "state" in detail
+        assert "country" in detail
+        assert "no state or country was assumed" in detail
 
     @patch("app.services.ghin_service.GHINService", autospec=False)
     @patch.dict("os.environ", {"GHIN_API_USER": "u@t.com", "GHIN_API_PASS": "p"})
@@ -97,10 +106,10 @@ class TestGhinLookup:
 
         resp = client.get(
             "/ghin/lookup",
-            params={"last_name": "Jones", "first_name": "Bob", "page": 2, "per_page": 5},
+            params={"last_name": "Jones", "first_name": "Bob", "page": 2, "per_page": 5, "country": "USA"},
         )
         assert resp.status_code == 200
-        mock_svc.search_golfers.assert_called_once_with("Jones", "Bob", 2, 5)
+        mock_svc.search_golfers.assert_called_once_with("Jones", "Bob", 2, 5, country="USA")
 
 
 # =============================================================================
