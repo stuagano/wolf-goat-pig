@@ -3,7 +3,7 @@ name: Deploy to GCP
 # Deploys:
 #   - FastAPI backend → Cloud Run (cloudbuild.yaml)
 #   - React SPA → Firebase Hosting
-#   - Computer Use booking agent → Cloud Run (cloudbuild-booking.yaml)
+#   - Computer Use booking agent deploy is paused (deploy-booking is if: false)
 #   - Scorecard vision agent → Cloud Run (cloudbuild-scorecard.yaml)
 # Auth: Workload Identity Federation (no SA JSON key).
 #
@@ -31,7 +31,7 @@ on:
         type: boolean
         default: false
       deploy_booking:
-        description: "Build + deploy the Computer Use booking agent (Phase 7)"
+        description: "Ignored — booking deploy is paused (deploy-booking is if: false)"
         type: boolean
         default: false
       deploy_scorecard:
@@ -266,14 +266,10 @@ jobs:
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --non-interactive
 
+  # Paused: booking is out of focus, and its image exits 127 (Playwright node cannot load libatomic.so.1).
   deploy-booking:
     needs: [changes]
-    if: >-
-      ${{ always() &&
-          (needs.changes.result == 'success' || needs.changes.result == 'skipped') &&
-          ((github.event_name == 'workflow_dispatch' && inputs.deploy_booking) ||
-           (github.event_name == 'push' && vars.GCP_AUTO_DEPLOY == 'true' &&
-            needs.changes.outputs.booking == 'true')) }}
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

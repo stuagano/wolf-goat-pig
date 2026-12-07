@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Phase 7 — build + deploy the Computer Use booking agent to Cloud Run.
+# Paused: booking is out of focus, and its image exits 127 (Playwright node cannot load libatomic.so.1).
+# The GitHub Actions job deploy-booking is if: false. Do not build or deploy wgp-booking.
 set -euo pipefail
+
+echo "Booking deploy is disabled; not building or deploying ${BOOKING_RUN_SERVICE:-wgp-booking}." >&2
+exit 0
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../lib/common.sh
