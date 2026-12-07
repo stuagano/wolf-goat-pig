@@ -178,10 +178,10 @@ const Leaderboard = () => {
           <Card className="p-6">
             <h3 className="text-lg font-semibold mb-4">📈 How Rankings Work</h3>
             <ul className="space-y-2 text-sm text-gray-600">
-              <li>• Rank is the season standing by total quarters</li>
+              <li>• Rank totals every scored round, the same quarters as a player profile</li>
               <li>• Click a column header to sort up or down</li>
-              <li>• Banquet eligible shows players with 20 or more rounds</li>
-              <li>• Best and worst scores are single games, not season totals</li>
+              <li>• Banquet eligible shows players with 20 or more scored rounds</li>
+              <li>• Best, worst, and the rounds tab stay on the current season</li>
             </ul>
           </Card>
           <Card className="p-6">

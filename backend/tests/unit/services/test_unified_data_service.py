@@ -174,7 +174,14 @@ class TestParseSheetDate:
 
 class TestGetUnifiedLeaderboard:
     @pytest.mark.parametrize("year", [2026, 2027])
-    def test_season_cutoff_preserves_current_results_and_all_time_history(self, year):
+    def test_standings_match_profile_totals_including_pre_sheet_rounds(self, year):
+        """The list and the profile card sum the same scored rounds.
+
+        A database round before the season sheet used to be on the profile
+        only. Incomplete rows stay out of both totals.
+        """
+        from app.routers.players_by_id import _history_summary
+
         svc = make_service()
         rows = [
             UnifiedRound("20-Jul", f"{year}-07-20", "A", "Stuart", -27, "Wing Point", source="primary_sheet"),
@@ -187,27 +194,44 @@ class TestGetUnifiedLeaderboard:
             UnifiedRound("1-Jan", f"{year + 1}-01-01", "A", "Stuart", 8, "Wing Point", source="database"),
             UnifiedRound("30-Aug", f"{year}-08-30", "A", "Jeff", -10, "Wing Point", source="primary_sheet"),
             UnifiedRound("bad", "not-a-date", "A", "Bad Sheet Date", 999, "Wing Point", source="primary_sheet"),
+            UnifiedRound(
+                "skipped",
+                "2026-08-01",
+                "A",
+                "Stuart",
+                None,
+                "Wing Point",
+                source="database",
+                score_eligible=False,
+            ),
             UnifiedRound("bad", "2026-99-99", "A", "Bad App Date", 999, "Wing Point", source="database"),
         ]
         with patch.object(svc, "get_all_rounds", return_value=rows):
-            leaderboard = svc.get_unified_leaderboard()
-            assert [entry.member for entry in leaderboard] == ["Stuart", "Jeff"]
-            stuart = leaderboard[0]
-            assert (stuart.quarters, stuart.rounds, stuart.average) == (512, 5, 102.4)
-            assert (stuart.best_round, stuart.worst_round) == (525, -27)
+            leaderboard = {entry.member: entry for entry in svc.get_unified_leaderboard()}
+            stuart = leaderboard["Stuart"]
+            summary = _history_summary([row for row in rows if row.member == "Stuart"])
+            assert (stuart.quarters, stuart.rounds) == (summary["total_quarters"], summary["scored_rounds"])
+            assert (stuart.quarters, stuart.rounds, stuart.average) == (255, 6, 42.5)
+            assert (stuart.best_round, stuart.worst_round) == (525, -257)
             assert stuart.sources == {"primary_sheet", "database", "member"}
-            # Season filtering must not change the all-time history API.
-            assert len(svc.get_player_history("Stuart")) == 6
+            assert leaderboard["Old Player"].quarters == 999
+            assert leaderboard["Jeff"].quarters == -10
+            assert len(svc.get_player_history("Stuart")) == 7
             assert svc.get_player_history("Old Player")[0].score == 999
 
     @pytest.mark.parametrize("sheet_date", [None, "", "not-a-date"])
-    def test_missing_season_dates_does_not_fall_back_to_all_time(self, sheet_date):
+    def test_scored_rounds_count_without_a_dated_sheet(self, sheet_date):
         svc = make_service()
         rows = [UnifiedRound("26-Jun", "2026-06-26", "A", "Stuart", -257, "Wing Point", source="database")]
         if sheet_date is not None:
             rows.append(UnifiedRound("bad", sheet_date, "A", "Jeff", 257, "Wing Point", source="primary_sheet"))
         with patch.object(svc, "get_all_rounds", return_value=rows):
-            assert svc.get_unified_leaderboard() == []
+            board = {entry.member: entry for entry in svc.get_unified_leaderboard()}
+        assert board["Stuart"].quarters == -257
+        if sheet_date is None:
+            assert "Jeff" not in board
+        else:
+            assert board["Jeff"].quarters == 257
 
     def test_season_rounds_excludes_prior_season_and_keeps_newest_first(self):
         svc = make_service()

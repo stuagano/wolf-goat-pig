@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas
 from ..database import get_db
 from ..services.player_service import PlayerService
-from ..services.unified_data_service import get_unified_data_service
+from ..services.unified_data_service import get_unified_data_service, is_scored_round
 from ..utils.admin_auth import require_admin
 from ..utils.api_helpers import handle_api_errors, require_not_none
 from .players_avatar import (
@@ -25,14 +25,9 @@ router = APIRouter(prefix="/players", tags=["players"])
 DEFAULT_PUBLIC_HISTORY_LIMIT = 20
 
 
-def _round_is_scored(round_result: Any) -> bool:
-    """A recorded, score-eligible total. Unknown and provisional results stay out."""
-    return round_result.score is not None and getattr(round_result, "score_eligible", True) is not False
-
-
 def _history_summary(rounds: list[Any]) -> dict[str, Any]:
-    """Quarters totals over every round, independent of the returned slice."""
-    scored = [round_result for round_result in rounds if _round_is_scored(round_result)]
+    """Quarters totals over every scored round, independent of the returned slice."""
+    scored = [round_result for round_result in rounds if is_scored_round(round_result)]
     total = sum(round_result.score for round_result in scored) if scored else None
     return {
         "known_appearances": len(rounds),

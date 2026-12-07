@@ -146,7 +146,8 @@ def get_unified_leaderboard(
             incomplete_round_count=entry.incomplete_round_count,
             quarters=entry.quarters,
             rounds=entry.rounds,
-            average=round(entry.average, 1) if entry.average is not None else None,
+            # Precise ratio. Clients round the displayed average once.
+            average=entry.average,
             best_round=entry.best_round,
             worst_round=entry.worst_round,
             sources=list(entry.sources),
