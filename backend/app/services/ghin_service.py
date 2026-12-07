@@ -26,6 +26,36 @@ from ..utils.time import utc_now
 
 logger = logging.getLogger(__name__)
 
+# Name search used to call /golfer_search.json, which GHIN answers with an empty
+# 204. The live name search is /golfers/search.json.
+_GOLFER_SEARCH_PATH = "/golfers/search.json"
+_GOLFER_PUBLIC_FIELDS = (
+    "ghin",
+    "ghin_number",
+    "golfer_id",
+    "first_name",
+    "last_name",
+    "middle_name",
+    "handicap_index",
+    "hi_display",
+    "hi_value",
+    "low_hi",
+    "low_hi_display",
+    "club_name",
+    "association_name",
+    "city",
+    "state",
+    "country",
+    "status",
+    "is_home_club",
+    "rev_date",
+)
+
+
+def _public_golfer(golfer: dict[str, Any]) -> dict[str, Any]:
+    """Handicap and identity only. GHIN also returns email and phone."""
+    return {key: golfer[key] for key in _GOLFER_PUBLIC_FIELDS if key in golfer}
+
 
 class GHINService:
     """Service class for GHIN integration operations."""
@@ -286,24 +316,42 @@ class GHINService:
         if not self.is_available():
             raise ConnectionError("GHIN service is not initialized or available.")
 
-        headers = {"Authorization": f"Bearer {self.jwt_token}"}
-        url = f"{self.GHIN_API_BASE_URL}/golfer_search.json"
-
+        headers = {
+            "Authorization": f"Bearer {self.jwt_token}",
+            "Accept": "application/json",
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+            "Origin": "https://www.ghin.com",
+            "Referer": "https://www.ghin.com/",
+        }
+        url = f"{self.GHIN_API_BASE_URL}{_GOLFER_SEARCH_PATH}"
         params: dict[str, str | int | float | bool | None] = {
             "last_name": last_name,
             "page": page,
             "per_page": per_page,
-            "from_ghin": "true",
+            "status": "Active",
+            "sorting_criteria": "last_name_first_name",
+            "order": "asc",
         }
         if first_name:
             params["first_name"] = first_name
 
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             response = await client.get(url, headers=headers, params=params)
             response.raise_for_status()
             if response.status_code == 204 or not response.content:
+                logger.warning(
+                    "GHIN name search returned %s for %s %s",
+                    response.status_code,
+                    first_name or "",
+                    last_name,
+                )
                 return {"golfers": [], "total": 0}
-            return cast("dict[str, Any]", response.json())
+            payload = cast("dict[str, Any]", response.json())
+            golfers = payload.get("golfers") or []
+            return {
+                "golfers": [_public_golfer(golfer) for golfer in golfers if isinstance(golfer, dict)],
+                "total": payload.get("total", len(golfers)),
+            }
 
     def get_player_ghin_data(self, player_id: int) -> dict[str, Any] | None:
         """

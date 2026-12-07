@@ -236,3 +236,76 @@ class TestGHINConfiguration:
         service = GHINService(db)
 
         assert service.GHIN_API_BASE_URL == "https://api2.ghin.com/api/v1"
+
+
+class TestGHINGolferSearch:
+    """Name search hits the current GHIN path and does not return contact fields."""
+
+    @pytest.mark.asyncio
+    async def test_search_uses_golfers_search_and_hides_contact_fields(self, db):
+        service = GHINService(db)
+        service.initialized = True
+        service.jwt_token = "test_token"
+        response = Mock()
+        response.status_code = 200
+        response.content = b"{}"
+        response.raise_for_status = Mock()
+        response.json.return_value = {
+            "golfers": [
+                {
+                    "ghin": "1111111",
+                    "first_name": "Patrick",
+                    "last_name": "Cook",
+                    "handicap_index": "8.4",
+                    "club_name": "Wing Point Golf & Country Club",
+                    "state": "WA",
+                    "email": "secret@example.com",
+                    "phone_number": "555-0100",
+                }
+            ]
+        }
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=response)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("app.services.ghin_service.httpx.AsyncClient", return_value=client):
+            result = await service.search_golfers("Cook", "Patrick", 1, 10)
+
+        url = client.get.await_args.args[0]
+        params = client.get.await_args.kwargs["params"]
+        assert url == "https://api2.ghin.com/api/v1/golfers/search.json"
+        assert params["last_name"] == "Cook"
+        assert params["first_name"] == "Patrick"
+        assert params["status"] == "Active"
+        assert "from_ghin" not in params
+        assert result["golfers"] == [
+            {
+                "ghin": "1111111",
+                "first_name": "Patrick",
+                "last_name": "Cook",
+                "handicap_index": "8.4",
+                "club_name": "Wing Point Golf & Country Club",
+                "state": "WA",
+            }
+        ]
+        assert result["total"] == 1
+
+    @pytest.mark.asyncio
+    async def test_empty_ghin_response_is_no_golfers(self, db):
+        service = GHINService(db)
+        service.initialized = True
+        service.jwt_token = "test_token"
+        response = Mock()
+        response.status_code = 204
+        response.content = b""
+        response.raise_for_status = Mock()
+        client = AsyncMock()
+        client.get = AsyncMock(return_value=response)
+        client.__aenter__ = AsyncMock(return_value=client)
+        client.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("app.services.ghin_service.httpx.AsyncClient", return_value=client):
+            result = await service.search_golfers("Smith")
+
+        assert result == {"golfers": [], "total": 0}
