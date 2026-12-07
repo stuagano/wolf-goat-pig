@@ -49,7 +49,7 @@ jinja2>=3.1.0
 
 # Google API dependencies for OAuth2 email
 google-auth>=2.23.0
-google-auth-oauthlib>=1.1.0
+google-auth-oauthlib>=1.5.0
 google-auth-httplib2>=0.1.1
 google-api-python-client>=2.100.0
 google-cloud-storage>=3.17.1
