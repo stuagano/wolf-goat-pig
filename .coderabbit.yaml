@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # CodeRabbit configuration
 # https://docs.coderabbit.ai/guides/configure-coderabbit
 language: en-US
@@ -7,16 +8,39 @@ reviews:
     enabled: true
     drafts: false
 
+  # A linked issue is a direct target only when the title names it, or a
+  # description line starts with Fixes, Closes, Resolves, or Refs (and the
+  # Closed/Fixed/Resolved/References forms). Other mentions are background.
+  path_instructions:
+    - path: "**"
+      instructions: |
+        When this pull request targets a GitHub issue, review the diff against that issue's acceptance list before commenting on style. The list is every unchecked item under a heading named Acceptance, Acceptance criteria, or Done when. Quote a missed item and point at the code or test that should have satisfied it. Do not invent criteria that are not written in the issue.
+
+  pre_merge_checks:
+    issue_assessment:
+      mode: error
+    custom_checks:
+      - name: Acceptance criteria
+        mode: error
+        instructions: |
+          Pass or fail from the linked ticket, not from a general reading of the diff.
+
+          A target issue is an issue number in the pull request title, or a description line outside code blocks and quotes that starts with Fixes, Closes, Resolves, Refs, or the Closed, Fixed, Resolved, or References forms, and names #123 or a GitHub issue URL. Other issue mentions are not targets.
+
+          If there is no target issue, fail and tell the author to add a line such as `Fixes #123`. Do not invent acceptance criteria.
+
+          For each target issue, read the issue body. Collect every item under a heading named Acceptance, Acceptance criteria, or Done when. Checklist items and dash bullets each count. Skip an item the issue has already checked or struck through.
+
+          If the issue has no such heading, fail and quote the headings that are present.
+
+          Judge each remaining item from the diff and the tests only. Mark it met, not met, or unclear. For met, name the file or test that shows it. For not met or unclear, say what is missing.
+
+          Pass only when every remaining item is met. Fail when any item is not met or unclear, and list those items first.
+
   tools:
     ruff:
       enabled: true
-
-    # Disable tools that Ruff replaces
     pylint:
       enabled: false
     flake8:
-      enabled: false
-    isort:
-      enabled: false
-    black:
       enabled: false
