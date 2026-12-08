@@ -317,9 +317,15 @@ def trigger_legacy_rounds_sync(db: Session = Depends(get_db)) -> Any:
 
     Normally runs every two hours; held evidence never replaces accepted data.
     """
+    from ..services.historical_import import ensure_historical_rounds
     from ..services.spreadsheet_sync_service import refresh_round_history
 
-    return refresh_round_history(db)
+    health = refresh_round_history(db)
+    try:
+        ensure_historical_rounds(db)
+    except Exception:
+        logger.warning("Historical rounds were not loaded", exc_info=True)
+    return health
 
 
 @router.get("/config")

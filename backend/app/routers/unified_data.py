@@ -843,6 +843,12 @@ def get_data_status(db: Session = Depends(get_db)) -> Any:
 @router.post("/sync-sheets", dependencies=[Depends(require_admin)])
 def sync_sheets_to_db(db: Session = Depends(get_db)) -> Any:
     """Refresh through the complete-snapshot boundary, never cache replacement."""
+    from ..services.historical_import import ensure_historical_rounds
     from ..services.spreadsheet_sync_service import refresh_round_history
 
-    return refresh_round_history(db)
+    health = refresh_round_history(db)
+    try:
+        ensure_historical_rounds(db)
+    except Exception:
+        logger.warning("Historical rounds were not loaded", exc_info=True)
+    return health
