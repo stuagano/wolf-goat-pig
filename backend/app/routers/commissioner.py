@@ -88,7 +88,7 @@ def _build_data_context(db: Session) -> str:
 
     if canonical_mode(db):
         rows = get_unified_data_service(db).get_unified_leaderboard()
-        lines.append("## Standings (every scored round, same total as the player profile)")
+        lines.append("## Standings (current season, same total as the player profile)")
         lines.extend(
             f"  {i}. {r.member}: {r.quarters:+g}Q over {r.rounds} scored rounds; "
             f"{r.known_participation_count} known appearances"

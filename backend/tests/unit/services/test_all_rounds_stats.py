@@ -118,40 +118,44 @@ def _client(db: Session) -> TestClient:
     return TestClient(app)
 
 
-def test_every_stats_view_counts_all_scored_rounds_including_bare_names(db, history):
+def test_every_stats_view_counts_the_current_season(db, history):
     allen = history["allen"]
     client = _client(db)
 
     standings = {row["member"]: row for row in client.get("/data/leaderboard").json()}
+    # Pre-sheet games, including the April 9 first names, are outside this season.
     assert "Alan" not in standings
-    assert "Jeff" not in standings
-    assert "Gregg" not in standings
-    # The sheet row is still the sheet's own "Stuart". The app's Stuart rolls into Stuart Gano.
+    assert "Jeff Green" not in standings
+    assert "Gregg Colburn" not in standings
+    assert "Stuart Gano" not in standings
+    # The sheet row stays the sheet's own "Stuart".
     assert standings["Stuart"]["rounds"] == 1
     assert standings["Stuart"]["quarters"] == -4
-    assert (standings["Allen Avery"]["rounds"], standings["Allen Avery"]["quarters"]) == (3, 140)
+    assert (standings["Allen Avery"]["rounds"], standings["Allen Avery"]["quarters"]) == (1, -45)
     assert standings["Allen Avery"]["player_id"] == allen.id
-    assert (standings["Jeff Green"]["rounds"], standings["Jeff Green"]["quarters"]) == (1, -132)
-    assert (standings["Gregg Colburn"]["rounds"], standings["Gregg Colburn"]["quarters"]) == (1, -20)
-    assert (standings["Stuart Gano"]["rounds"], standings["Stuart Gano"]["quarters"]) == (1, -4)
 
     profile = client.get(f"/players/{allen.id}/public-profile", params={"history_limit": 0}).json()
     summary = profile["history_summary"]
-    assert (summary["scored_rounds"], summary["total_quarters"]) == (3, 140)
-    assert (profile["stats"]["games_played"], profile["stats"]["total_earnings"]) == (3, 140)
+    assert (summary["scored_rounds"], summary["total_quarters"]) == (1, -45)
+    assert (profile["stats"]["games_played"], profile["stats"]["total_earnings"]) == (1, -45)
 
     statistics = client.get(f"/players/{allen.id}/statistics").json()
-    assert (statistics["games_played"], statistics["total_earnings"], statistics["scored_round_count"]) == (3, 140, 3)
+    assert (statistics["games_played"], statistics["total_earnings"], statistics["scored_round_count"]) == (1, -45, 1)
     # The stored row is what feeds other detail fields, and the read does not rewrite it.
     stored = db.get(models.PlayerStatistics, statistics["id"])
     assert (stored.games_played, stored.total_earnings) == (91, -1744)
 
     enhanced = {row["player_name"]: row for row in client.get("/leaderboard/ghin-enhanced").json()}
-    assert (enhanced["Allen Avery"]["games_played"], enhanced["Allen Avery"]["total_earnings"]) == (3, 140)
-    assert (enhanced["Jeff Green"]["games_played"], enhanced["Jeff Green"]["total_earnings"]) == (1, -132)
+    assert (enhanced["Allen Avery"]["games_played"], enhanced["Allen Avery"]["total_earnings"]) == (1, -45)
+    assert "Jeff Green" not in enhanced
 
     rounds = client.get("/data/leaderboard/rounds").json()
-    april = next(game for game in rounds if game["date_sortable"] == "2026-04-09")
+    assert rounds
+    assert all(game["date_sortable"] >= "2026-07-20" for game in rounds)
+    assert all(game["date_sortable"] != "2026-04-09" for game in rounds)
+
+    everything = client.get("/data/leaderboard/rounds", params={"scope": "all"}).json()
+    april = next(game for game in everything if game["date_sortable"] == "2026-04-09")
     assert {player["member"] for player in april["players"]} == {
         "Allen Avery",
         "Stuart Gano",
@@ -160,21 +164,17 @@ def test_every_stats_view_counts_all_scored_rounds_including_bare_names(db, hist
     }
     allen_scores = [
         player["quarters"]
-        for game in rounds
+        for game in everything
         for player in game["players"]
         if player["member"] == "Allen Avery" and player["quarters"] is not None
     ]
     assert (len(allen_scores), sum(allen_scores)) == (3, 140)
 
-    season = client.get("/data/leaderboard/rounds", params={"scope": "season"}).json()
-    assert all(game["date_sortable"] >= "2026-07-20" for game in season)
-    assert all(game["date_sortable"] != "2026-04-09" for game in season)
-
     best = client.get("/data/leaderboard/scores", params={"kind": "best", "limit": 10}).json()
-    assert best[0]["member"] == "Allen Avery"
-    assert best[0]["quarters"] == 156
-    season_best = client.get("/data/leaderboard/scores", params={"kind": "best", "limit": 10, "scope": "season"}).json()
-    assert [row["quarters"] for row in season_best] == [-4, -45]
+    assert [row["quarters"] for row in best] == [-4, -45]
+    all_best = client.get("/data/leaderboard/scores", params={"kind": "best", "limit": 10, "scope": "all"}).json()
+    assert all_best[0]["member"] == "Allen Avery"
+    assert all_best[0]["quarters"] == 156
 
 
 def test_sheet_sync_read_keeps_sheet_names(db, history):
@@ -194,13 +194,14 @@ def test_alias_stops_when_the_bare_name_or_the_target_is_ambiguous(db):
     _app_game(db, "linked-elsewhere", "2026-04-10T15:00:00", [("Alan", 5, blocked.id)])
     db.commit()
 
-    standings = {row.member: row for row in UnifiedDataService(db).get_unified_leaderboard()}
+    shown = UnifiedDataService(db).display_rounds(UnifiedDataService(db).get_all_rounds())
+    members = {row.member for row in shown}
     # "Jeff" is its own profile, and two profiles claim "Jeff Green".
-    assert standings["Jeff"].rounds == 1
-    assert "Jeff Green" not in standings
+    assert "Jeff" in members
+    assert "Jeff Green" not in members
     # Alan would be Allen Avery, except this row is already tied to someone else.
-    assert standings["Alan"].rounds == 1
-    assert "Allen Avery" not in standings
+    assert "Alan" in members
+    assert "Allen Avery" not in members
     stored = {row.member for row in UnifiedDataService(db).get_all_rounds() if row.source == "database"}
     assert "Alan" in stored
     assert "Jeff" in stored

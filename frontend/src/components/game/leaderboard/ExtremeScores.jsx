@@ -4,7 +4,7 @@ import PlayerName from './PlayerName';
 import ScorecardLink from './ScorecardLink';
 import { roundPath } from './roundLink';
 
-export default function ExtremeScores({ title, scores, emptyLabel, subtitle = 'Single-game quarters from every scored round' }) {
+export default function ExtremeScores({ title, scores, emptyLabel, subtitle = 'Single-game quarters for the current season' }) {
   return (
     <div>
       <div className="px-6 py-4 bg-gray-50 border-b">

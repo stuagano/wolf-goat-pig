@@ -85,7 +85,8 @@ describe('PlayerProfilePage game history', () => {
     mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
     renderPage();
 
-    expect(await screen.findByText('Quarters')).toBeInTheDocument();
+    expect(await screen.findByText('Current season')).toBeInTheDocument();
+    expect(screen.getByText('Quarters')).toBeInTheDocument();
     expect(screen.getByText('Avg Quarters (scored)')).toBeInTheDocument();
     expect(screen.queryByText('Wins')).toBeNull();
     expect(screen.queryByText(/\(shown\)/)).toBeNull();

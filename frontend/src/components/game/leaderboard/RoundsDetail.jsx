@@ -16,7 +16,7 @@ function matches(game, filters) {
   return true;
 }
 
-export default function RoundsDetail({ games, subtitle = 'Most recent rounds first. Every scored round is included.' }) {
+export default function RoundsDetail({ games, subtitle = 'Most recent current-season rounds first' }) {
   const [filters, setFilters] = useState({ player: '', date: '', score: '', location: '' });
   const visible = useMemo(() => games.filter((game) => matches(game, filters)), [games, filters]);
   const scored = visible.flatMap((game) => (game.players || []).filter((player) => player.quarters != null && player.score_eligible !== false));

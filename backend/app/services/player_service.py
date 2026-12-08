@@ -235,7 +235,7 @@ class PlayerService:
     def get_player_statistics(self, player_id: int) -> PlayerStatisticsResponse | None:
         """Get player statistics.
 
-        Rounds played and total quarters come from every scored round, the same
+        Rounds played and total quarters come from the current season, the same
         total as the profile card. The stored row still supplies detail fields
         and is not rewritten by this read.
         """

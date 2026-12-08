@@ -74,9 +74,8 @@ def profile_statistics(db: Session, player_id: int | None = None):
     Unknown detailed observations stay NULL across an incomplete detail sample.
     No flush, write lock, transaction boundary or stored aggregate is required.
     """
-    # Every accepted round. A configured season is an explicit filter elsewhere,
-    # not the default for the profile card, standings, or these statistics.
-    appearances, eligible = accepted_rows(db)
+    # The profile card, standings, and these statistics are the current season.
+    appearances, eligible = accepted_rows(db, season_only=True)
     # A missing played date stays unscored, the same rule as the standings.
     scoreable = {rec.id for rec, _ in appearances if rec.id in eligible and rec.played_on is not None}
     rows = [(rec, r) for rec, r in appearances if rec.id in scoreable]

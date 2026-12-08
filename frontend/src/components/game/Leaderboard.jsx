@@ -28,7 +28,7 @@ const Leaderboard = () => {
   const [worstScores, setWorstScores] = useState([]);
   const [roundGames, setRoundGames] = useState([]);
   const [detailError, setDetailError] = useState(null);
-  const [scope, setScope] = useState('all');
+  const [scope, setScope] = useState('season');
 
   useEffect(() => {
     api.GET('/data/leaderboard-config')
@@ -110,7 +110,7 @@ const Leaderboard = () => {
               </a>
             )}
           </div>
-          <p className="text-gray-600 mt-2">Track player performance and rankings</p>
+          <p className="text-gray-600 mt-2">Current season rankings</p>
         </div>
 
         <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Leaderboard views">
@@ -143,13 +143,13 @@ const Leaderboard = () => {
           {(tab === 'best' || tab === 'worst' || tab === 'rounds') && (
             <button
               type="button"
-              aria-pressed={scope === 'season'}
-              onClick={() => setScope((current) => (current === 'season' ? 'all' : 'season'))}
+              aria-pressed={scope === 'all'}
+              onClick={() => setScope((current) => (current === 'all' ? 'season' : 'all'))}
               className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                scope === 'season' ? 'bg-green-700 text-white' : 'bg-green-100 text-green-800 hover:bg-green-200'
+                scope === 'all' ? 'bg-green-700 text-white' : 'bg-green-100 text-green-800 hover:bg-green-200'
               }`}
             >
-              Current season only
+              All scored rounds
             </button>
           )}
         </div>
@@ -210,10 +210,10 @@ const Leaderboard = () => {
           <Card className="p-6">
             <h3 className="text-lg font-semibold mb-4">📈 How Rankings Work</h3>
             <ul className="space-y-2 text-sm text-gray-600">
-              <li>• Rank totals every scored round, the same quarters as a player profile</li>
+              <li>• Rank totals the current season, the same quarters as a player profile</li>
               <li>• Click a column header to sort up or down</li>
               <li>• Banquet eligible shows players with 20 or more scored rounds</li>
-              <li>• Best, worst, and the rounds tab count every scored round. Current season only limits those tabs.</li>
+              <li>• Best, worst, and the rounds tab show the current season. All scored rounds widens those tabs.</li>
             </ul>
           </Card>
           <Card className="p-6">

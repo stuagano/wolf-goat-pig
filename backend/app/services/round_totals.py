@@ -1,4 +1,4 @@
-"""Scored-round totals taken from the same rounds as the profile card.
+"""Current-season totals taken from the same rounds as the profile card.
 
 ``player_statistics`` is not the source for rounds played or total quarters.
 Callers overlay these totals onto a response and leave the stored row alone.
@@ -45,7 +45,7 @@ def apply_scored_totals(response: Any, totals: dict[str, Any]) -> Any:
 
 
 def legacy_leaderboard_pairs(db: Session) -> list[tuple[PlayerProfile, Any]]:
-    """Active players ranked by every scored round, with stored rows only for detail fields."""
+    """Active players ranked by the current season, with stored rows only for detail fields."""
     index = profile_ids_by_member(db)
     merged: dict[int, Any] = {}
     for entry in get_unified_data_service(db=db).get_unified_leaderboard():

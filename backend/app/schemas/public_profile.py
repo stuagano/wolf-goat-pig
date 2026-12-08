@@ -50,7 +50,7 @@ class PublicProfileBadge(BaseModel):
 
 
 class PublicProfileStats(BaseModel):
-    """games_played and total_earnings match history_summary. Other fields are stored detail."""
+    """games_played and total_earnings match the current-season history_summary. Other fields are stored detail."""
 
     games_played: int = 0
     known_participation_count: int = 0

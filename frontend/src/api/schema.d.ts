@@ -1521,7 +1521,7 @@ export interface paths {
          *
          *     Newest rounds come first. Each row lists every player in that group and
          *     their quarter total, so the client can filter by player, date, score, or location.
-         *     The default includes every round. Pass scope=season for the current season only.
+         *     The default is the current season. Pass scope=all for every scored round.
          */
         get: operations["get_season_round_details_data_leaderboard_rounds_get"];
         put?: never;
@@ -1544,8 +1544,8 @@ export interface paths {
          * @description Largest or smallest single-game quarter totals.
          *
          *     Best is descending (biggest win first). Worst is ascending (biggest loss first).
-         *     The default is every scored round, the same set as the profile card.
-         *     Pass scope=season for the current season only.
+         *     The default is the current season, the same set as the profile card.
+         *     Pass scope=all for every scored round.
          */
         get: operations["get_season_extreme_scores_data_leaderboard_scores_get"];
         put?: never;
@@ -7158,7 +7158,7 @@ export interface components {
         };
         /**
          * PublicProfileStats
-         * @description games_played and total_earnings match history_summary. Other fields are stored detail.
+         * @description games_played and total_earnings match the current-season history_summary. Other fields are stored detail.
          */
         PublicProfileStats: {
             /**
@@ -10193,7 +10193,7 @@ export interface operations {
     get_season_round_details_data_leaderboard_rounds_get: {
         parameters: {
             query?: {
-                /** @description all counts every scored round. season keeps only the current season. */
+                /** @description season is the current season. all counts every scored round. */
                 scope?: "all" | "season";
             };
             header?: never;
@@ -10229,7 +10229,7 @@ export interface operations {
                 kind: "best" | "worst";
                 /** @description How many scores to return */
                 limit?: number;
-                /** @description all counts every scored round. season keeps only the current season. */
+                /** @description season is the current season. all counts every scored round. */
                 scope?: "all" | "season";
             };
             header?: never;

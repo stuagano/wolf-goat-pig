@@ -1,4 +1,4 @@
-// history_summary counts every round. game_history may be only the recent slice.
+// history_summary is the current season. game_history may be only the recent slice.
 export const profileTotals = (profile) => {
   const history = profile?.game_history ?? [];
   const summary = profile?.history_summary;

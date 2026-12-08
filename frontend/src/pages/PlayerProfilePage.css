@@ -83,6 +83,16 @@
   border-top: 1px dashed var(--wgp-rule);
 }
 
+.wgp-profile__season {
+  grid-column: 1 / -1;
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wgp-green);
+}
+
 .wgp-profile__stat {
   text-align: center;
   position: relative;

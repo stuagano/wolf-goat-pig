@@ -329,6 +329,7 @@ const PlayerProfilePage = () => {
           </div>
 
           <div className="wgp-profile__scoreboard">
+            <p className="wgp-profile__season">Current season</p>
             {[
               { label: 'Known appearances', value: knownAppearances },
               { label: 'Scored rounds', value: scoredCount },

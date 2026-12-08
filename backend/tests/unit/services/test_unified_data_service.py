@@ -174,11 +174,12 @@ class TestParseSheetDate:
 
 class TestGetUnifiedLeaderboard:
     @pytest.mark.parametrize("year", [2026, 2027])
-    def test_standings_match_profile_totals_including_pre_sheet_rounds(self, year):
-        """The list and the profile card sum the same scored rounds.
+    def test_standings_match_profile_totals_for_the_current_season(self, year):
+        """The list and the profile card sum the same current-season rounds.
 
-        A database round before the season sheet used to be on the profile
-        only. Incomplete rows stay out of both totals.
+        A database round before the first sheet date stays off both. Rounds
+        after that date stay on, including the next calendar year, until the
+        sheet itself moves. Incomplete rows stay out of both totals.
         """
         from app.routers.players_by_id import _history_summary
 
@@ -209,15 +210,16 @@ class TestGetUnifiedLeaderboard:
         with patch.object(svc, "get_all_rounds", return_value=rows):
             leaderboard = {entry.member: entry for entry in svc.get_unified_leaderboard()}
             stuart = leaderboard["Stuart"]
-            summary = _history_summary([row for row in rows if row.member == "Stuart"])
+            history = svc.get_player_history("Stuart")
+            summary = _history_summary(history)
             assert (stuart.quarters, stuart.rounds) == (summary["total_quarters"], summary["scored_rounds"])
-            assert (stuart.quarters, stuart.rounds, stuart.average) == (255, 6, 42.5)
-            assert (stuart.best_round, stuart.worst_round) == (525, -257)
+            assert (stuart.quarters, stuart.rounds, stuart.average) == (512, 5, 102.4)
+            assert (stuart.best_round, stuart.worst_round) == (525, -27)
             assert stuart.sources == {"primary_sheet", "database", "member"}
-            assert leaderboard["Old Player"].quarters == 999
+            assert "Old Player" not in leaderboard
             assert leaderboard["Jeff"].quarters == -10
-            assert len(svc.get_player_history("Stuart")) == 7
-            assert svc.get_player_history("Old Player")[0].score == 999
+            assert len(history) == (6 if year == 2026 else 5)
+            assert svc.get_player_history("Old Player") == []
 
     @pytest.mark.parametrize("sheet_date", [None, "", "not-a-date"])
     def test_scored_rounds_count_without_a_dated_sheet(self, sheet_date):

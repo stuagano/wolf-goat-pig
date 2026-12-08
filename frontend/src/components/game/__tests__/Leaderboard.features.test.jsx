@@ -130,22 +130,23 @@ test('banquet filter keeps players with 20 or more rounds', async () => {
   expect(screen.getByText('Bob')).toBeInTheDocument();
 });
 
-test('best, worst, and rounds default to every scored round and can switch to the season', async () => {
+test('best, worst, and rounds default to the current season and can show every round', async () => {
   renderBoard();
+  expect(screen.getByText('Current season rankings')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: 'Best scores' }));
-  expect(await screen.findByText('Single-game quarters from every scored round')).toBeInTheDocument();
+  expect(await screen.findByText('Single-game quarters for the current season')).toBeInTheDocument();
   expect(api.GET).toHaveBeenCalledWith('/data/leaderboard/scores', {
-    params: { query: { kind: 'best', limit: 5, scope: 'all' } },
+    params: { query: { kind: 'best', limit: 5, scope: 'season' } },
   });
 
-  fireEvent.click(screen.getByRole('button', { name: 'Current season only' }));
-  expect(await screen.findByText('Single-game quarters for the current season')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'All scored rounds' }));
+  expect(await screen.findByText('Single-game quarters from every scored round')).toBeInTheDocument();
   await waitFor(() => expect(api.GET).toHaveBeenCalledWith('/data/leaderboard/rounds', {
-    params: { query: { scope: 'season' } },
+    params: { query: { scope: 'all' } },
   }));
 
   fireEvent.click(screen.getByRole('tab', { name: 'Rounds' }));
-  expect(screen.getByText('Most recent current-season rounds first')).toBeInTheDocument();
+  expect(screen.getByText('Most recent rounds first. Every scored round is included.')).toBeInTheDocument();
 });
 
 test('best and worst tabs show single-game date, player, and quarters', async () => {
