@@ -451,7 +451,9 @@ class UnifiedDataService:
 
         if canonical_mode(self._get_db()):
             return season
-        return self.display_rounds(self.get_all_rounds())
+        # The archive is not a stand-in for the live sheet. All scored rounds
+        # still reads it through get_all_rounds.
+        return self.display_rounds([row for row in self.get_all_rounds() if row.source != "historical_sheet"])
 
     def display_rounds(self, rounds: list[UnifiedRound]) -> list[UnifiedRound]:
         """Roster names for stats reads. Sheet sync uses ``get_all_rounds`` instead."""

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from ..models import AppConfig, GamePlayerResult, GameRecord, LegacyRound
+from ..models import AppConfig, GamePlayerResult, GameRecord, GameStateModel, LegacyRound
 from ..utils.time import utc_now
 
 logger = logging.getLogger(__name__)
@@ -148,7 +148,38 @@ def parse_details(rows: list[tuple], *, season: str) -> list[dict]:
                 "season": season,
             }
         )
-    return parsed
+    return _separate_balanced_foursomes(parsed)
+
+
+def _separate_balanced_foursomes(rows: list[dict]) -> list[dict]:
+    """Split a repeated group letter when each block of four sums to zero.
+
+    A longer card whose first four happen to balance stays one game. That shape
+    is a copied score, not a second foursome.
+    """
+    separated: list[dict] = []
+    index = 0
+    while index < len(rows):
+        key = (rows[index]["date"], rows[index]["group"], rows[index]["location"])
+        end = index + 1
+        while end < len(rows) and (rows[end]["date"], rows[end]["group"], rows[end]["location"]) == key:
+            end += 1
+        block = rows[index:end]
+        chunks = range(0, len(block), 4)
+        balanced = (
+            len(block) >= 8
+            and len(block) % 4 == 0
+            and all(sum(row["score"] for row in block[start : start + 4]) == 0 for start in chunks)
+        )
+        if not balanced:
+            separated.extend(block)
+        else:
+            label = block[0]["group"]
+            for chunk, start in enumerate(chunks):
+                group = label if chunk == 0 else f"{label}{chunk + 1}"
+                separated.extend({**row, "group": group} for row in block[start : start + 4])
+        index = end
+    return separated
 
 
 def load_archive() -> list[dict]:
@@ -169,6 +200,14 @@ def _name_keys(member: str) -> set[str]:
     return keys
 
 
+def _payload_hash(rows: list[dict]) -> str:
+    encoded = json.dumps(
+        [[row["date"], row["group"], row["member"], row["score"], row["location"]] for row in rows],
+        separators=(",", ":"),
+    ).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def _duplicate(row: dict, existing: set[tuple[str, str, int]]) -> bool:
     return any((row["date"], key, row["score"]) in existing for key in _name_keys(row["member"]))
 
@@ -184,13 +223,14 @@ def _occupied(tx: Session) -> set[tuple[str, str, int]]:
         for key in _name_keys(row.member or ""):
             occupied.add((row.date, key, int(row.score)))
     results = (
-        tx.query(GamePlayerResult, GameRecord)
+        tx.query(GamePlayerResult, GameRecord, GameStateModel)
         .join(GameRecord, GamePlayerResult.game_record_id == GameRecord.id)
+        .outerjoin(GameStateModel, GameStateModel.game_id == GameRecord.game_id)
         .filter(GameRecord.is_retracted.is_(False), GamePlayerResult.is_retracted.is_(False))
         .all()
     )
-    for result, record in results:
-        played = played_on(round_played_at(record))
+    for result, record, game in results:
+        played = played_on(round_played_at(record, game))
         score = whole_score(result.total_earnings)
         if played is None or score is None:
             continue
@@ -200,7 +240,7 @@ def _occupied(tx: Session) -> set[tuple[str, str, int]]:
 
 
 def ensure_historical_rounds(db: Session) -> dict:
-    """Replace the archive when its file changes. Leave every other source alone."""
+    """Reload the archive when the file or the eligible rows change. Leave every other source alone."""
     from sqlalchemy.orm import Session as SessionClass
 
     # The suite calls the sheet refresh constantly. Loading the archive there
@@ -212,10 +252,11 @@ def ensure_historical_rounds(db: Session) -> dict:
     digest = hashlib.sha256(ARCHIVE_PATH.read_bytes()).hexdigest()
     engine = db.get_bind()
     with SessionClass(engine) as tx, tx.begin():
+        from .round_identity import acquire_reconciliation_lock
+
+        acquire_reconciliation_lock(tx)
         marker = tx.get(AppConfig, "historical_rounds")
         stored = (marker.value or {}) if marker is not None else {}
-        if stored.get("sha256") == digest:
-            return {"status": "unchanged", "rows": int(stored.get("rows") or 0)}
         start = tx.query(LegacyRound.date).filter(LegacyRound.source == "primary_sheet").all()
         season_start = min((row[0] for row in start if row[0]), default=None)
         occupied = _occupied(tx)
@@ -224,6 +265,9 @@ def ensure_historical_rounds(db: Session) -> dict:
             for row in load_archive()
             if (season_start is None or row["date"] < season_start) and not _duplicate(row, occupied)
         ]
+        payload = _payload_hash(incoming)
+        if stored.get("payload_sha256") == payload:
+            return {"status": "unchanged", "rows": int(stored.get("rows") or 0)}
         tx.query(LegacyRound).filter(LegacyRound.source == HISTORICAL_SOURCE).delete(synchronize_session=False)
         stamp = utc_now().isoformat()
         tx.add_all(
@@ -240,7 +284,7 @@ def ensure_historical_rounds(db: Session) -> dict:
             )
             for row in incoming
         )
-        value = {"sha256": digest, "rows": len(incoming), "skipped_after": season_start}
+        value = {"sha256": digest, "payload_sha256": payload, "rows": len(incoming), "season_start": season_start}
         if marker is None:
             tx.add(AppConfig(name="historical_rounds", value=value))
         else:

@@ -133,8 +133,9 @@ def get_spreadsheet_leaderboard(db: Session = Depends(get_db)):
             func.sum(LegacyRound.score).label("quarters"),
             func.count(LegacyRound.id).label("rounds"),
         )
-        # Exclude pending member-posted rounds (not yet attested).
-        .filter(LegacyRound.status != "pending")
+        # Pending posts are not attested. The prior-season archive is a
+        # separate read, not this sheet leaderboard.
+        .filter(LegacyRound.status != "pending", LegacyRound.source != "historical_sheet")
         .group_by(LegacyRound.member)
         .all()
     )
