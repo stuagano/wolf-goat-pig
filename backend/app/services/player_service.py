@@ -233,19 +233,51 @@ class PlayerService:
 
     # Statistics Management
     def get_player_statistics(self, player_id: int) -> PlayerStatisticsResponse | None:
-        """Get player statistics."""
+        """Get player statistics.
+
+        Rounds played and total quarters come from every scored round, the same
+        total as the profile card. The stored row still supplies detail fields
+        and is not rewritten by this read.
+        """
         try:
             from .canonical_round_reads import canonical_mode, profile_statistics
+            from .round_totals import apply_scored_totals, scored_round_totals
 
             if canonical_mode(self.db):
                 stats = profile_statistics(self.db, player_id).get(player_id)
-            else:
-                stats = self.db.query(PlayerStatistics).filter(PlayerStatistics.player_id == player_id).first()
+                return PlayerStatisticsResponse.model_validate(stats) if stats else None
 
-            if stats:
-                response = PlayerStatisticsResponse.model_validate(stats)
-                return response
-            return None
+            stored = self.db.query(PlayerStatistics).filter(PlayerStatistics.player_id == player_id).first()
+            totals = scored_round_totals(self.db, player_id)
+            if stored is None and totals is None:
+                return None
+            if stored is None:
+                response = PlayerStatisticsResponse(
+                    id=0,
+                    player_id=player_id,
+                    games_played=0,
+                    games_won=0,
+                    total_earnings=0.0,
+                    holes_played=None,
+                    holes_won=None,
+                    avg_earnings_per_hole=None,
+                    betting_success_rate=None,
+                    successful_bets=None,
+                    total_bets=None,
+                    partnership_success_rate=None,
+                    partnerships_formed=None,
+                    partnerships_won=None,
+                    solo_attempts=None,
+                    solo_wins=None,
+                    favorite_game_mode="wolf_goat_pig",
+                    preferred_player_count=4,
+                    last_updated="",
+                )
+            else:
+                response = PlayerStatisticsResponse.model_validate(stored)
+            if totals is not None:
+                apply_scored_totals(response, totals)
+            return response
 
         except Exception as e:
             logger.error(f"Error getting player statistics {player_id}: {e}")

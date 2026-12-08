@@ -4,12 +4,12 @@ import PlayerName from './PlayerName';
 import ScorecardLink from './ScorecardLink';
 import { roundPath } from './roundLink';
 
-export default function ExtremeScores({ title, scores, emptyLabel }) {
+export default function ExtremeScores({ title, scores, emptyLabel, subtitle = 'Single-game quarters from every scored round' }) {
   return (
     <div>
       <div className="px-6 py-4 bg-gray-50 border-b">
         <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
-        <p className="text-sm text-gray-500 mt-1">Single-game quarters for the current season</p>
+        <p className="text-sm text-gray-500 mt-1">{subtitle}</p>
       </div>
       {scores.length === 0 ? (
         <div className="p-8 text-center text-gray-600">{emptyLabel}</div>

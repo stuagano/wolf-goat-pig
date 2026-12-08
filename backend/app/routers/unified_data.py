@@ -69,7 +69,7 @@ class UnifiedLeaderboardEntryResponse(BaseModel):
 
 
 class SeasonScoreResponse(BaseModel):
-    """One player's result in a single current-season round."""
+    """One player's result in a single scored round."""
 
     date: str
     date_sortable: str | None
@@ -156,20 +156,32 @@ def get_unified_leaderboard(
     ]
 
 
+def _rounds_for_scope(service: Any, scope: Literal["all", "season"]) -> list[Any]:
+    """Default is every round. ``season`` is the explicit current-season cutoff."""
+    if scope == "season":
+        return service.get_season_rounds()
+    return service.display_rounds(service.get_all_rounds())
+
+
 @router.get("/leaderboard/scores", response_model=list[SeasonScoreResponse])
 def get_season_extreme_scores(
     kind: Literal["best", "worst"] = Query(..., description="best = largest single-game winnings"),
     limit: int = Query(5, ge=1, le=50, description="How many scores to return"),
+    scope: Literal["all", "season"] = Query(
+        "all",
+        description="all counts every scored round. season keeps only the current season.",
+    ),
     db: Session = Depends(get_db),
 ) -> Any:
-    """Largest or smallest single-game quarter totals for the current season.
+    """Largest or smallest single-game quarter totals.
 
     Best is descending (biggest win first). Worst is ascending (biggest loss first).
-    Prior-season rounds are excluded using the same cutoff as /data/leaderboard.
+    The default is every scored round, the same set as the profile card.
+    Pass scope=season for the current season only.
     """
     service = get_unified_data_service(db=db)
     ranked = sorted(
-        (r for r in service.get_season_rounds() if r.score_eligible and r.score is not None),
+        (r for r in _rounds_for_scope(service, scope) if r.score_eligible and r.score is not None),
         key=lambda r: r.score,
         reverse=kind == "best",
     )
@@ -190,17 +202,24 @@ def get_season_extreme_scores(
 
 
 @router.get("/leaderboard/rounds", response_model=list[SeasonGameResponse])
-def get_season_round_details(db: Session = Depends(get_db)) -> Any:
-    """Current-season rounds grouped by date, group, and location.
+def get_season_round_details(
+    scope: Literal["all", "season"] = Query(
+        "all",
+        description="all counts every scored round. season keeps only the current season.",
+    ),
+    db: Session = Depends(get_db),
+) -> Any:
+    """Rounds grouped by date, group, and location.
 
     Newest rounds come first. Each row lists every player in that group and
     their quarter total, so the client can filter by player, date, score, or location.
+    The default includes every round. Pass scope=season for the current season only.
     """
     service = get_unified_data_service(db=db)
     names = profile_ids_by_member(db)
     games: dict[tuple, SeasonGameResponse] = {}
     order: list[tuple] = []
-    for r in service.get_season_rounds():
+    for r in _rounds_for_scope(service, scope):
         # Date/group/course is not unique for two saved games on the same day.
         identity = r.game_id or r.game_key
         key = (r.date_sortable, r.group, r.location, identity)
@@ -755,13 +774,7 @@ def get_player_stats(
             "message": "Player not found in any data source",
         }
 
-    from ..services.canonical_round_reads import canonical_mode
-
-    statistics_rounds = rounds
-    if canonical_mode(db):
-        season_keys = {r.game_key for r in service.get_season_rounds()}
-        statistics_rounds = [r for r in rounds if r.game_key in season_keys]
-    scored = [r for r in statistics_rounds if r.score_eligible and r.score is not None]
+    scored = [r for r in rounds if r.score_eligible and r.score is not None]
     total_quarters = sum(r.score for r in scored)
     round_count = len(scored)
     best = max((r.score for r in scored), default=None)
@@ -777,8 +790,8 @@ def get_player_stats(
         "found": True,
         "total_quarters": total_quarters,
         "rounds_played": round_count,
-        "known_participation_count": len(statistics_rounds),
-        "incomplete_round_count": len(statistics_rounds) - round_count,
+        "known_participation_count": len(rounds),
+        "incomplete_round_count": len(rounds) - round_count,
         "average_per_round": (round(total_quarters / round_count, 1) if round_count else None),
         "best_round": best,
         "worst_round": worst,

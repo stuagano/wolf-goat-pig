@@ -16,7 +16,7 @@ import httpx  # Added httpx for API calls
 from sqlalchemy import and_, desc
 from sqlalchemy.orm import Session
 
-from ..models import GHINHandicapHistory, GHINScore, PlayerProfile, PlayerStatistics
+from ..models import GHINHandicapHistory, GHINScore, PlayerProfile
 from ..observability.report import report_exception
 from ..utils.time import utc_now
 
@@ -527,17 +527,8 @@ class GHINService:
             from .canonical_round_reads import canonical_mode
 
             canonical = canonical_mode(self.db)
-            # Get basic leaderboard data (exclude AI players)
-            query = (
-                self.db.query(PlayerProfile, PlayerStatistics)
-                .join(PlayerStatistics, PlayerProfile.id == PlayerStatistics.player_id)
-                .filter(
-                    PlayerProfile.is_active == 1,
-                    PlayerProfile.is_ai == 0,  # Exclude AI players from leaderboard
-                )
-                .order_by(desc(PlayerStatistics.total_earnings))
-            )
-
+            # Rounds and quarters come from every scored round. Stored rows only
+            # fill detail fields, and only in canonical mode via profile_statistics.
             if canonical:
                 from .canonical_round_reads import profile_statistics_pairs
 
@@ -545,7 +536,9 @@ class GHINService:
                     profile_statistics_pairs(self.db), key=lambda pair: (-pair[1].total_earnings, pair[0].id)
                 )[:limit]
             else:
-                players_with_stats = query.limit(limit).all()
+                from .round_totals import legacy_leaderboard_pairs
+
+                players_with_stats = legacy_leaderboard_pairs(self.db)[:limit]
 
             enhanced_leaderboard: list[dict[str, Any]] = []
             for profile, stats in players_with_stats:

@@ -454,11 +454,15 @@ class LeaderboardService:
         from .canonical_round_reads import accepted_ranks, accepted_rows, canonical_mode
 
         if canonical_mode(db):
-            rows, _ = accepted_rows(db, eligible_only=True, season_only=True)
+            rows, _ = accepted_rows(db, eligible_only=True)
             ranks = accepted_ranks(rows)
             grouped = {}
             for record, result in rows:
-                if result.player_profile_id is not None and start_date.date() <= record.played_on <= end_date.date():
+                if (
+                    result.player_profile_id is not None
+                    and record.played_on is not None
+                    and start_date.date() <= record.played_on <= end_date.date()
+                ):
                     grouped.setdefault(result.player_profile_id, []).append(result)
             values = []
             for profile in db.query(PlayerProfile).filter_by(is_active=1, is_ai=0).all():

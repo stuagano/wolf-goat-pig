@@ -4569,7 +4569,7 @@
         "type": "object"
       },
       "PublicProfileStats": {
-        "description": "In-app player_statistics row. Not the sheet-plus-app history totals.",
+        "description": "games_played and total_earnings match history_summary. Other fields are stored detail.",
         "properties": {
           "games_played": {
             "default": 0,
@@ -5674,7 +5674,7 @@
         "type": "object"
       },
       "SeasonScoreResponse": {
-        "description": "One player's result in a single current-season round.",
+        "description": "One player's result in a single scored round.",
         "properties": {
           "date": {
             "title": "Date",
@@ -9862,8 +9862,26 @@
     },
     "/data/leaderboard/rounds": {
       "get": {
-        "description": "Current-season rounds grouped by date, group, and location.\n\nNewest rounds come first. Each row lists every player in that group and\ntheir quarter total, so the client can filter by player, date, score, or location.",
+        "description": "Rounds grouped by date, group, and location.\n\nNewest rounds come first. Each row lists every player in that group and\ntheir quarter total, so the client can filter by player, date, score, or location.\nThe default includes every round. Pass scope=season for the current season only.",
         "operationId": "get_season_round_details_data_leaderboard_rounds_get",
+        "parameters": [
+          {
+            "description": "all counts every scored round. season keeps only the current season.",
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "all counts every scored round. season keeps only the current season.",
+              "enum": [
+                "all",
+                "season"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -9878,6 +9896,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Get Season Round Details",
@@ -9888,7 +9916,7 @@
     },
     "/data/leaderboard/scores": {
       "get": {
-        "description": "Largest or smallest single-game quarter totals for the current season.\n\nBest is descending (biggest win first). Worst is ascending (biggest loss first).\nPrior-season rounds are excluded using the same cutoff as /data/leaderboard.",
+        "description": "Largest or smallest single-game quarter totals.\n\nBest is descending (biggest win first). Worst is ascending (biggest loss first).\nThe default is every scored round, the same set as the profile card.\nPass scope=season for the current season only.",
         "operationId": "get_season_extreme_scores_data_leaderboard_scores_get",
         "parameters": [
           {
@@ -9918,6 +9946,22 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "all counts every scored round. season keeps only the current season.",
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "description": "all counts every scored round. season keeps only the current season.",
+              "enum": [
+                "all",
+                "season"
+              ],
+              "title": "Scope",
+              "type": "string"
             }
           }
         ],
