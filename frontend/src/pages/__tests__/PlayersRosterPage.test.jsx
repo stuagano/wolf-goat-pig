@@ -55,6 +55,24 @@ describe('PlayersRosterPage', () => {
     expect(screen.queryByText('Handicap 18')).toBeNull();
   });
 
+  test('marks a season champion on the roster portrait', async () => {
+    global.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/season-champions')) {
+        return { ok: true, json: async () => [{ player_id: 21, name: 'Kevin Gent', seasons: ['2024-2025', '2025-2026'] }] };
+      }
+      return { ok: true, json: async () => PLAYERS };
+    });
+
+    render(
+      <MemoryRouter>
+        <PlayersRosterPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText('2024-25 Champion, 2025-26 Champion')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
+  });
+
   test('clicking a player navigates to their profile', async () => {
     render(
       <MemoryRouter initialEntries={['/players']}>

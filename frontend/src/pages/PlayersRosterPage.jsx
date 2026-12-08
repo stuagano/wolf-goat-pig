@@ -1,10 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ChampionMark } from '../components/profile/championMark';
 import { apiConfig } from '../config/api.config';
 import '../styles/clubhouse-theme.css';
 import './PlayersRosterPage.css';
 
 const API_URL = apiConfig.baseUrl;
+
+async function loadTitles() {
+  try {
+    const res = await fetch(`${API_URL}/players/season-champions`);
+    if (!res.ok) return new Map();
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return new Map();
+    const titles = new Map();
+    for (const row of rows) {
+      if (row && row.player_id != null && Array.isArray(row.seasons) && row.seasons.length > 0) {
+        titles.set(row.player_id, row.seasons);
+      }
+    }
+    return titles;
+  } catch {
+    return new Map();
+  }
+}
 
 // A handicap_source of "default" is the 18.0 placeholder (unknown / pending a
 // GHIN sync), so we show it as pending rather than a real handicap value.
@@ -13,6 +32,7 @@ const isPendingHandicap = (source) => !source || source === 'default';
 const PlayersRosterPage = () => {
   const navigate = useNavigate();
   const [players, setPlayers] = useState([]);
+  const [titles, setTitles] = useState(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -27,6 +47,7 @@ const PlayersRosterPage = () => {
           .filter(p => !p.is_ai)
           .sort((a, b) => a.name.localeCompare(b.name));
         setPlayers(humans);
+        setTitles(await loadTitles());
         setError(null);
       } catch (e) {
         setError(e.message);
@@ -72,15 +93,18 @@ const PlayersRosterPage = () => {
               onClick={() => navigate(`/players/${p.id}`)}
               className="wgp-clubhouse__section wgp-roster__card"
             >
-              {p.has_avatar_image || p.avatar_url ? (
-                <img
-                  className="wgp-clubhouse__avatar"
-                  src={p.has_avatar_image ? `${API_URL}/players/${p.id}/avatar` : p.avatar_url}
-                  alt={p.name}
-                />
-              ) : (
-                <div className="wgp-clubhouse__avatar-fallback">🏌️</div>
-              )}
+              <div className="wgp-clubhouse__avatar-frame">
+                {p.has_avatar_image || p.avatar_url ? (
+                  <img
+                    className="wgp-clubhouse__avatar"
+                    src={p.has_avatar_image ? `${API_URL}/players/${p.id}/avatar` : p.avatar_url}
+                    alt={p.name}
+                  />
+                ) : (
+                  <div className="wgp-clubhouse__avatar-fallback">🏌️</div>
+                )}
+                <ChampionMark seasons={titles.get(p.id)} />
+              </div>
               <div className="wgp-roster__name">{p.name}</div>
               <div className="wgp-roster__handicap">
                 {isPendingHandicap(p.handicap_source) || p.handicap == null ? (

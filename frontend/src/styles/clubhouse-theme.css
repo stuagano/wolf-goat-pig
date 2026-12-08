@@ -139,6 +139,30 @@
     0 0 0 6px var(--wgp-green-soft);
 }
 
+.wgp-champion-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 2px;
+  border-radius: 999px;
+  background: var(--wgp-brass);
+  border: 2px solid var(--wgp-paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.wgp-champion-badge__count {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--wgp-ink);
+}
+
 .wgp-clubhouse__camera-badge {
   position: absolute;
   bottom: -2px;

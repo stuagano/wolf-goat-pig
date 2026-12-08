@@ -110,9 +110,9 @@ def get_public_player_profile(
     """Public profile — no auth required.
 
     Name, handicap, avatar, and game history only. Venmo and GHIN stay on
-    the authenticated member-contacts list. ``history_summary`` counts every
-    round; ``game_history`` is the most recent slice unless ``history_limit``
-    asks for more.
+    the authenticated member-contacts list. ``history_summary`` is the current
+    season; ``game_history`` is the most recent slice unless ``history_limit``
+    asks for more. ``season_lines`` is every season plus a career total.
     """
     player = db.query(models.PlayerProfile).filter(models.PlayerProfile.id == player_id).first()
     if not player:
@@ -162,15 +162,26 @@ def get_public_player_profile(
     # The summary covers every round. The list is the recent slice so the
     # default payload stays the size existing callers already receive.
     rounds: list[Any] = []
+    season_lines: list[Any] = []
+    championships: list[str] = []
     if player.legacy_name or player.name:
         from ..services.canonical_round_reads import canonical_mode
 
         service = get_unified_data_service(db=db)
+        canonical = canonical_mode(db)
         rounds = (
             service.get_profile_history(player_id)
-            if canonical_mode(db)
+            if canonical
             else service.get_player_history(player.legacy_name or player.name)
         )
+        card = service.player_season_card(
+            player.legacy_name or player.name,
+            player_id,
+            match_name=not canonical,
+        )
+        if isinstance(card, dict):
+            season_lines = card.get("season_lines") or []
+            championships = card.get("championships") or []
     history_summary = _history_summary(rounds)
     game_history = [_public_round(round_result) for round_result in _recent_rounds(rounds, history_limit)]
 
@@ -188,6 +199,8 @@ def get_public_player_profile(
         "history_summary": history_summary,
         "badges": badges,
         "total_badges": total_badges,
+        "season_lines": season_lines,
+        "championships": championships,
         "stats": {
             "games_played": stats.games_played if stats else 0,
             "known_participation_count": stats.known_participation_count if stats else 0,

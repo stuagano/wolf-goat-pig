@@ -3,6 +3,8 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { roundPath } from '../components/game/leaderboard/roundLink';
 import ScorecardLink from '../components/game/leaderboard/ScorecardLink';
 import { apiConfig } from '../config/api.config';
+import ChampionAvatar from '../components/profile/ChampionAvatar';
+import SeasonLines from '../components/profile/SeasonLines';
 import { profileTotals } from './playerProfileTotals';
 import { formatAverageQuarters } from '../utils/formatAverageQuarters';
 import { useAccessToken } from '../hooks/useAccessToken';
@@ -210,6 +212,8 @@ const PlayerProfilePage = () => {
   const avatarSrc = has_avatar_image
     ? `${API_URL}/players/${playerId}/avatar${avatarVersion ? `?v=${avatarVersion}` : ''}`
     : avatar_url;
+  const seasonLines = Array.isArray(profile.season_lines) ? profile.season_lines : [];
+  const championships = Array.isArray(profile.championships) ? profile.championships : [];
 
   const badgesByRarity = [...badges].sort((a, b) => {
     if (a.showcased !== b.showcased) return a.showcased ? -1 : 1;
@@ -260,25 +264,14 @@ const PlayerProfilePage = () => {
         {/* Header */}
         <div className="wgp-clubhouse__section">
           <div className="wgp-profile__header-row">
-            <div
-              className={`wgp-clubhouse__avatar-frame${isOwnProfile ? ' wgp-clubhouse__avatar-frame--clickable' : ''}`}
+            <ChampionAvatar
+              name={name}
+              src={avatarSrc}
+              uploading={uploading}
+              isOwnProfile={isOwnProfile}
+              championships={championships}
               onClick={() => isOwnProfile && fileInputRef.current?.click()}
-              title={isOwnProfile ? 'Change photo' : undefined}
-            >
-              {avatarSrc ? (
-                <img
-                  className="wgp-clubhouse__avatar"
-                  src={avatarSrc}
-                  alt={name}
-                  style={{ opacity: uploading ? 0.5 : 1 }}
-                />
-              ) : (
-                <div className="wgp-clubhouse__avatar-fallback" style={{ opacity: uploading ? 0.5 : 1 }}>
-                  🏌️
-                </div>
-              )}
-              {isOwnProfile && <div className="wgp-clubhouse__camera-badge">📷</div>}
-            </div>
+            />
             {isOwnProfile && (
               <input
                 ref={fileInputRef}
@@ -344,6 +337,8 @@ const PlayerProfilePage = () => {
             ))}
           </div>
         </div>
+
+        <SeasonLines lines={seasonLines} championships={championships} />
 
         {/* Bio */}
         {description && (

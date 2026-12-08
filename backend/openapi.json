@@ -4353,6 +4353,13 @@
             "title": "Badges",
             "type": "array"
           },
+          "championships": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Championships",
+            "type": "array"
+          },
           "created_at": {
             "anyOf": [
               {
@@ -4419,6 +4426,13 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "season_lines": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonLine"
+            },
+            "title": "Season Lines",
+            "type": "array"
           },
           "stats": {
             "$ref": "#/components/schemas/PublicProfileStats"
@@ -5559,6 +5573,39 @@
         "title": "ScoresRequest",
         "type": "object"
       },
+      "SeasonChampion": {
+        "description": "A player who led one or more seasons in total quarters.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "seasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Seasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "seasons"
+        ],
+        "title": "SeasonChampion",
+        "type": "object"
+      },
       "SeasonGamePlayerResponse": {
         "properties": {
           "member": {
@@ -5671,6 +5718,95 @@
           "players"
         ],
         "title": "SeasonGameResponse",
+        "type": "object"
+      },
+      "SeasonLine": {
+        "description": "One workbook season, or the career total (``season`` is ``Career``).",
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "current": {
+            "default": false,
+            "title": "Current",
+            "type": "boolean"
+          },
+          "field_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Size"
+          },
+          "finish": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finish"
+          },
+          "quarters": {
+            "title": "Quarters",
+            "type": "number"
+          },
+          "rounds": {
+            "title": "Rounds",
+            "type": "integer"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "tied": {
+            "default": false,
+            "title": "Tied",
+            "type": "boolean"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst"
+          }
+        },
+        "required": [
+          "season",
+          "rounds",
+          "quarters"
+        ],
+        "title": "SeasonLine",
         "type": "object"
       },
       "SeasonScoreResponse": {
@@ -16720,6 +16856,32 @@
         ]
       }
     },
+    "/players/season-champions": {
+      "get": {
+        "description": "Players who led a workbook season in total quarters.",
+        "operationId": "get_season_champions_players_season_champions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeasonChampion"
+                  },
+                  "title": "Response Get Season Champions Players Season Champions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Season Champions",
+        "tags": [
+          "players"
+        ]
+      }
+    },
     "/players/{player_id}": {
       "delete": {
         "description": "Delete (deactivate) a player profile.",
@@ -17399,7 +17561,7 @@
     },
     "/players/{player_id}/public-profile": {
       "get": {
-        "description": "Public profile — no auth required.\n\nName, handicap, avatar, and game history only. Venmo and GHIN stay on\nthe authenticated member-contacts list. ``history_summary`` counts every\nround; ``game_history`` is the most recent slice unless ``history_limit``\nasks for more.",
+        "description": "Public profile — no auth required.\n\nName, handicap, avatar, and game history only. Venmo and GHIN stay on\nthe authenticated member-contacts list. ``history_summary`` is the current\nseason; ``game_history`` is the most recent slice unless ``history_limit``\nasks for more. ``season_lines`` is every season plus a career total.",
         "operationId": "get_public_player_profile_players__player_id__public_profile_get",
         "parameters": [
           {
