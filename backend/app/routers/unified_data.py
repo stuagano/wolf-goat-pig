@@ -157,10 +157,11 @@ def get_unified_leaderboard(
 
 
 def _rounds_for_scope(service: Any, scope: Literal["all", "season"]) -> list[Any]:
-    """Default is every round. ``season`` is the explicit current-season cutoff."""
-    if scope == "season":
-        return service.get_season_rounds()
-    return service.display_rounds(service.get_all_rounds())
+    """Default is the current season. ``all`` is every scored round."""
+    if scope == "all":
+        return service.display_rounds(service.get_all_rounds())
+    # Same set as standings, including the no-sheet fallback.
+    return service._stats_rounds()
 
 
 @router.get("/leaderboard/scores", response_model=list[SeasonScoreResponse])
@@ -168,16 +169,16 @@ def get_season_extreme_scores(
     kind: Literal["best", "worst"] = Query(..., description="best = largest single-game winnings"),
     limit: int = Query(5, ge=1, le=50, description="How many scores to return"),
     scope: Literal["all", "season"] = Query(
-        "all",
-        description="all counts every scored round. season keeps only the current season.",
+        "season",
+        description="season is the current season. all counts every scored round.",
     ),
     db: Session = Depends(get_db),
 ) -> Any:
     """Largest or smallest single-game quarter totals.
 
     Best is descending (biggest win first). Worst is ascending (biggest loss first).
-    The default is every scored round, the same set as the profile card.
-    Pass scope=season for the current season only.
+    The default is the current season, the same set as the profile card.
+    Pass scope=all for every scored round.
     """
     service = get_unified_data_service(db=db)
     ranked = sorted(
@@ -204,8 +205,8 @@ def get_season_extreme_scores(
 @router.get("/leaderboard/rounds", response_model=list[SeasonGameResponse])
 def get_season_round_details(
     scope: Literal["all", "season"] = Query(
-        "all",
-        description="all counts every scored round. season keeps only the current season.",
+        "season",
+        description="season is the current season. all counts every scored round.",
     ),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -213,7 +214,7 @@ def get_season_round_details(
 
     Newest rounds come first. Each row lists every player in that group and
     their quarter total, so the client can filter by player, date, score, or location.
-    The default includes every round. Pass scope=season for the current season only.
+    The default is the current season. Pass scope=all for every scored round.
     """
     service = get_unified_data_service(db=db)
     names = profile_ids_by_member(db)

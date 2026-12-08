@@ -174,11 +174,12 @@ class TestParseSheetDate:
 
 class TestGetUnifiedLeaderboard:
     @pytest.mark.parametrize("year", [2026, 2027])
-    def test_standings_match_profile_totals_including_pre_sheet_rounds(self, year):
-        """The list and the profile card sum the same scored rounds.
+    def test_standings_match_profile_totals_for_the_current_season(self, year):
+        """The list and the profile card sum the same current-season rounds.
 
-        A database round before the season sheet used to be on the profile
-        only. Incomplete rows stay out of both totals.
+        A database round before the first sheet date stays off both. Rounds
+        after that date stay on, including the next calendar year, until the
+        sheet itself moves. Incomplete rows stay out of both totals.
         """
         from app.routers.players_by_id import _history_summary
 
@@ -209,15 +210,16 @@ class TestGetUnifiedLeaderboard:
         with patch.object(svc, "get_all_rounds", return_value=rows):
             leaderboard = {entry.member: entry for entry in svc.get_unified_leaderboard()}
             stuart = leaderboard["Stuart"]
-            summary = _history_summary([row for row in rows if row.member == "Stuart"])
+            history = svc.get_player_history("Stuart")
+            summary = _history_summary(history)
             assert (stuart.quarters, stuart.rounds) == (summary["total_quarters"], summary["scored_rounds"])
-            assert (stuart.quarters, stuart.rounds, stuart.average) == (255, 6, 42.5)
-            assert (stuart.best_round, stuart.worst_round) == (525, -257)
+            assert (stuart.quarters, stuart.rounds, stuart.average) == (512, 5, 102.4)
+            assert (stuart.best_round, stuart.worst_round) == (525, -27)
             assert stuart.sources == {"primary_sheet", "database", "member"}
-            assert leaderboard["Old Player"].quarters == 999
+            assert "Old Player" not in leaderboard
             assert leaderboard["Jeff"].quarters == -10
-            assert len(svc.get_player_history("Stuart")) == 7
-            assert svc.get_player_history("Old Player")[0].score == 999
+            assert len(history) == (6 if year == 2026 else 5)
+            assert svc.get_player_history("Old Player") == []
 
     @pytest.mark.parametrize("sheet_date", [None, "", "not-a-date"])
     def test_scored_rounds_count_without_a_dated_sheet(self, sheet_date):
@@ -248,6 +250,33 @@ class TestGetUnifiedLeaderboard:
             ("2026-08-30", "Jeff"),
             ("2026-07-20", "Stuart"),
         ]
+
+    def test_first_writer_pause_keeps_the_legacy_sheet_season(self):
+        svc = make_service()
+        row = MagicMock()
+        row.value = {"mode": "paused", "reader_mode": "legacy", "epoch": 2}
+        svc._db.get.return_value = row
+        rows = [
+            UnifiedRound("20-Jul", "2026-07-20", "A", "Stuart", -27, "Wing Point", source="primary_sheet"),
+            UnifiedRound("9-Apr", "2026-04-09", "A", "Stuart", -4, "Wing Point", source="database"),
+        ]
+        with patch.object(svc, "get_all_rounds", return_value=rows):
+            season = [(r.date_sortable, r.member) for r in svc.get_season_rounds()]
+        assert season == [("2026-07-20", "Stuart")]
+
+    def test_recovery_pause_keeps_the_canonical_year(self):
+        svc = make_service()
+        row = MagicMock()
+        row.value = {"mode": "paused", "reader_mode": "canonical", "season": 2026, "epoch": 3}
+        svc._db.get.return_value = row
+        rows = [
+            UnifiedRound("20-Jul", "2026-07-20", "A", "Stuart", -27, "Wing Point", source="primary_sheet"),
+            UnifiedRound("9-Apr", "2026-04-09", "A", "Stuart", -4, "Wing Point", source="database"),
+            UnifiedRound("1-Jan", "2025-01-01", "A", "Stuart", 9, "Wing Point", source="database"),
+        ]
+        with patch.object(svc, "get_all_rounds", return_value=rows):
+            season = sorted(r.date_sortable for r in svc.get_season_rounds())
+        assert season == ["2026-04-09", "2026-07-20"]
 
     def test_season_rounds_empty_without_sheet_start(self):
         svc = make_service()

@@ -76,53 +76,24 @@ class ChatRequest(BaseModel):
 
 def _build_data_context(db: Session) -> str:
     """Build leaderboard and player context from the application database only."""
-    from sqlalchemy import func
-
     from .. import models
 
     lines = []
 
-    # Canonical mode never reads a raw cache or name-joined aggregate.
-    from ..services.canonical_round_reads import canonical_mode
+    # Same current-season standings as the profile. Pending member posts stay
+    # out because the unified reader drops status='pending'.
     from ..services.unified_data_service import get_unified_data_service
 
-    if canonical_mode(db):
-        rows = get_unified_data_service(db).get_unified_leaderboard()
-        lines.append("## Standings (every scored round, same total as the player profile)")
-        lines.extend(
-            f"  {i}. {r.member}: {r.quarters:+g}Q over {r.rounds} scored rounds; "
-            f"{r.known_participation_count} known appearances"
-            for i, r in enumerate(rows[:20], 1)
-        )
-    # Legacy only before cutover.
     try:
-        rows = (
-            []
-            if canonical_mode(db)
-            else (
-                db.query(
-                    models.LegacyRound.member,
-                    func.sum(models.LegacyRound.score).label("quarters"),
-                    func.count(models.LegacyRound.id).label("rounds"),
-                )
-                # Exclude unattested member self-posts (status='pending') — they must
-                # not reach standings until a foursome peer attests. Matches the
-                # filter in unified_data_service / spreadsheet_sync read paths.
-                .filter(models.LegacyRound.status != "pending")
-                .group_by(models.LegacyRound.member)
-                .order_by(func.sum(models.LegacyRound.score).desc())
-                .limit(20)
-                .all()
-            )
-        )
+        rows = get_unified_data_service(db).get_unified_leaderboard()
         if rows:
-            lines.append("## Current Season Leaderboard")
-            for i, row in enumerate(rows, 1):
-                avg = row.quarters / row.rounds if row.rounds else 0
-                lines.append(
-                    f"  {i}. {row.member}: {row.quarters:+d}Q over {row.rounds} rounds (avg {avg:+.1f}Q/round)"
-                )
-        elif not canonical_mode(db):
+            lines.append("## Standings (current season, same total as the player profile)")
+            lines.extend(
+                f"  {i}. {r.member}: {r.quarters:+g}Q over {r.rounds} scored rounds; "
+                f"{r.known_participation_count} known appearances"
+                for i, r in enumerate(rows[:20], 1)
+            )
+        else:
             lines.append("## Leaderboard\n  (no historical data synced yet — run /data/sync-sheets)")
     except Exception as exc:
         logger.warning("Could not load leaderboard from DB: %s", exc)

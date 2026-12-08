@@ -134,12 +134,11 @@ class TestSeasonExtremeScores:
     @patch("app.routers.unified_data.get_unified_data_service")
     def test_best_scores_are_descending(self, mock_get_service):
         mock_service = MagicMock()
-        mock_service.get_all_rounds.return_value = [
+        mock_service._stats_rounds.return_value = [
             _make_mock_round("1-Aug", "Alice", 4),
             _make_mock_round("2-Aug", "Bob", 20),
             _make_mock_round("3-Aug", "Cara", -8),
         ]
-        mock_service.display_rounds.side_effect = lambda rows: rows
         mock_get_service.return_value = mock_service
 
         resp = client.get("/data/leaderboard/scores", params={"kind": "best", "limit": 2})
@@ -151,14 +150,24 @@ class TestSeasonExtremeScores:
         assert "location" in data[0]
 
     @patch("app.routers.unified_data.get_unified_data_service")
+    def test_scores_follow_standings_when_the_sheet_has_no_start(self, mock_get_service):
+        mock_service = MagicMock()
+        mock_service.get_season_rounds.return_value = []
+        mock_service._stats_rounds.return_value = [_make_mock_round("1-Aug", "Alice", 4)]
+        mock_get_service.return_value = mock_service
+
+        resp = client.get("/data/leaderboard/scores", params={"kind": "best"})
+        assert resp.status_code == 200
+        assert [row["member"] for row in resp.json()] == ["Alice"]
+
+    @patch("app.routers.unified_data.get_unified_data_service")
     def test_worst_scores_are_ascending(self, mock_get_service):
         mock_service = MagicMock()
-        mock_service.get_all_rounds.return_value = [
+        mock_service._stats_rounds.return_value = [
             _make_mock_round("1-Aug", "Alice", 4),
             _make_mock_round("2-Aug", "Bob", -30),
             _make_mock_round("3-Aug", "Cara", -8),
         ]
-        mock_service.display_rounds.side_effect = lambda rows: rows
         mock_get_service.return_value = mock_service
 
         resp = client.get("/data/leaderboard/scores", params={"kind": "worst", "limit": 5})
@@ -171,8 +180,7 @@ class TestSeasonExtremeScores:
         saved.game_id = card
         sheet = _make_mock_round("1-Aug", "Bob", 5, source="primary_sheet")
         mock_service = MagicMock()
-        mock_service.get_all_rounds.return_value = [saved, sheet]
-        mock_service.display_rounds.side_effect = lambda rows: rows
+        mock_service._stats_rounds.return_value = [saved, sheet]
         mock_get_service.return_value = mock_service
 
         rows = client.get("/data/leaderboard/scores", params={"kind": "best"}).json()
@@ -199,8 +207,7 @@ class TestSeasonRoundDetails:
         older = _make_mock_round("1-Aug", "Cara", 1, group="B")
         older.date_sortable = "2026-08-01"
         mock_service = MagicMock()
-        mock_service.get_all_rounds.return_value = [newer, same, older]
-        mock_service.display_rounds.side_effect = lambda rows: rows
+        mock_service._stats_rounds.return_value = [newer, same, older]
         mock_get_service.return_value = mock_service
 
         resp = client.get("/data/leaderboard/rounds")
@@ -232,8 +239,7 @@ class TestSeasonRoundDetails:
             row.game_key = ("database", card)
             rounds.append(row)
         mock_service = MagicMock()
-        mock_service.get_all_rounds.return_value = rounds
-        mock_service.display_rounds.side_effect = lambda rows: rows
+        mock_service._stats_rounds.return_value = rounds
         mock_get_service.return_value = mock_service
 
         resp = client.get("/data/leaderboard/rounds")
@@ -246,8 +252,7 @@ class TestSeasonRoundDetails:
         rows = [_make_mock_round(member="Alice"), _make_mock_round(member="Bob")]
         for index, row in enumerate(rows):
             row.game_key = ("database", index)
-        mock_get_service.return_value.get_all_rounds.return_value = rows
-        mock_get_service.return_value.display_rounds.side_effect = lambda found: found
+        mock_get_service.return_value._stats_rounds.return_value = rows
 
         resp = client.get("/data/leaderboard/rounds")
         assert resp.status_code == 200
@@ -265,8 +270,7 @@ class TestSeasonRoundDetails:
             row.game_key = ("primary_sheet", "2-Aug", "A", "Wing Point")
             rows.append(row)
         mock_service = MagicMock()
-        mock_service.get_all_rounds.return_value = rows
-        mock_service.display_rounds.side_effect = lambda found: found
+        mock_service._stats_rounds.return_value = rows
         mock_get_service.return_value = mock_service
 
         data = client.get("/data/leaderboard/rounds").json()

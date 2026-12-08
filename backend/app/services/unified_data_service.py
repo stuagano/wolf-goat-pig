@@ -368,17 +368,18 @@ class UnifiedDataService:
         return kept
 
     def get_unified_leaderboard(self) -> list[UnifiedLeaderboardEntry]:
-        """Rank players by every scored round, the same total as the profile card.
+        """Rank players by the current season, the same total as the profile card.
 
         Recorded app names such as the 2026-04-09 first names roll into the
-        roster profile. Sheet text is left as synced. Best, worst, and the
-        rounds list use the same rounds unless a caller asks for the season.
+        roster profile when that round is in the season. Sheet text is left
+        as synced. Pass scope=all on the rounds and scores endpoints for every
+        scored round.
         """
         from .canonical_round_reads import canonical_mode
 
         if canonical_mode(self._get_db()):
             entries = {}
-            for row in self.display_rounds(self.get_all_rounds()):
+            for row in self._stats_rounds():
                 if row.player_id is None:
                     continue
                 entry = entries.setdefault(
@@ -396,7 +397,7 @@ class UnifiedDataService:
             return sorted(entries.values(), key=lambda e: (-e.quarters, e.player_id))
 
         player_stats: dict[str, UnifiedLeaderboardEntry] = {}
-        for round_data in self.display_rounds(self.get_all_rounds()):
+        for round_data in self._stats_rounds():
             if not is_scored_round(round_data):
                 continue
             entry = player_stats.setdefault(round_data.member, UnifiedLeaderboardEntry(member=round_data.member))
@@ -417,9 +418,13 @@ class UnifiedDataService:
     def get_season_rounds(self) -> list[UnifiedRound]:
         """Current-season rounds, newest first. Empty when the season start is unknown."""
         from ..schemas.round_identity import read_round_identity_config
+        from .canonical_round_reads import canonical_mode
 
-        config = read_round_identity_config(self._get_db())
-        if config.mode != "legacy":
+        db = self._get_db()
+        config = read_round_identity_config(db)
+        # A writer pause is not a reader cutover. Legacy readers keep the sheet
+        # window; canonical readers, including a recovery pause, use the year.
+        if canonical_mode(db):
             return self.display_rounds(
                 [
                     r
@@ -437,6 +442,17 @@ class UnifiedDataService:
         season = [r for day, r in dated if day >= start]
         return self.display_rounds(sorted(season, key=lambda r: r.date_sortable, reverse=True))
 
+    def _stats_rounds(self) -> list[UnifiedRound]:
+        """Current season, or every round when the legacy sheet has no start date."""
+        season = self.get_season_rounds()
+        if season or any(row.source == "primary_sheet" for _, row in self._dated_rounds()):
+            return season
+        from .canonical_round_reads import canonical_mode
+
+        if canonical_mode(self._get_db()):
+            return season
+        return self.display_rounds(self.get_all_rounds())
+
     def display_rounds(self, rounds: list[UnifiedRound]) -> list[UnifiedRound]:
         """Roster names for stats reads. Sheet sync uses ``get_all_rounds`` instead."""
         from .member_aliases import apply_recorded_aliases
@@ -448,11 +464,11 @@ class UnifiedDataService:
             return list(rounds)
 
     def get_profile_history(self, player_id: int) -> list[UnifiedRound]:
-        """Use only persisted verified profile association, never display-name matching."""
-        return [r for r in self.display_rounds(self.get_all_rounds()) if r.player_id == player_id]
+        """Current-season rounds for one profile. Never match on display name."""
+        return [r for r in self._stats_rounds() if r.player_id == player_id]
 
     def get_player_history(self, member_name: str) -> list[UnifiedRound]:
-        """Get all rounds for a specific player across all sources.
+        """Current-season rounds for a player.
 
         A recorded alias such as ``Stuart`` resolves to that roster profile.
 
@@ -466,7 +482,7 @@ class UnifiedDataService:
         from .canonical_round_reads import canonical_mode
         from .member_aliases import load_alias_index, resolve_recorded_name
 
-        rounds = self.display_rounds(self.get_all_rounds())
+        rounds = self._stats_rounds()
         index = load_alias_index(self._get_db()) or {}
         canonical_name, profile_id = resolve_recorded_name(member_name, index)
         if canonical_mode(self._get_db()):

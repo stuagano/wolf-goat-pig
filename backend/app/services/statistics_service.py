@@ -70,12 +70,12 @@ class StatisticsService:
         self.projections = profile_statistics(db) if self.canonical else {}
 
     def _result_query(self, *columns):
-        """Accepted results from every scored round, the same set as the profile card."""
+        """Accepted results from the current season, the same set as the profile card."""
         query = self.db.query(*columns)
         if self.canonical:
             from .canonical_round_reads import accepted_rows
 
-            rows, _ = accepted_rows(self.db, eligible_only=True)
+            rows, _ = accepted_rows(self.db, eligible_only=True, season_only=True)
             query = query.join(GameRecord, GameRecord.id == GamePlayerResult.game_record_id).filter(
                 GamePlayerResult.id.in_([r.id for _, r in rows])
             )
@@ -684,13 +684,13 @@ class StatisticsService:
             return result.final_position
         from .canonical_round_reads import accepted_ranks, accepted_rows
 
-        rows, _ = accepted_rows(self.db, eligible_only=True)
+        rows, _ = accepted_rows(self.db, eligible_only=True, season_only=True)
         return accepted_ranks(rows).get(result.id)
 
     def _recent_ranks(self, player_id, limit):
         from .canonical_round_reads import accepted_ranks, accepted_rows
 
-        rows, _ = accepted_rows(self.db, eligible_only=True)
+        rows, _ = accepted_rows(self.db, eligible_only=True, season_only=True)
         ranks = accepted_ranks(rows)
         sample = sorted(rows, key=lambda pair: (pair[0].played_on, pair[0].game_id), reverse=True)
         return [ranks[r.id] for _, r in sample if r.player_profile_id == player_id][:limit]

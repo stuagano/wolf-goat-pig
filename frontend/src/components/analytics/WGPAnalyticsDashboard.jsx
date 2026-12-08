@@ -104,8 +104,8 @@ const WGPAnalyticsDashboard = () => {
       
       const leaderboardResponse_data = await leaderboardResponse.json();
       const [bestResponse, worstResponse] = await Promise.all([
-        fetch(`${API_URL}/data/leaderboard/scores?kind=best&limit=5`),
-        fetch(`${API_URL}/data/leaderboard/scores?kind=worst&limit=5`),
+        fetch(`${API_URL}/data/leaderboard/scores?kind=best&limit=5&scope=season`),
+        fetch(`${API_URL}/data/leaderboard/scores?kind=worst&limit=5&scope=season`),
       ]);
       if (bestResponse.ok) {
         const bestRows = await bestResponse.json();
@@ -252,7 +252,7 @@ const WGPAnalyticsDashboard = () => {
         <div className="bg-white rounded-lg shadow mb-4 p-4">
           <h1 className="text-2xl font-bold text-center">Wolf Goat Pig Leaderboard</h1>
           <div className="text-center mt-1">
-            <p className="text-gray-600">All scored rounds, the same totals as player profiles</p>
+            <p className="text-gray-600">Current season, the same totals as player profiles</p>
             {ghinEnabled && (
               <div className="mt-1 flex justify-center items-center space-x-2">
                 <span className="text-xs text-blue-600">🏌️ GHIN Integration Active</span>

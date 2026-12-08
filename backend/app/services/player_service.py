@@ -235,7 +235,7 @@ class PlayerService:
     def get_player_statistics(self, player_id: int) -> PlayerStatisticsResponse | None:
         """Get player statistics.
 
-        Rounds played and total quarters come from every scored round, the same
+        Rounds played and total quarters come from the current season, the same
         total as the profile card. The stored row still supplies detail fields
         and is not rewritten by this read.
         """
@@ -487,14 +487,20 @@ class PlayerService:
             if not profile or not stats:
                 return None
 
-            # Calculate performance summary
-            win_rate = (stats.games_won / max(1, stats.games_played)) * 100
+            # Legacy wins are stored across every game. The round count is the
+            # current season, so that pair is not a win rate.
+            from .canonical_round_reads import canonical_mode
+
+            played = stats.games_played or 0
+            won = stats.games_won
+            same_sample = canonical_mode(self.db) and won is not None and played > 0 and won <= played
+            win_rate = (won / played) * 100 if same_sample else None
             avg_position = self._calculate_average_position(player_id)
             recent_form = self._calculate_recent_form(player_id)
 
             performance_summary = {
                 "games_played": stats.games_played,
-                "win_rate": round(win_rate, 1),
+                "win_rate": None if win_rate is None else round(win_rate, 1),
                 "avg_earnings": round(stats.avg_earnings_per_hole, 2)
                 if stats.avg_earnings_per_hole is not None
                 else None,

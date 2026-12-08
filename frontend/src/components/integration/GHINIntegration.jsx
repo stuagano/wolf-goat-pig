@@ -425,7 +425,9 @@ const GHINIntegration = () => {
                       )}
                     </td>
                     <td style={{ padding: '12px' }}>{player.total_earnings ?? 0}</td>
-                    <td style={{ padding: '12px' }}>{player.win_percentage?.toFixed(1) || '0'}%</td>
+                    <td style={{ padding: '12px' }}>
+                      {player.win_percentage == null ? '—' : `${player.win_percentage.toFixed(1)}%`}
+                    </td>
                     <td style={{ padding: '12px' }}>
                       <span style={{
                         padding: '4px 8px',
