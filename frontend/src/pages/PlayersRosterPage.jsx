@@ -15,9 +15,12 @@ async function loadTitles() {
     if (!Array.isArray(rows)) return new Map();
     const titles = new Map();
     for (const row of rows) {
-      if (row && row.player_id != null && Array.isArray(row.seasons) && row.seasons.length > 0) {
-        titles.set(row.player_id, row.seasons);
+      if (!row || row.player_id == null || !Array.isArray(row.seasons)) continue;
+      const merged = titles.get(row.player_id) || [];
+      for (const season of row.seasons) {
+        if (!merged.includes(season)) merged.push(season);
       }
+      if (merged.length > 0) titles.set(row.player_id, merged);
     }
     return titles;
   } catch {
@@ -37,25 +40,31 @@ const PlayersRosterPage = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let cancelled = false;
     const load = async () => {
       setLoading(true);
       try {
         const res = await fetch(`${API_URL}/players/all`);
         if (!res.ok) throw new Error('Failed to load players');
         const data = await res.json();
+        if (cancelled) return;
         const humans = data
           .filter(p => !p.is_ai)
           .sort((a, b) => a.name.localeCompare(b.name));
         setPlayers(humans);
-        setTitles(await loadTitles());
         setError(null);
-      } catch (e) {
-        setError(e.message);
-      } finally {
         setLoading(false);
+        const loaded = await loadTitles();
+        if (!cancelled) setTitles(loaded);
+      } catch (e) {
+        if (!cancelled) {
+          setError(e.message);
+          setLoading(false);
+        }
       }
     };
     load();
+    return () => { cancelled = true; };
   }, []);
 
   if (loading) {

@@ -129,16 +129,51 @@ def season_name(round_data: Any, bounds: SeasonBounds) -> str | None:
     return window_season(day)
 
 
-def _accumulate(labeled: list[tuple[str | None, Any]]) -> dict[str, dict[str, list[float]]]:
-    """season -> member -> scored quarters. Names are the post-alias display names."""
-    totals: dict[str, dict[str, list[float]]] = {}
+@dataclass
+class _Tally:
+    """One person's scored rounds in a season. Linked ids share a tally."""
+
+    scores: list[float]
+    names: dict[str, int]
+    player_id: int | None
+
+    def display_name(self) -> str:
+        return max(self.names, key=lambda name: (self.names[name], len(name)))
+
+
+def _identity(round_data: Any, index: dict[str, int] | None) -> tuple[str, int | str] | None:
+    """Linked rows share a player id. An unlinked guest stays their own name."""
+    member = (getattr(round_data, "member", None) or "").strip()
+    player_id = getattr(round_data, "player_id", None)
+    if player_id is None and index is not None and member:
+        player_id = index.get(member.casefold())
+    if player_id is not None:
+        return ("id", player_id)
+    if not member:
+        return None
+    return ("name", member.casefold())
+
+
+def _accumulate(
+    labeled: list[tuple[str | None, Any]], index: dict[str, int] | None = None
+) -> dict[str, dict[tuple, _Tally]]:
+    """Season to one tally per linked player or unlinked guest."""
+    totals: dict[str, dict[tuple, _Tally]] = {}
     for season, round_data in labeled:
         if not season or not is_scored_round(round_data):
             continue
+        key = _identity(round_data, index)
         member = (getattr(round_data, "member", None) or "").strip()
-        if not member:
+        if key is None or not member:
             continue
-        totals.setdefault(season, {}).setdefault(member, []).append(float(round_data.score))
+        bucket = totals.setdefault(season, {})
+        tally = bucket.get(key)
+        if tally is None:
+            player_id = key[1] if key[0] == "id" else None
+            tally = _Tally(scores=[], names={}, player_id=player_id)
+            bucket[key] = tally
+        tally.scores.append(float(round_data.score))
+        tally.names[member] = tally.names.get(member, 0) + 1
     return totals
 
 
@@ -173,21 +208,21 @@ def _season_order(seasons: set[str], current_label: str) -> list[str]:
     return known + extra
 
 
-def championships(labeled: list[tuple[str | None, Any]]) -> dict[str, list[str]]:
-    """season -> display names that tied for the most quarters."""
-    winners: dict[str, list[str]] = {}
-    for season, players in _accumulate(labeled).items():
-        best = max(sum(scores) for scores in players.values())
-        winners[season] = sorted(member for member, scores in players.items() if sum(scores) == best)
+def _leaders(labeled: list[tuple[str | None, Any]], index: dict[str, int] | None = None) -> dict[str, list[_Tally]]:
+    """Season to the tallies tied for the most quarters."""
+    winners: dict[str, list[_Tally]] = {}
+    for season, players in _accumulate(labeled, index).items():
+        best = max(sum(tally.scores) for tally in players.values())
+        winners[season] = [tally for tally in players.values() if sum(tally.scores) == best]
     return winners
 
 
-def _owns(round_data: Any, member_name: str, player_id: int | None, match_name: bool) -> bool:
-    if player_id is not None and getattr(round_data, "player_id", None) == player_id:
-        return True
-    if not match_name:
-        return False
-    return (getattr(round_data, "member", None) or "").strip().casefold() == member_name.strip().casefold()
+def championships(labeled: list[tuple[str | None, Any]], index: dict[str, int] | None = None) -> dict[str, list[str]]:
+    """Season to display names that tied for the most quarters."""
+    return {
+        season: sorted(tally.display_name() for tally in tallies)
+        for season, tallies in _leaders(labeled, index).items()
+    }
 
 
 def build_player_card(
@@ -197,17 +232,18 @@ def build_player_card(
     current_label: str,
     *,
     match_name: bool = True,
+    index: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """One row per season the player scored, a career row, and their titles."""
-    totals = _accumulate(labeled)
+    totals = _accumulate(labeled, index)
     lines: list[dict[str, Any]] = []
     titles: list[str] = []
     career: list[float] = []
     for season in _season_order(set(totals), current_label):
-        scores = _scores_for_player(labeled, season, member_name, player_id, match_name)
+        scores = _scores_for_player(labeled, season, member_name, player_id, match_name, index)
         if not scores:
             continue
-        ordered = _field_totals(labeled, totals[season], season, member_name, player_id, match_name, scores)
+        ordered = _field_totals(labeled, totals[season], season, member_name, player_id, match_name, scores, index)
         line = _line(season, scores, ordered, season == current_label)
         lines.append(line)
         career.extend(scores)
@@ -222,27 +258,82 @@ def build_player_card(
 
 def _field_totals(
     labeled: list[tuple[str | None, Any]],
-    players: dict[str, list[float]],
+    players: dict[tuple, _Tally],
     season: str,
     member_name: str,
     player_id: int | None,
     match_name: bool,
     scores: list[float],
+    index: dict[str, int] | None,
 ) -> list[float]:
-    """One total per display name, with this player's names collapsed into one."""
-    owned: set[str] = set()
+    """One total per identity. This player's identities count once."""
+    owned: set[tuple] = set()
     for label, round_data in labeled:
         if label != season or not is_scored_round(round_data):
             continue
-        if _owns(round_data, member_name, player_id, match_name):
-            owned.add((getattr(round_data, "member", None) or "").strip())
-    others = [sum(rows) for member, rows in players.items() if member not in owned]
+        if _owns(round_data, member_name, player_id, match_name, index):
+            key = _identity(round_data, index)
+            if key is not None:
+                owned.add(key)
+    others = [sum(tally.scores) for key, tally in players.items() if key not in owned]
     return others + [sum(scores)]
+
+
+def workbook_rounds_missing_from(canonical: list[Any], legacy: list[Any]) -> list[Any]:
+    """Workbook rows the canonical read does not already represent.
+
+    A historical row yields to a canonical row with the same day, score, and
+    player. Legacy sheet rows are not added: they do not outrank canonical results.
+    """
+    from .member_aliases import ARCHIVE_NAME_ALIASES, RECORDED_NAME_ALIASES, SHEET_SOURCES
+
+    def recorded(row: Any) -> str:
+        member = (getattr(row, "member", None) or "").strip()
+        source = getattr(row, "source", None)
+        if source == "historical_sheet":
+            return ARCHIVE_NAME_ALIASES.get(member.casefold(), member)
+        if source not in SHEET_SOURCES:
+            return RECORDED_NAME_ALIASES.get(member.casefold(), member)
+        return member
+
+    def keys_for(row: Any) -> set[tuple]:
+        day = getattr(row, "date_sortable", None) or ""
+        score = _score_key(getattr(row, "score", None))
+        found = {("name", day, recorded(row).casefold(), score)}
+        player_id = getattr(row, "player_id", None)
+        if player_id is not None:
+            found.add(("id", day, player_id, score))
+        return found
+
+    occupied: set[tuple] = set()
+    for row in canonical:
+        occupied.update(keys_for(row))
+    extra: list[Any] = []
+    for row in legacy:
+        if getattr(row, "source", None) != "historical_sheet":
+            continue
+        row_keys = keys_for(row)
+        if occupied & row_keys:
+            continue
+        extra.append(row)
+        occupied.update(row_keys)
+    return extra
+
+
+def career_source_rounds(service: Any) -> list[Any]:
+    """Canonical reads omit workbook rows. Add the ones they do not already count."""
+    from .canonical_round_reads import canonical_mode
+
+    raw = list(service.get_all_rounds())
+    if not canonical_mode(service._get_db()):
+        return raw
+    legacy = service.get_legacy_rounds(include_database=False)
+    return raw + workbook_rounds_missing_from(raw, legacy)
 
 
 def labeled_rounds(service: Any) -> tuple[list[tuple[str | None, Any]], SeasonBounds]:
     """Alias-aware rounds paired with the season of the pre-alias name."""
-    raw = service.get_all_rounds()
+    raw = career_source_rounds(service)
     bounds = _bounds_from_service(service)
     labels = [season_name(row, bounds) for row in raw]
     shown = service.display_rounds(raw)
@@ -263,23 +354,55 @@ def _bounds_from_service(service: Any) -> SeasonBounds:
     return bounds_for(canonical=False, canonical_year=None, primary_sheet_start=start)
 
 
+def _name_index(service: Any) -> dict[str, int]:
+    from .member_aliases import load_alias_index
+
+    return load_alias_index(service._get_db()) or {}
+
+
 def card_for_service(service: Any, member_name: str, player_id: int | None, match_name: bool) -> dict[str, Any]:
     labeled, bounds = labeled_rounds(service)
-    return build_player_card(labeled, member_name or "", player_id, bounds.label, match_name=match_name)
+    return build_player_card(
+        labeled,
+        member_name or "",
+        player_id,
+        bounds.label,
+        match_name=match_name,
+        index=_name_index(service),
+    )
 
 
 def champions_for_service(service: Any) -> list[dict[str, Any]]:
-    from .member_aliases import load_alias_index
-
     labeled, bounds = labeled_rounds(service)
-    titles = championships(labeled)
-    index = load_alias_index(service._get_db()) or {}
-    by_name: dict[str, dict[str, Any]] = {}
+    index = _name_index(service)
+    titles = _leaders(labeled, index)
+    by_key: dict[tuple, dict[str, Any]] = {}
     for season in _season_order(set(titles) - {bounds.label}, bounds.label):
-        for name in titles[season]:
-            row = by_name.setdefault(name, {"player_id": index.get(name.casefold()), "name": name, "seasons": []})
+        for tally in titles[season]:
+            name = tally.display_name()
+            key = ("id", tally.player_id) if tally.player_id is not None else ("name", name.casefold())
+            row = by_key.setdefault(key, {"player_id": tally.player_id, "name": name, "seasons": []})
+            if tally.player_id is not None:
+                row["player_id"] = tally.player_id
             row["seasons"].append(season)
-    return [by_name[name] for name in sorted(by_name)]
+    return [by_key[key] for key in sorted(by_key, key=lambda item: by_key[item]["name"])]
+
+
+def _owns(
+    round_data: Any,
+    member_name: str,
+    player_id: int | None,
+    match_name: bool,
+    index: dict[str, int] | None = None,
+) -> bool:
+    if player_id is not None and getattr(round_data, "player_id", None) == player_id:
+        return True
+    if not match_name:
+        return False
+    member = (getattr(round_data, "member", None) or "").strip()
+    if member.casefold() == member_name.strip().casefold():
+        return True
+    return player_id is not None and index is not None and index.get(member.casefold()) == player_id
 
 
 def _scores_for_player(
@@ -288,11 +411,12 @@ def _scores_for_player(
     member_name: str,
     player_id: int | None,
     match_name: bool,
+    index: dict[str, int] | None = None,
 ) -> list[float]:
     scores: list[float] = []
     for label, round_data in labeled:
         if label != season or not is_scored_round(round_data):
             continue
-        if _owns(round_data, member_name, player_id, match_name):
+        if _owns(round_data, member_name, player_id, match_name, index):
             scores.append(float(round_data.score))
     return scores

@@ -15,7 +15,7 @@ export function ChampionMark({ seasons }) {
   if (!seasons || seasons.length === 0) return null;
   const title = championTitle(seasons);
   return (
-    <span className="wgp-champion-badge" title={title} aria-label={title}>
+    <span className="wgp-champion-badge" role="img" title={title} aria-label={title}>
       <span aria-hidden="true">🏆</span>
       {seasons.length > 1 && <span className="wgp-champion-badge__count">{seasons.length}</span>}
     </span>

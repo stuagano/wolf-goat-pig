@@ -51,17 +51,20 @@ ARCHIVE_NAME_ALIASES = {
 }
 
 SHEET_SOURCES = {"primary_sheet", "writable_sheet"}
-# Live sheet text is never rewritten. The archive uses its own map.
-PASSTHROUGH_SOURCES = SHEET_SOURCES | {"historical_sheet"}
 
 
 def alias_map_for(source: str | None) -> dict[str, str] | None:
-    """Which read-time map applies to this source. None leaves the row unchanged."""
-    if source in SHEET_SOURCES:
-        return None
+    """Which read-time map applies to this source. None leaves the row unchanged.
+
+    Archive spellings apply only to workbook rows. A canonical or app guest
+    recorded as ``Terry`` with no profile stays unlinked. April app aliases
+    still apply to those non-sheet reads.
+    """
     if source == "historical_sheet":
         return ARCHIVE_NAME_ALIASES
-    return {**ARCHIVE_NAME_ALIASES, **RECORDED_NAME_ALIASES}
+    if source in SHEET_SOURCES:
+        return None
+    return RECORDED_NAME_ALIASES
 
 
 def load_alias_index(db: Session) -> dict[str, int] | None:

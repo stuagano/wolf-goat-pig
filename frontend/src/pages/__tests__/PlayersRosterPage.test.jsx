@@ -55,6 +55,52 @@ describe('PlayersRosterPage', () => {
     expect(screen.queryByText('Handicap 18')).toBeNull();
   });
 
+  test('lists players before the champion request finishes', async () => {
+    let releaseChampions;
+    const pending = new Promise((resolve) => {
+      releaseChampions = resolve;
+    });
+    global.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/season-champions')) {
+        await pending;
+        return { ok: true, json: async () => [] };
+      }
+      return { ok: true, json: async () => PLAYERS };
+    });
+
+    render(
+      <MemoryRouter>
+        <PlayersRosterPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Alice Park')).toBeInTheDocument();
+    releaseChampions();
+  });
+
+  test('keeps every season when two champion rows share a player', async () => {
+    global.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/season-champions')) {
+        return {
+          ok: true,
+          json: async () => [
+            { player_id: 21, name: 'Kevin Gent', seasons: ['2024-2025'] },
+            { player_id: 21, name: 'KEVIN GENT', seasons: ['2025-2026'] },
+          ],
+        };
+      }
+      return { ok: true, json: async () => PLAYERS };
+    });
+
+    render(
+      <MemoryRouter>
+        <PlayersRosterPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText('2024-25 Champion, 2025-26 Champion')).toBeInTheDocument();
+  });
+
   test('marks a season champion on the roster portrait', async () => {
     global.fetch = vi.fn(async (url) => {
       if (String(url).includes('/season-champions')) {
