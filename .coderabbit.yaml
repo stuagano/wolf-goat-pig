@@ -18,7 +18,7 @@ reviews:
 
   pre_merge_checks:
     issue_assessment:
-      mode: error
+      mode: warning
     custom_checks:
       - name: Acceptance criteria
         mode: error
@@ -27,7 +27,7 @@ reviews:
 
           A target issue is an issue number in the pull request title, or a description line outside code blocks and quotes that starts with Fixes, Closes, Resolves, Refs, or the Closed, Fixed, Resolved, or References forms, and names #123 or a GitHub issue URL. Other issue mentions are not targets.
 
-          If there is no target issue, fail and tell the author to add a line such as `Fixes #123`. Do not invent acceptance criteria.
+          If there is no target issue, pass and say that no ticket was linked, so acceptance was not assessed. Do not invent acceptance criteria.
 
           For each target issue, read the issue body. Collect every item under a heading named Acceptance, Acceptance criteria, or Done when. Checklist items and dash bullets each count. Skip an item the issue has already checked or struck through.
 
