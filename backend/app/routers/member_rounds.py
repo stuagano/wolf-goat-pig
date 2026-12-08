@@ -318,11 +318,7 @@ def get_my_history(
     rounds = (
         service.get_profile_history(current_user.id) if canonical_mode(db) else service.get_player_history(lookup_name)
     )
-    statistics_rounds = None
-    if canonical_mode(db):
-        season_keys = {r.game_key for r in service.get_season_rounds()}
-        statistics_rounds = [r for r in rounds if r.game_key in season_keys]
-    return _history_from_rounds(lookup_name, rounds, statistics_rounds=statistics_rounds, recent_limit=recent_limit)
+    return _history_from_rounds(lookup_name, rounds, recent_limit=recent_limit)
 
 
 @router.get("/rounds/pending-attestation")

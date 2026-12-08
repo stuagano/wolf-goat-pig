@@ -1517,10 +1517,11 @@ export interface paths {
         };
         /**
          * Get Season Round Details
-         * @description Current-season rounds grouped by date, group, and location.
+         * @description Rounds grouped by date, group, and location.
          *
          *     Newest rounds come first. Each row lists every player in that group and
          *     their quarter total, so the client can filter by player, date, score, or location.
+         *     The default includes every round. Pass scope=season for the current season only.
          */
         get: operations["get_season_round_details_data_leaderboard_rounds_get"];
         put?: never;
@@ -1540,10 +1541,11 @@ export interface paths {
         };
         /**
          * Get Season Extreme Scores
-         * @description Largest or smallest single-game quarter totals for the current season.
+         * @description Largest or smallest single-game quarter totals.
          *
          *     Best is descending (biggest win first). Worst is ascending (biggest loss first).
-         *     Prior-season rounds are excluded using the same cutoff as /data/leaderboard.
+         *     The default is every scored round, the same set as the profile card.
+         *     Pass scope=season for the current season only.
          */
         get: operations["get_season_extreme_scores_data_leaderboard_scores_get"];
         put?: never;
@@ -7156,7 +7158,7 @@ export interface components {
         };
         /**
          * PublicProfileStats
-         * @description In-app player_statistics row. Not the sheet-plus-app history totals.
+         * @description games_played and total_earnings match history_summary. Other fields are stored detail.
          */
         PublicProfileStats: {
             /**
@@ -7537,7 +7539,7 @@ export interface components {
         };
         /**
          * SeasonScoreResponse
-         * @description One player's result in a single current-season round.
+         * @description One player's result in a single scored round.
          */
         SeasonScoreResponse: {
             /** Date */
@@ -10190,7 +10192,10 @@ export interface operations {
     };
     get_season_round_details_data_leaderboard_rounds_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description all counts every scored round. season keeps only the current season. */
+                scope?: "all" | "season";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10206,6 +10211,15 @@ export interface operations {
                     "application/json": components["schemas"]["SeasonGameResponse"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     get_season_extreme_scores_data_leaderboard_scores_get: {
@@ -10215,6 +10229,8 @@ export interface operations {
                 kind: "best" | "worst";
                 /** @description How many scores to return */
                 limit?: number;
+                /** @description all counts every scored round. season keeps only the current season. */
+                scope?: "all" | "season";
             };
             header?: never;
             path?: never;

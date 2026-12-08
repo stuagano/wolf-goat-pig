@@ -50,7 +50,7 @@ class PublicProfileBadge(BaseModel):
 
 
 class PublicProfileStats(BaseModel):
-    """In-app player_statistics row. Not the sheet-plus-app history totals."""
+    """games_played and total_earnings match history_summary. Other fields are stored detail."""
 
     games_played: int = 0
     known_participation_count: int = 0

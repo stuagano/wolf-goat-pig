@@ -163,13 +163,13 @@ def test_actual_profile_admin_and_analytics_reads(canonical_history):
     db.add(models.PlayerStatistics(player_id=1, games_played=999, total_earnings=999))
     db.commit()
     stats = PlayerService(db).get_player_statistics(1)
-    assert (stats.games_played, stats.total_earnings, stats.holes_played, stats.solo_wins) == (2, 2.5, None, None)
+    # Prior-season 999 counts. The undated round stays unscored.
+    assert (stats.games_played, stats.total_earnings, stats.holes_played, stats.solo_wins) == (3, 1001.5, None, None)
     assert PlayerService(db).get_player_statistics(1).model_dump() == stats.model_dump()
-    # Season participation is reported separately from the scored denominator.
-    assert (stats.known_participation_count, stats.incomplete_round_count) == (3, 1)
+    assert (stats.known_participation_count, stats.incomplete_round_count) == (5, 2)
     public = players.get_public_player_profile(player_id=1, db=db)
-    assert public["stats"]["total_earnings"] == 2.5
-    assert public["stats"]["known_participation_count"] == 3
+    assert public["stats"]["total_earnings"] == 1001.5
+    assert public["stats"]["known_participation_count"] == 5
     assert len(public["game_history"]) == 5
     assert all(r["score"] >= 0 for r in public["game_history"])
     from app.routers import member_rounds
@@ -177,8 +177,8 @@ def test_actual_profile_admin_and_analytics_reads(canonical_history):
     personal = member_rounds.get_my_history(current_user=db.get(models.PlayerProfile, 1), db=db, recent_limit=20)
     named = unified_data.get_player_stats(member_name="Avery", db=db)
     for summary in (personal, named):
-        assert (summary["rounds_played"], summary["total_quarters"]) == (2, 2.5)
-        assert (summary["known_participation_count"], summary["incomplete_round_count"]) == (3, 1)
+        assert (summary["rounds_played"], summary["total_quarters"]) == (3, 1001.5)
+        assert (summary["known_participation_count"], summary["incomplete_round_count"]) == (5, 2)
     assert len(personal["recent_rounds"]) == 5
     posted = member_rounds.get_my_rounds(current_user=db.get(models.PlayerProfile, 1), db=db)
     assert len(posted) == 5
@@ -191,19 +191,20 @@ def test_actual_profile_admin_and_analytics_reads(canonical_history):
     assert len(spreadsheet_sync.get_rounds_by_date("2026-10-19", db=db)) == 3
     assert len(spreadsheet_sync.get_player_history("Avery", db=db)) == 5
     extremes = unified_data.get_season_extreme_scores(kind="best", limit=50, db=db)
-    assert len(extremes) == 4  # complete guest slots remain distinct
+    assert len(extremes) == 6  # current games, their guests, and the prior-season pair
+    assert len(unified_data.get_season_extreme_scores(kind="best", limit=50, scope="season", db=db)) == 4
     highlights = compute_highlights(db, "2026-10-19", "2026-10-26")
     assert highlights["rounds"] == 2
     assert highlights["top_earner"]["quarters"] == 2.5
     analytics = StatisticsService(db)
     mode = analytics.get_game_mode_analytics(1)["wolf_goat_pig_2p"]
-    assert (mode["total_earnings"], mode["wins"], mode["win_rate"]) == (2.5, 2, 100)
+    assert (mode["total_earnings"], mode["wins"], mode["win_rate"]) == (1001.5, 3, 100)
     assert highlights["incomplete_rounds"] == 1
     assert highlights["known_participation_count"] == 6
     assert analytics.get_score_performance_analytics(1)["status"] == "unavailable"
     assert analytics.get_special_event_analytics(1)["status"] == "unavailable"
     assert "earnings_efficiency" in analytics.get_advanced_player_metrics(1)
-    assert PlayerService(db).get_player_performance_analytics(1).performance_summary["total_earnings"] == 2.5
+    assert PlayerService(db).get_player_performance_analytics(1).performance_summary["total_earnings"] == 1001.5
 
 
 def test_disputes_held_evidence_and_paused_reads(canonical_history):
@@ -313,17 +314,18 @@ def test_leaderboard_service_and_actual_endpoint_readbacks(canonical_history):
     db.commit()
     service = LeaderboardService(db)
     service.cache.set("leaderboard:total_earnings:10:0", [{"value": 999}])
-    expected = [{"rank": 1, "player_id": 1, "player_name": "Avery", "value": 2.5}]
+    expected = [{"rank": 1, "player_id": 1, "player_name": "Avery", "value": 1001.5}]
     assert service.get_leaderboard("total_earnings", db) == expected
     assert service.get_leaderboard("total_earnings", db) == expected
-    assert service.get_leaderboard("games_played", db)[0]["value"] == 2
+    assert service.get_leaderboard("games_played", db)[0]["value"] == 3
     assert service.get_leaderboard("partnerships_won", db) == []
     from datetime import datetime
 
     period = service._generate_time_filtered_leaderboard(
         "total_earnings", db, datetime(2026, 10, 19), datetime(2026, 10, 20), 10
     )
-    assert period == expected  # played date, not upload clock; guest never gains the profile
+    # The October window excludes the 2025 round. Guest never gains the profile.
+    assert period == [{"rank": 1, "player_id": 1, "player_name": "Avery", "value": 2.5}]
     app = FastAPI()
     app.include_router(leaderboard.router)
     app.include_router(unified_data.router)
@@ -333,20 +335,21 @@ def test_leaderboard_service_and_actual_endpoint_readbacks(canonical_history):
         assert response.status_code == 200, response.text
         enhanced = response.json()
         assert len(enhanced) == 1
-        assert (enhanced[0]["games_played"], enhanced[0]["total_earnings"]) == (2, 2.5)
+        assert (enhanced[0]["games_played"], enhanced[0]["total_earnings"]) == (3, 1001.5)
         assert enhanced[0]["avg_earnings"] is enhanced[0]["partnership_success"] is None
         assert enhanced[0]["handicap"] == db.get(models.PlayerProfile, 1).handicap
         rounds = client.get("/data/leaderboard/rounds").json()
-        assert len(rounds) == 3
-        assert len([p for game in rounds for p in game["players"]]) == 6
-        assert len(client.get("/data/leaderboard/scores?kind=best&limit=50").json()) == 4
+        assert len(rounds) == 5
+        assert len([p for game in rounds for p in game["players"]]) == 10
+        assert len(client.get("/data/leaderboard/scores?kind=best&limit=50").json()) == 6
+        assert len(client.get("/data/leaderboard/scores?kind=best&limit=50&scope=season").json()) == 4
         db.query(models.GamePlayerResult).filter_by(
             game_record_id=db.query(models.GameRecord).filter_by(game_id="two").one().id, participant_id="1"
         ).one().is_retracted = True
         db.commit()
-        assert service.get_leaderboard("total_earnings", db)[0]["value"] == 1.25
+        assert service.get_leaderboard("total_earnings", db)[0]["value"] == 1000.25
         enhanced = client.get("/leaderboard/ghin-enhanced").json()
-        assert (enhanced[0]["games_played"], enhanced[0]["total_earnings"]) == (1, 1.25)
+        assert (enhanced[0]["games_played"], enhanced[0]["total_earnings"]) == (2, 1000.25)
 
 
 def test_commissioner_sql_view_and_retractions(canonical_history):

@@ -402,7 +402,7 @@ const GHINIntegration = () => {
                   <th style={{ padding: '12px', textAlign: 'left' }}>Player</th>
                   <th style={{ padding: '12px', textAlign: 'left' }}>GHIN</th>
                   <th style={{ padding: '12px', textAlign: 'left' }}>Handicap</th>
-                  <th style={{ padding: '12px', textAlign: 'left' }}>Earnings</th>
+                  <th style={{ padding: '12px', textAlign: 'left' }}>Quarters</th>
                   <th style={{ padding: '12px', textAlign: 'left' }}>Win %</th>
                   <th style={{ padding: '12px', textAlign: 'left' }}>Form</th>
                   <th style={{ padding: '12px', textAlign: 'left' }}>Actions</th>
@@ -424,7 +424,7 @@ const GHINIntegration = () => {
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: '12px' }}>${player.total_earnings?.toFixed(2) || '0.00'}</td>
+                    <td style={{ padding: '12px' }}>{player.total_earnings ?? 0}</td>
                     <td style={{ padding: '12px' }}>{player.win_percentage?.toFixed(1) || '0'}%</td>
                     <td style={{ padding: '12px' }}>
                       <span style={{

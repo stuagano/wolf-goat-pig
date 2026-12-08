@@ -16,9 +16,11 @@ function matches(game, filters) {
   return true;
 }
 
-export default function RoundsDetail({ games }) {
+export default function RoundsDetail({ games, subtitle = 'Most recent rounds first. Every scored round is included.' }) {
   const [filters, setFilters] = useState({ player: '', date: '', score: '', location: '' });
   const visible = useMemo(() => games.filter((game) => matches(game, filters)), [games, filters]);
+  const scored = visible.flatMap((game) => (game.players || []).filter((player) => player.quarters != null && player.score_eligible !== false));
+  const totalQuarters = scored.reduce((sum, player) => sum + player.quarters, 0);
 
   const set = (key) => (event) => setFilters((prev) => ({ ...prev, [key]: event.target.value }));
 
@@ -26,7 +28,8 @@ export default function RoundsDetail({ games }) {
     <div>
       <div className="px-6 py-4 bg-gray-50 border-b">
         <h2 className="text-xl font-semibold text-gray-900">Round details</h2>
-        <p className="text-sm text-gray-500 mt-1">Most recent current-season rounds first</p>
+        <p className="text-sm text-gray-500 mt-1">{subtitle}</p>
+        <p className="text-sm text-gray-700 mt-2">{scored.length} scored results, {totalQuarters} quarters</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-4 border-b">
         <label className="text-xs font-medium text-gray-600">

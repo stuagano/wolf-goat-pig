@@ -1,0 +1,83 @@
+"""Scored-round totals taken from the same rounds as the profile card.
+
+``player_statistics`` is not the source for rounds played or total quarters.
+Callers overlay these totals onto a response and leave the stored row alone.
+"""
+
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from ..models import PlayerProfile, PlayerStatistics
+from .canonical_round_reads import canonical_mode
+from .player_name_index import profile_id_for_member, profile_ids_by_member
+from .unified_data_service import get_unified_data_service, is_scored_round
+
+
+def scored_round_totals(db: Session, player_id: int) -> dict[str, Any] | None:
+    """Rounds count and quarter total for one profile. None when the profile is gone."""
+    player = db.get(PlayerProfile, player_id)
+    if player is None:
+        return None
+    service = get_unified_data_service(db=db)
+    if canonical_mode(db):
+        rounds = service.get_profile_history(player_id)
+    else:
+        lookup = (player.legacy_name or player.name or "").strip()
+        rounds = service.get_player_history(lookup) if lookup else []
+    scored = [row for row in rounds if is_scored_round(row)]
+    return {
+        "games_played": len(scored),
+        "scored_round_count": len(scored),
+        "total_earnings": float(sum(row.score for row in scored)) if scored else 0.0,
+        "known_participation_count": len(rounds),
+        "incomplete_round_count": len(rounds) - len(scored),
+    }
+
+
+def apply_scored_totals(response: Any, totals: dict[str, Any]) -> Any:
+    response.games_played = totals["games_played"]
+    response.scored_round_count = totals["scored_round_count"]
+    response.total_earnings = totals["total_earnings"]
+    response.known_participation_count = totals["known_participation_count"]
+    response.incomplete_round_count = totals["incomplete_round_count"]
+    return response
+
+
+def legacy_leaderboard_pairs(db: Session) -> list[tuple[PlayerProfile, Any]]:
+    """Active players ranked by every scored round, with stored rows only for detail fields."""
+    index = profile_ids_by_member(db)
+    merged: dict[int, Any] = {}
+    for entry in get_unified_data_service(db=db).get_unified_leaderboard():
+        profile_id = profile_id_for_member(entry.member, index)
+        if profile_id is None:
+            continue
+        current = merged.get(profile_id)
+        if current is None:
+            merged[profile_id] = entry
+            continue
+        current.quarters += entry.quarters
+        current.rounds += entry.rounds
+    stored = {row.player_id: row for row in db.query(PlayerStatistics).all()}
+    pairs = []
+    for profile_id, entry in merged.items():
+        profile = db.get(PlayerProfile, profile_id)
+        if profile is None or profile.is_active != 1 or int(profile.is_ai or 0) != 0:
+            continue
+        detail = stored.get(profile_id)
+        pairs.append((profile, _TotalsView(detail, entry)))
+    pairs.sort(key=lambda pair: (-pair[1].total_earnings, pair[0].id))
+    return pairs
+
+
+class _TotalsView:
+    """Stored detail plus the unified round count and quarter total."""
+
+    def __init__(self, stored: PlayerStatistics | None, entry: Any):
+        self.games_played = entry.rounds
+        self.total_earnings = entry.quarters
+        self.known_participation_count = entry.known_participation_count or entry.rounds
+        self.incomplete_round_count = entry.incomplete_round_count
+        self.games_won = int(stored.games_won or 0) if stored is not None else 0
+        self.avg_earnings_per_hole = stored.avg_earnings_per_hole if stored is not None else None
+        self.partnership_success_rate = stored.partnership_success_rate if stored is not None else None

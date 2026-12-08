@@ -222,6 +222,7 @@ class UnifiedDataService:
             # whose game_state row is gone must not advertise a dead route.
             game_id=str(game.game_id) if game is not None and game.game_id else None,
             played_date_known=played_date_known,
+            player_id=getattr(result, "player_profile_id", None),
         )
 
     def get_all_rounds(
@@ -258,7 +259,7 @@ class UnifiedDataService:
                         game_id=str(record.game_id),
                         game_key=(str(record.game_id), result.participant_id),
                         participant_id=result.participant_id,
-                        player_id=result.player_profile_id,
+                        player_id=getattr(result, "player_profile_id", None),
                         played_date_known=record.played_on is not None,
                         score_eligible=record.id in eligible and record.played_on is not None,
                         detail_coverage=record.detail_coverage,
@@ -369,15 +370,15 @@ class UnifiedDataService:
     def get_unified_leaderboard(self) -> list[UnifiedLeaderboardEntry]:
         """Rank players by every scored round, the same total as the profile card.
 
-        Best/worst lists and the rounds tab stay on ``get_season_rounds``.
-        Standings do not: a round played before the season sheet still counts
-        on the profile, so it counts here too.
+        Recorded app names such as the 2026-04-09 first names roll into the
+        roster profile. Sheet text is left as synced. Best, worst, and the
+        rounds list use the same rounds unless a caller asks for the season.
         """
         from .canonical_round_reads import canonical_mode
 
         if canonical_mode(self._get_db()):
             entries = {}
-            for row in self.get_all_rounds():
+            for row in self.display_rounds(self.get_all_rounds()):
                 if row.player_id is None:
                     continue
                 entry = entries.setdefault(
@@ -395,7 +396,7 @@ class UnifiedDataService:
             return sorted(entries.values(), key=lambda e: (-e.quarters, e.player_id))
 
         player_stats: dict[str, UnifiedLeaderboardEntry] = {}
-        for round_data in self.get_all_rounds():
+        for round_data in self.display_rounds(self.get_all_rounds()):
             if not is_scored_round(round_data):
                 continue
             entry = player_stats.setdefault(round_data.member, UnifiedLeaderboardEntry(member=round_data.member))
@@ -419,27 +420,41 @@ class UnifiedDataService:
 
         config = read_round_identity_config(self._get_db())
         if config.mode != "legacy":
-            return [
-                r
-                for r in self.get_all_rounds()
-                if r.date_sortable
-                and config.season is not None
-                and date.fromisoformat(r.date_sortable).year == config.season
-            ]
+            return self.display_rounds(
+                [
+                    r
+                    for r in self.get_all_rounds()
+                    if r.date_sortable
+                    and config.season is not None
+                    and date.fromisoformat(r.date_sortable).year == config.season
+                ]
+            )
         dated = self._dated_rounds()
         start = min((day for day, r in dated if r.source == "primary_sheet"), default=None)
         if start is None:
             return []
         # get_all_rounds is newest-first, but callers may pass unsorted rows.
         season = [r for day, r in dated if day >= start]
-        return sorted(season, key=lambda r: r.date_sortable, reverse=True)
+        return self.display_rounds(sorted(season, key=lambda r: r.date_sortable, reverse=True))
+
+    def display_rounds(self, rounds: list[UnifiedRound]) -> list[UnifiedRound]:
+        """Roster names for stats reads. Sheet sync uses ``get_all_rounds`` instead."""
+        from .member_aliases import apply_recorded_aliases
+
+        try:
+            return apply_recorded_aliases(rounds, self._get_db())
+        except Exception:
+            logger.warning("Skipping recorded-name aliases", exc_info=True)
+            return list(rounds)
 
     def get_profile_history(self, player_id: int) -> list[UnifiedRound]:
         """Use only persisted verified profile association, never display-name matching."""
-        return [r for r in self.get_all_rounds() if r.player_id == player_id]
+        return [r for r in self.display_rounds(self.get_all_rounds()) if r.player_id == player_id]
 
     def get_player_history(self, member_name: str) -> list[UnifiedRound]:
         """Get all rounds for a specific player across all sources.
+
+        A recorded alias such as ``Stuart`` resolves to that roster profile.
 
         Args:
             member_name: Player name (case-insensitive match)
@@ -449,17 +464,26 @@ class UnifiedDataService:
         """
         from ..models import PlayerProfile
         from .canonical_round_reads import canonical_mode
+        from .member_aliases import load_alias_index, resolve_recorded_name
 
+        rounds = self.display_rounds(self.get_all_rounds())
+        index = load_alias_index(self._get_db()) or {}
+        canonical_name, profile_id = resolve_recorded_name(member_name, index)
         if canonical_mode(self._get_db()):
+            if profile_id is not None:
+                return [row for row in rounds if row.player_id == profile_id]
             profiles = [
                 p
                 for p in self._get_db().query(PlayerProfile).all()
                 if member_name.lower() in {(p.name or "").lower(), (p.legacy_name or "").lower()}
             ]
-            return self.get_profile_history(profiles[0].id) if len(profiles) == 1 else []
-        all_rounds = self.get_all_rounds()
-        player_rounds = [r for r in all_rounds if r.member.lower() == member_name.lower()]
-        return player_rounds
+            return [row for row in rounds if row.player_id == profiles[0].id] if len(profiles) == 1 else []
+        wanted = canonical_name.casefold()
+        return [
+            row
+            for row in rounds
+            if (row.member or "").casefold() == wanted or (profile_id is not None and row.player_id == profile_id)
+        ]
 
     def get_rounds_by_date(self, date: str) -> list[UnifiedRound]:
         """Get all rounds for a specific date.

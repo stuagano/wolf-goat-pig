@@ -26,8 +26,9 @@ const Leaderboard = () => {
   const [teamMap, setTeamMap] = useState({});
   const [bestScores, setBestScores] = useState([]);
   const [worstScores, setWorstScores] = useState([]);
-  const [seasonGames, setSeasonGames] = useState([]);
+  const [roundGames, setRoundGames] = useState([]);
   const [detailError, setDetailError] = useState(null);
+  const [scope, setScope] = useState('all');
 
   useEffect(() => {
     api.GET('/data/leaderboard-config')
@@ -45,23 +46,23 @@ const Leaderboard = () => {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      api.GET('/data/leaderboard/scores', { params: { query: { kind: 'best', limit: 5 } } }),
-      api.GET('/data/leaderboard/scores', { params: { query: { kind: 'worst', limit: 5 } } }),
-      api.GET('/data/leaderboard/rounds'),
+      api.GET('/data/leaderboard/scores', { params: { query: { kind: 'best', limit: 5, scope } } }),
+      api.GET('/data/leaderboard/scores', { params: { query: { kind: 'worst', limit: 5, scope } } }),
+      api.GET('/data/leaderboard/rounds', { params: { query: { scope } } }),
     ]).then(([best, worst, rounds]) => {
       if (cancelled) return;
       if (best.error || worst.error || rounds.error) {
-        setDetailError('Could not load season scores.');
+        setDetailError('Could not load round scores.');
         return;
       }
       setBestScores(best.data || []);
       setWorstScores(worst.data || []);
-      setSeasonGames(rounds.data || []);
+      setRoundGames(rounds.data || []);
     }).catch(() => {
-      if (!cancelled) setDetailError('Could not load season scores.');
+      if (!cancelled) setDetailError('Could not load round scores.');
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [scope]);
 
   const standings = useMemo(() => {
     const filtered = banquetOnly ? liveLeaderboardData.filter(banquetEligible) : liveLeaderboardData;
@@ -139,6 +140,18 @@ const Leaderboard = () => {
               Banquet eligible
             </button>
           )}
+          {(tab === 'best' || tab === 'worst' || tab === 'rounds') && (
+            <button
+              type="button"
+              aria-pressed={scope === 'season'}
+              onClick={() => setScope((current) => (current === 'season' ? 'all' : 'season'))}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                scope === 'season' ? 'bg-green-700 text-white' : 'bg-green-100 text-green-800 hover:bg-green-200'
+              }`}
+            >
+              Current season only
+            </button>
+          )}
         </div>
 
         <Card className="overflow-hidden">
@@ -167,10 +180,29 @@ const Leaderboard = () => {
               />
             )
           )}
-          {tab === 'best' && <ExtremeScores title="Best scores" scores={bestScores} emptyLabel={detailError || 'No season scores yet.'} />}
-          {tab === 'worst' && <ExtremeScores title="Worst scores" scores={worstScores} emptyLabel={detailError || 'No season scores yet.'} />}
+          {tab === 'best' && (
+            <ExtremeScores
+              title="Best scores"
+              scores={bestScores}
+              subtitle={scope === 'season' ? 'Single-game quarters for the current season' : 'Single-game quarters from every scored round'}
+              emptyLabel={detailError || 'No scores yet.'}
+            />
+          )}
+          {tab === 'worst' && (
+            <ExtremeScores
+              title="Worst scores"
+              scores={worstScores}
+              subtitle={scope === 'season' ? 'Single-game quarters for the current season' : 'Single-game quarters from every scored round'}
+              emptyLabel={detailError || 'No scores yet.'}
+            />
+          )}
           {tab === 'rounds' && (
-            detailError ? <div className="p-8 text-center text-red-600">{detailError}</div> : <RoundsDetail games={seasonGames} />
+            detailError ? <div className="p-8 text-center text-red-600">{detailError}</div> : (
+              <RoundsDetail
+                games={roundGames}
+                subtitle={scope === 'season' ? 'Most recent current-season rounds first' : 'Most recent rounds first. Every scored round is included.'}
+              />
+            )
           )}
         </Card>
 
@@ -181,7 +213,7 @@ const Leaderboard = () => {
               <li>• Rank totals every scored round, the same quarters as a player profile</li>
               <li>• Click a column header to sort up or down</li>
               <li>• Banquet eligible shows players with 20 or more scored rounds</li>
-              <li>• Best, worst, and the rounds tab stay on the current season</li>
+              <li>• Best, worst, and the rounds tab count every scored round. Current season only limits those tabs.</li>
             </ul>
           </Card>
           <Card className="p-6">

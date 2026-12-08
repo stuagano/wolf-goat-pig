@@ -130,6 +130,24 @@ test('banquet filter keeps players with 20 or more rounds', async () => {
   expect(screen.getByText('Bob')).toBeInTheDocument();
 });
 
+test('best, worst, and rounds default to every scored round and can switch to the season', async () => {
+  renderBoard();
+  fireEvent.click(screen.getByRole('tab', { name: 'Best scores' }));
+  expect(await screen.findByText('Single-game quarters from every scored round')).toBeInTheDocument();
+  expect(api.GET).toHaveBeenCalledWith('/data/leaderboard/scores', {
+    params: { query: { kind: 'best', limit: 5, scope: 'all' } },
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Current season only' }));
+  expect(await screen.findByText('Single-game quarters for the current season')).toBeInTheDocument();
+  await waitFor(() => expect(api.GET).toHaveBeenCalledWith('/data/leaderboard/rounds', {
+    params: { query: { scope: 'season' } },
+  }));
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Rounds' }));
+  expect(screen.getByText('Most recent current-season rounds first')).toBeInTheDocument();
+});
+
 test('best and worst tabs show single-game date, player, and quarters', async () => {
   renderBoard();
   fireEvent.click(screen.getByRole('tab', { name: 'Best scores' }));

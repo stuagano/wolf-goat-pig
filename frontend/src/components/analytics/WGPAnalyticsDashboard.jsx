@@ -30,28 +30,6 @@ const WGPAnalyticsDashboard = () => {
 
     setLeaderboardData(leaderboard);
 
-    const bestScores = [...leaderboard]
-      .filter(p => p.quarters > 0)
-      .sort((a, b) => b.quarters - a.quarters)
-      .slice(0, 5)
-      .map(p => ({
-        member: p.player_name,
-        topScore: p.quarters,
-        date: '27-Jul'
-      }));
-    setTopBestScores(bestScores);
-
-    const worstScores = [...leaderboard]
-      .filter(p => p.quarters < 0)
-      .sort((a, b) => a.quarters - b.quarters)
-      .slice(0, 5)
-      .map(p => ({
-        member: p.player_name,
-        score: p.quarters,
-        date: '23-Aug'
-      }));
-    setTopWorstScores(worstScores);
-
     const roundsPlayed = [...leaderboard]
       .sort((a, b) => b.rounds - a.rounds)
       .map(p => ({
@@ -125,6 +103,26 @@ const WGPAnalyticsDashboard = () => {
       }
       
       const leaderboardResponse_data = await leaderboardResponse.json();
+      const [bestResponse, worstResponse] = await Promise.all([
+        fetch(`${API_URL}/data/leaderboard/scores?kind=best&limit=5`),
+        fetch(`${API_URL}/data/leaderboard/scores?kind=worst&limit=5`),
+      ]);
+      if (bestResponse.ok) {
+        const bestRows = await bestResponse.json();
+        setTopBestScores((Array.isArray(bestRows) ? bestRows : []).map((row) => ({
+          member: row.member,
+          topScore: row.quarters,
+          date: row.date,
+        })));
+      }
+      if (worstResponse.ok) {
+        const worstRows = await worstResponse.json();
+        setTopWorstScores((Array.isArray(worstRows) ? worstRows : []).map((row) => ({
+          member: row.member,
+          score: row.quarters,
+          date: row.date,
+        })));
+      }
 
       // Handle both array response and object response (e.g., { data: [...] })
       const leaderboardDataArray = Array.isArray(leaderboardResponse_data)
@@ -252,9 +250,9 @@ const WGPAnalyticsDashboard = () => {
       <div className="max-w-full mx-auto">
         {/* Header */}
         <div className="bg-white rounded-lg shadow mb-4 p-4">
-          <h1 className="text-2xl font-bold text-center">Wolf Goat Pig Leaderboard 2025-26 Season</h1>
+          <h1 className="text-2xl font-bold text-center">Wolf Goat Pig Leaderboard</h1>
           <div className="text-center mt-1">
-            <p className="text-gray-600">Live data from Google Sheets sync</p>
+            <p className="text-gray-600">All scored rounds, the same totals as player profiles</p>
             {ghinEnabled && (
               <div className="mt-1 flex justify-center items-center space-x-2">
                 <span className="text-xs text-blue-600">🏌️ GHIN Integration Active</span>
