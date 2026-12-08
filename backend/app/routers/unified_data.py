@@ -160,7 +160,8 @@ def _rounds_for_scope(service: Any, scope: Literal["all", "season"]) -> list[Any
     """Default is the current season. ``all`` is every scored round."""
     if scope == "all":
         return service.display_rounds(service.get_all_rounds())
-    return service.get_season_rounds()
+    # Same set as standings, including the no-sheet fallback.
+    return service._stats_rounds()
 
 
 @router.get("/leaderboard/scores", response_model=list[SeasonScoreResponse])

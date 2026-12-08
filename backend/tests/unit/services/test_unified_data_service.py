@@ -251,6 +251,33 @@ class TestGetUnifiedLeaderboard:
             ("2026-07-20", "Stuart"),
         ]
 
+    def test_first_writer_pause_keeps_the_legacy_sheet_season(self):
+        svc = make_service()
+        row = MagicMock()
+        row.value = {"mode": "paused", "reader_mode": "legacy", "epoch": 2}
+        svc._db.get.return_value = row
+        rows = [
+            UnifiedRound("20-Jul", "2026-07-20", "A", "Stuart", -27, "Wing Point", source="primary_sheet"),
+            UnifiedRound("9-Apr", "2026-04-09", "A", "Stuart", -4, "Wing Point", source="database"),
+        ]
+        with patch.object(svc, "get_all_rounds", return_value=rows):
+            season = [(r.date_sortable, r.member) for r in svc.get_season_rounds()]
+        assert season == [("2026-07-20", "Stuart")]
+
+    def test_recovery_pause_keeps_the_canonical_year(self):
+        svc = make_service()
+        row = MagicMock()
+        row.value = {"mode": "paused", "reader_mode": "canonical", "season": 2026, "epoch": 3}
+        svc._db.get.return_value = row
+        rows = [
+            UnifiedRound("20-Jul", "2026-07-20", "A", "Stuart", -27, "Wing Point", source="primary_sheet"),
+            UnifiedRound("9-Apr", "2026-04-09", "A", "Stuart", -4, "Wing Point", source="database"),
+            UnifiedRound("1-Jan", "2025-01-01", "A", "Stuart", 9, "Wing Point", source="database"),
+        ]
+        with patch.object(svc, "get_all_rounds", return_value=rows):
+            season = sorted(r.date_sortable for r in svc.get_season_rounds())
+        assert season == ["2026-04-09", "2026-07-20"]
+
     def test_season_rounds_empty_without_sheet_start(self):
         svc = make_service()
         rows = [UnifiedRound("26-Jun", "2026-06-26", "A", "Stuart", -257, "Wing Point", source="database")]

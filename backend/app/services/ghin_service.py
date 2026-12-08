@@ -527,8 +527,8 @@ class GHINService:
             from .canonical_round_reads import canonical_mode
 
             canonical = canonical_mode(self.db)
-            # Rounds and quarters come from every scored round. Stored rows only
-            # fill detail fields, and only in canonical mode via profile_statistics.
+            # Rounds and quarters are the current season. Stored rows fill detail
+            # fields. Legacy wins stay unset because sheet rounds have no winner.
             if canonical:
                 from .canonical_round_reads import profile_statistics_pairs
 
@@ -542,8 +542,10 @@ class GHINService:
 
             enhanced_leaderboard: list[dict[str, Any]] = []
             for profile, stats in players_with_stats:
-                # Calculate win percentage
-                win_percentage = (stats.games_won / max(1, stats.games_played)) * 100
+                # Wins count only when they come from the same scored sample.
+                played = stats.games_played or 0
+                won = stats.games_won
+                win_percentage = (won / played) * 100 if won is not None and played > 0 and won <= played else None
 
                 # Always try to get stored GHIN data, regardless of API availability
                 ghin_data = None
@@ -576,7 +578,7 @@ class GHINService:
                     "known_participation_count": getattr(stats, "known_participation_count", stats.games_played),
                     "scored_round_count": stats.games_played,
                     "incomplete_round_count": getattr(stats, "incomplete_round_count", 0),
-                    "win_percentage": round(win_percentage, 1),
+                    "win_percentage": None if win_percentage is None else round(win_percentage, 1),
                     "avg_earnings": round(stats.avg_earnings_per_hole, 2)
                     if stats.avg_earnings_per_hole is not None
                     else None,

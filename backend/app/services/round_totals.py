@@ -78,6 +78,8 @@ class _TotalsView:
         self.total_earnings = entry.quarters
         self.known_participation_count = entry.known_participation_count or entry.rounds
         self.incomplete_round_count = entry.incomplete_round_count
-        self.games_won = int(stored.games_won or 0) if stored is not None else 0
+        # Stored wins cover every historical game. Sheet rounds in this season
+        # have no win, so a percentage against entry.rounds would not be real.
+        self.games_won = None
         self.avg_earnings_per_hole = stored.avg_earnings_per_hole if stored is not None else None
         self.partnership_success_rate = stored.partnership_success_rate if stored is not None else None

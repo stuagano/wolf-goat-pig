@@ -418,9 +418,13 @@ class UnifiedDataService:
     def get_season_rounds(self) -> list[UnifiedRound]:
         """Current-season rounds, newest first. Empty when the season start is unknown."""
         from ..schemas.round_identity import read_round_identity_config
+        from .canonical_round_reads import canonical_mode
 
-        config = read_round_identity_config(self._get_db())
-        if config.mode != "legacy":
+        db = self._get_db()
+        config = read_round_identity_config(db)
+        # A writer pause is not a reader cutover. Legacy readers keep the sheet
+        # window; canonical readers, including a recovery pause, use the year.
+        if canonical_mode(db):
             return self.display_rounds(
                 [
                     r
