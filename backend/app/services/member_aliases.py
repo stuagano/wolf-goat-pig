@@ -26,6 +26,9 @@ RECORDED_NAME_ALIASES = {
 }
 
 SHEET_SOURCES = {"primary_sheet", "writable_sheet"}
+# Prior-season archive rows keep the name written in that workbook. "Jeff" there
+# is not the April 2026 app-game alias for Jeff Green.
+PASSTHROUGH_SOURCES = SHEET_SOURCES | {"historical_sheet"}
 
 
 def load_alias_index(db: Session) -> dict[str, int] | None:
@@ -59,7 +62,7 @@ def apply_recorded_aliases(rounds: list, db: Session) -> list:
         return list(rounds)
     aliased = []
     for row in rounds:
-        if getattr(row, "source", None) in SHEET_SOURCES:
+        if getattr(row, "source", None) in PASSTHROUGH_SOURCES:
             aliased.append(row)
             continue
         # Only an explicit alias may attach a profile. A guest who shares a

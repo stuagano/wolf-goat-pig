@@ -213,6 +213,12 @@ class EmailScheduler:
         try:
             health = refresh_round_history(db)
             logger.info("Round snapshot refresh: status=%s held=%s", health["status"], health["held"])
+            try:
+                from .historical_import import ensure_historical_rounds
+
+                logger.info("Historical rounds: %s", ensure_historical_rounds(db))
+            except Exception:
+                logger.warning("Historical rounds were not loaded", exc_info=True)
             return health
         except Exception as exc:
             logger.error("Legacy rounds sync failed: %s", exc)

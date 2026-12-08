@@ -133,8 +133,9 @@ def get_spreadsheet_leaderboard(db: Session = Depends(get_db)):
             func.sum(LegacyRound.score).label("quarters"),
             func.count(LegacyRound.id).label("rounds"),
         )
-        # Exclude pending member-posted rounds (not yet attested).
-        .filter(LegacyRound.status != "pending")
+        # Pending posts are not attested. The prior-season archive is a
+        # separate read, not this sheet leaderboard.
+        .filter(LegacyRound.status != "pending", LegacyRound.source != "historical_sheet")
         .group_by(LegacyRound.member)
         .all()
     )
@@ -317,9 +318,15 @@ def trigger_legacy_rounds_sync(db: Session = Depends(get_db)) -> Any:
 
     Normally runs every two hours; held evidence never replaces accepted data.
     """
+    from ..services.historical_import import ensure_historical_rounds
     from ..services.spreadsheet_sync_service import refresh_round_history
 
-    return refresh_round_history(db)
+    health = refresh_round_history(db)
+    try:
+        ensure_historical_rounds(db)
+    except Exception:
+        logger.warning("Historical rounds were not loaded", exc_info=True)
+    return health
 
 
 @router.get("/config")
