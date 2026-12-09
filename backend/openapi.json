@@ -4454,6 +4454,7 @@
                 "type": "null"
               }
             ],
+            "description": "Latest recorded game as YYYY-MM-DD across the archive, the sheet, and app rounds. Empty when this player has no dated game.",
             "title": "Last Played"
           },
           "name": {
@@ -17594,7 +17595,7 @@
     },
     "/players/{player_id}/public-profile": {
       "get": {
-        "description": "Public profile — no auth required.\n\nName, handicap, the saved GHIN number, its source, and the last sync time.\nVenmo stays on the authenticated member-contacts list. The page shows the\nstored handicap instead of searching GHIN by name. ``history_summary`` is the current\nseason; ``game_history`` is the most recent slice unless ``history_limit``\nasks for more. ``season_lines`` is every season plus a career total.",
+        "description": "Public profile — no auth required.\n\nName, handicap, the saved GHIN number, its source, and the last sync time.\nVenmo stays on the authenticated member-contacts list. The page shows the\nstored handicap instead of searching GHIN by name. ``last_played`` is the\nlatest dated game across the archive, the sheet, and app rounds.\n``history_summary`` is the current season; ``game_history`` is the most\nrecent slice unless ``history_limit`` asks for more. ``season_lines`` is\nevery season plus a career total.",
         "operationId": "get_public_player_profile_players__player_id__public_profile_get",
         "parameters": [
           {

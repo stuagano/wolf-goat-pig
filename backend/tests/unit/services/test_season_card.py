@@ -208,10 +208,43 @@ def test_profile_keeps_the_current_season_and_adds_the_card(db):
     assert lines["2026-2027"]["quarters"] == 5
     assert lines["Career"]["rounds"] == 2
     assert body["championships"] == ["2025-2026"]
+    assert body["last_played"] == "2026-07-20"
+    assert "first_played" not in body
     champions = {row["name"]: row for row in client.get("/players/season-champions").json()}
     assert champions["Steve Sutorius"]["seasons"] == ["2025-2026"]
     assert champions["Steve Sutorius"]["player_id"] == steve.id
     assert "2026-2027" not in {season for row in champions.values() for season in row["seasons"]}
+
+
+def test_last_played_uses_every_source_and_ignores_the_account_column(db):
+    """Terry's column is empty. Archive 'Terry' still counts; a bare sheet 'Terry' does not."""
+    terry = _profile(db, "Terry Fuerst")
+    terry.last_played = None
+    terry.created_at = "2025-10-14T17:52:33.099769"
+    _profile(db, "Mark Richardson")
+    _legacy(db, "2017-06-21", "Terry", 5, "historical_sheet")
+    _legacy(db, "1900-01-01", "Terry Fuerst", 1, "historical_sheet")
+    _legacy(db, "2026-06-26", "Terry Fuerst", 4, "database")
+    _legacy(db, "2026-12-02", "Terry Fuerst", 38, "primary_sheet")
+    _legacy(db, "2026-12-06", "Terry", 9, "primary_sheet")
+    _legacy(db, "2026-12-08", "Mark Richardson", 12, "primary_sheet")
+    db.commit()
+
+    app = FastAPI()
+    app.include_router(players.router)
+    app.dependency_overrides[get_db] = lambda: db
+    body = TestClient(app).get(f"/players/{terry.id}/public-profile").json()
+    assert body["last_played"] == "2026-12-02"
+    assert body["created_at"] == "2025-10-14T17:52:33.099769"
+    assert "first_played" not in body
+
+
+def test_last_played_stays_empty_when_the_service_cannot_list_rounds():
+    from unittest.mock import MagicMock
+
+    from app.services.season_card import latest_played_on
+
+    assert latest_played_on(MagicMock(), "Terry Fuerst", 10, match_name=True) is None
 
 
 def test_one_player_id_is_one_finish_even_when_the_scorecard_uses_two_names():

@@ -19,9 +19,14 @@ const API_URL = apiConfig.baseUrl;
 const RARITY_ORDER = ['mythic', 'legendary', 'epic', 'rare', 'common'];
 const LOCKED_PREVIEW_COUNT = 3;
 
-const formatDate = (iso) => {
+const formatMonthYear = (iso) => {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  const parsed = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 };
 
 const formatGameDate = (dateStr) => {
@@ -203,7 +208,7 @@ const PlayerProfilePage = () => {
     );
   }
 
-  const { name, handicap, handicap_source, ghin_id, ghin_last_updated, description, avatar_url, has_avatar_image, last_played, created_at, game_history, badges, total_badges } = profile;
+  const { name, handicap, handicap_source, ghin_id, ghin_last_updated, description, avatar_url, has_avatar_image, last_played, game_history, badges, total_badges } = profile;
   const venmo_handle = venmoHandle;
   const avatarSrc = has_avatar_image
     ? `${API_URL}/players/${playerId}/avatar${avatarVersion ? `?v=${avatarVersion}` : ''}`
@@ -307,8 +312,7 @@ const PlayerProfilePage = () => {
                     </a>
                   </span>
                 )}
-                {last_played && <span>Last played <strong>{formatDate(last_played)}</strong></span>}
-                {created_at && <span>Member since <strong>{formatDate(created_at)}</strong></span>}
+                {last_played && <span>Last played <strong>{formatMonthYear(last_played)}</strong></span>}
               </div>
               {uploadError && <div className="wgp-profile__upload-error">{uploadError}</div>}
             </div>

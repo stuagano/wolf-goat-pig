@@ -111,9 +111,11 @@ def get_public_player_profile(
 
     Name, handicap, the saved GHIN number, its source, and the last sync time.
     Venmo stays on the authenticated member-contacts list. The page shows the
-    stored handicap instead of searching GHIN by name. ``history_summary`` is the current
-    season; ``game_history`` is the most recent slice unless ``history_limit``
-    asks for more. ``season_lines`` is every season plus a career total.
+    stored handicap instead of searching GHIN by name. ``last_played`` is the
+    latest dated game across the archive, the sheet, and app rounds.
+    ``history_summary`` is the current season; ``game_history`` is the most
+    recent slice unless ``history_limit`` asks for more. ``season_lines`` is
+    every season plus a career total.
     """
     player = db.query(models.PlayerProfile).filter(models.PlayerProfile.id == player_id).first()
     if not player:
@@ -165,8 +167,12 @@ def get_public_player_profile(
     rounds: list[Any] = []
     season_lines: list[Any] = []
     championships: list[str] = []
+    # The stored column only moves when an in-app game is saved, so sheet
+    # and archive players look like they never played.
+    last_played = None
     if player.legacy_name or player.name:
         from ..services.canonical_round_reads import canonical_mode
+        from ..services.season_card import latest_played_on
 
         service = get_unified_data_service(db=db)
         canonical = canonical_mode(db)
@@ -183,6 +189,12 @@ def get_public_player_profile(
         if isinstance(card, dict):
             season_lines = card.get("season_lines") or []
             championships = card.get("championships") or []
+        last_played = latest_played_on(
+            service,
+            player.legacy_name or player.name or "",
+            player_id,
+            match_name=not canonical,
+        )
     history_summary = _history_summary(rounds)
     game_history = [_public_round(round_result) for round_result in _recent_rounds(rounds, history_limit)]
 
@@ -196,7 +208,7 @@ def get_public_player_profile(
         "description": player.description,
         "avatar_url": player.avatar_url,
         "has_avatar_image": bool(player.has_avatar_image),
-        "last_played": player.last_played,
+        "last_played": last_played,
         "created_at": player.created_at,
         "available_days": available_days,
         "game_history": game_history,
