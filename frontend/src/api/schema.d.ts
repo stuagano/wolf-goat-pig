@@ -4484,9 +4484,11 @@ export interface paths {
          *
          *     Name, handicap, the saved GHIN number, its source, and the last sync time.
          *     Venmo stays on the authenticated member-contacts list. The page shows the
-         *     stored handicap instead of searching GHIN by name. ``history_summary`` is the current
-         *     season; ``game_history`` is the most recent slice unless ``history_limit``
-         *     asks for more. ``season_lines`` is every season plus a career total.
+         *     stored handicap instead of searching GHIN by name. ``last_played`` is the
+         *     latest dated game across the archive, the sheet, and app rounds.
+         *     ``history_summary`` is the current season; ``game_history`` is the most
+         *     recent slice unless ``history_limit`` asks for more. ``season_lines`` is
+         *     every season plus a career total.
          */
         get: operations["get_public_player_profile_players__player_id__public_profile_get"];
         put?: never;
@@ -7149,7 +7151,10 @@ export interface components {
             history_summary: components["schemas"]["PublicProfileHistorySummary"];
             /** Id */
             id: number;
-            /** Last Played */
+            /**
+             * Last Played
+             * @description Latest recorded game as YYYY-MM-DD across the archive, the sheet, and app rounds. Empty when this player has no dated game.
+             */
             last_played?: string | null;
             /** Name */
             name: string;

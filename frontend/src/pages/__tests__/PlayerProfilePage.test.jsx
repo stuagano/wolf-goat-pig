@@ -71,6 +71,20 @@ describe('PlayerProfilePage game history', () => {
     expect(document.querySelector('.wgp-profile__livsow-pill')).toBeNull();
   });
 
+  test('shows the latest game month and does not show member since', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
+    global.fetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ ...baseProfile, last_played: '2026-12-02' }),
+    }));
+    renderPage();
+
+    expect(await screen.findByText('Dec 2026')).toBeInTheDocument();
+    expect(screen.getByText(/Last played/)).toBeInTheDocument();
+    expect(screen.queryByText(/Member since/)).toBeNull();
+    expect(screen.queryByText(/Oct 2025/)).toBeNull();
+  });
+
   test('renders recorded rounds with date, location, and signed score', async () => {
     mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } }); // viewing someone else
     renderPage();

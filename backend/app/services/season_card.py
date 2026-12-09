@@ -372,6 +372,32 @@ def card_for_service(service: Any, member_name: str, player_id: int | None, matc
     )
 
 
+def latest_played_on(service: Any, member_name: str, player_id: int | None, *, match_name: bool) -> str | None:
+    """Latest real game date across the archive, the sheet, and app rounds.
+
+    ``1900-01-01`` is the placeholder for a row whose date did not parse.
+    A service that cannot list rounds (a test double) returns None so the
+    caller does not invent a date from the account column.
+    """
+    getter = getattr(service, "get_all_rounds", None)
+    if not callable(getter):
+        return None
+    sample = getter()
+    if not isinstance(sample, list):
+        return None
+    labeled, _bounds = labeled_rounds(service)
+    index = _name_index(service)
+    days = []
+    for _season, row in labeled:
+        if not _owns(row, member_name or "", player_id, match_name, index):
+            continue
+        day = _played_on(row)
+        if day is None or day.year <= 1900:
+            continue
+        days.append(day)
+    return max(days).isoformat() if days else None
+
+
 def champions_for_service(service: Any) -> list[dict[str, Any]]:
     labeled, bounds = labeled_rounds(service)
     index = _name_index(service)

@@ -97,7 +97,13 @@ class PublicProfilePage(BaseModel):
     description: str | None = None
     avatar_url: str | None = None
     has_avatar_image: bool = False
-    last_played: str | None = None
+    last_played: str | None = Field(
+        default=None,
+        description=(
+            "Latest recorded game as YYYY-MM-DD across the archive, the sheet, "
+            "and app rounds. Empty when this player has no dated game."
+        ),
+    )
     created_at: str | None = None
     available_days: list[int] = Field(default_factory=list)
     game_history: list[PublicProfileRound] = Field(default_factory=list)
