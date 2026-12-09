@@ -16,8 +16,6 @@ import './PlayerProfilePage.css';
 
 const API_URL = apiConfig.baseUrl;
 
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
 const RARITY_ORDER = ['mythic', 'legendary', 'epic', 'rare', 'common'];
 const LOCKED_PREVIEW_COUNT = 3;
 
@@ -205,7 +203,7 @@ const PlayerProfilePage = () => {
     );
   }
 
-  const { name, handicap, handicap_source, ghin_id, ghin_last_updated, description, avatar_url, has_avatar_image, last_played, created_at, available_days, game_history, badges, total_badges } = profile;
+  const { name, handicap, handicap_source, ghin_id, ghin_last_updated, description, avatar_url, has_avatar_image, last_played, created_at, game_history, badges, total_badges } = profile;
   const venmo_handle = venmoHandle;
   const avatarSrc = has_avatar_image
     ? `${API_URL}/players/${playerId}/avatar${avatarVersion ? `?v=${avatarVersion}` : ''}`
@@ -339,23 +337,6 @@ const PlayerProfilePage = () => {
         {description && (
           <div className="wgp-clubhouse__section">
             <p className="wgp-profile__bio">&ldquo;{description}&rdquo;</p>
-          </div>
-        )}
-
-        {/* Availability days */}
-        {available_days.length > 0 && (
-          <div className="wgp-clubhouse__section">
-            <span className="wgp-clubhouse__section-title">Plays on</span>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {DAY_NAMES.map((d, i) => (
-                <span
-                  key={i}
-                  className={`wgp-profile__day-pill${available_days.includes(i) ? ' wgp-profile__day-pill--active' : ''}`}
-                >
-                  {d}
-                </span>
-              ))}
-            </div>
           </div>
         )}
 

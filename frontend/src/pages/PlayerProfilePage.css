@@ -178,25 +178,6 @@
   font-weight: 500;
 }
 
-/* ---- Availability pills ---- */
-
-.wgp-profile__day-pill {
-  padding: 6px 15px;
-  border-radius: 9999px;
-  font-size: 13px;
-  font-weight: 700;
-  border: 1px solid var(--wgp-rule);
-  color: var(--wgp-ink-soft);
-  background: transparent;
-}
-
-.wgp-profile__day-pill--active {
-  background: var(--wgp-green);
-  color: #fff;
-  border-color: var(--wgp-green);
-  box-shadow: 0 2px 6px var(--wgp-green-soft);
-}
-
 /* ---- Ledger rows (game history) ---- */
 
 .wgp-profile__ledger {
