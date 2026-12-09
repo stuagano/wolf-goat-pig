@@ -56,6 +56,8 @@ from .public_profile import (
     PublicProfilePage,
     PublicProfileRound,
     PublicProfileStats,
+    SeasonChampion,
+    SeasonLine,
 )
 from .signups import (
     DailyMessageCreate,
@@ -110,6 +112,8 @@ __all__ = [
     "PublicProfilePage",
     "PublicProfileRound",
     "PublicProfileStats",
+    "SeasonChampion",
+    "SeasonLine",
     "PlayerProfileUpdate",
     "PlayerProfileWithStats",
     "PlayerStatisticsResponse",

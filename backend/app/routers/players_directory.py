@@ -15,6 +15,7 @@ from .. import models, schemas
 from ..database import get_db
 from ..services.auth_service import get_current_user
 from ..services.player_service import PlayerService
+from ..services.unified_data_service import get_unified_data_service
 from ..utils.admin_auth import require_admin
 from ..utils.api_helpers import handle_api_errors, require_not_none
 
@@ -58,6 +59,13 @@ def get_all_player_profiles(
 # ============================================================================
 # Player Search Endpoints (static paths - must be before /{player_id})
 # ============================================================================
+
+
+@router.get("/season-champions", response_model=list[schemas.SeasonChampion])
+@handle_api_errors(operation_name="list season champions")
+def get_season_champions(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    """Players who led a workbook season in total quarters."""
+    return get_unified_data_service(db=db).season_champions()
 
 
 @router.get("/all", response_model=list[schemas.PublicPlayerProfileResponse])

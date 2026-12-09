@@ -1,7 +1,9 @@
 """Public player profile page payload.
 
 ``game_history`` is the most recent slice (20 unless the caller asks for more).
-``history_summary`` always counts every round the player has.
+``history_summary`` is the current season, the same window as the scoreboard.
+``season_lines`` is the career card: one row per workbook season plus a career
+total. ``championships`` lists the seasons this player led in quarters.
 """
 
 from pydantic import BaseModel, Field
@@ -49,6 +51,29 @@ class PublicProfileBadge(BaseModel):
     showcased: bool = False
 
 
+class SeasonLine(BaseModel):
+    """One workbook season, or the career total (``season`` is ``Career``)."""
+
+    season: str
+    rounds: int
+    quarters: float
+    average: float | None = None
+    best: float | None = None
+    worst: float | None = None
+    finish: int | None = None
+    field_size: int | None = None
+    current: bool = False
+    tied: bool = False
+
+
+class SeasonChampion(BaseModel):
+    """A player who led one or more seasons in total quarters."""
+
+    player_id: int | None = None
+    name: str
+    seasons: list[str]
+
+
 class PublicProfileStats(BaseModel):
     """games_played and total_earnings match the current-season history_summary. Other fields are stored detail."""
 
@@ -75,3 +100,5 @@ class PublicProfilePage(BaseModel):
     badges: list[PublicProfileBadge] = Field(default_factory=list)
     total_badges: int = 0
     stats: PublicProfileStats
+    season_lines: list[SeasonLine] = Field(default_factory=list)
+    championships: list[str] = Field(default_factory=list)

@@ -81,6 +81,32 @@ describe('PlayerProfilePage game history', () => {
     expect(screen.getByText('-2')).toBeInTheDocument();
   });
 
+  test('shows the season card and a champion badge without changing the current-season scoreboard', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
+    global.fetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        ...baseProfile,
+        season_lines: [
+          { season: '2025-2026', rounds: 4, quarters: 100, average: 25, best: 80, worst: -10, finish: 1, field_size: 12, current: false, tied: false },
+          { season: '2026-2027', rounds: 2, quarters: 2, average: 1, best: 4, worst: -2, finish: 8, field_size: 20, current: true, tied: false },
+          { season: 'Career', rounds: 6, quarters: 102, average: 17, best: 80, worst: -10, finish: null, current: false, tied: false },
+        ],
+        championships: ['2025-2026'],
+      }),
+    }));
+    renderPage();
+
+    expect(await screen.findByText('Current season')).toBeInTheDocument();
+    expect(screen.getByText('Season by season')).toBeInTheDocument();
+    expect(screen.getByText('2025-26')).toBeInTheDocument();
+    expect(screen.getByText('2026-27 · current')).toBeInTheDocument();
+    expect(screen.getByText('Career')).toBeInTheDocument();
+    expect(screen.getByText('1 of 12')).toBeInTheDocument();
+    expect(screen.getByText('Champion: 2025-26')).toBeInTheDocument();
+    expect(screen.getByLabelText('2025-26 Champion')).toBeInTheDocument();
+  });
+
   test('scoreboard totals quarters from the full round history, not in-app wins', async () => {
     mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 } });
     renderPage();

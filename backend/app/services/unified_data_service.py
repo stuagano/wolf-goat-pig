@@ -503,6 +503,18 @@ class UnifiedDataService:
             if (row.member or "").casefold() == wanted or (profile_id is not None and row.player_id == profile_id)
         ]
 
+    def player_season_card(self, member_name: str, player_id: int | None, *, match_name: bool = True) -> dict[str, Any]:
+        """Season-by-season lines for one profile. The scoreboard stays the current season."""
+        from .season_card import card_for_service
+
+        return card_for_service(self, member_name, player_id, match_name)
+
+    def season_champions(self) -> list[dict[str, Any]]:
+        """Players who led a season in quarters, oldest title first."""
+        from .season_card import champions_for_service
+
+        return champions_for_service(self)
+
     def get_rounds_by_date(self, date: str) -> list[UnifiedRound]:
         """Get all rounds for a specific date.
 

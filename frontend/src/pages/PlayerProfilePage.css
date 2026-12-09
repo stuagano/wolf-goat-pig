@@ -4,6 +4,48 @@
   ring, fonts) live in ../styles/clubhouse-theme.css.
 */
 
+.wgp-profile__champion-years {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--wgp-ink);
+}
+
+.wgp-season-card-wrap {
+  overflow-x: auto;
+}
+
+.wgp-season-card {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.wgp-season-card th {
+  text-align: right;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--wgp-ink-soft);
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--wgp-green-soft);
+}
+
+.wgp-season-card th:first-child,
+.wgp-season-card td:first-child {
+  text-align: left;
+}
+
+.wgp-season-card td {
+  text-align: right;
+  padding: 5px 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wgp-season-card__career td {
+  font-weight: 700;
+  border-top: 1px solid var(--wgp-brass);
+}
+
 .wgp-profile__inner {
   max-width: 640px;
 }

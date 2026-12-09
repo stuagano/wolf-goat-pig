@@ -4235,6 +4235,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/season-champions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Season Champions
+         * @description Players who led a workbook season in total quarters.
+         */
+        get: operations["get_season_champions_players_season_champions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{player_id}": {
         parameters: {
             query?: never;
@@ -4463,9 +4483,9 @@ export interface paths {
          * @description Public profile — no auth required.
          *
          *     Name, handicap, avatar, and game history only. Venmo and GHIN stay on
-         *     the authenticated member-contacts list. ``history_summary`` counts every
-         *     round; ``game_history`` is the most recent slice unless ``history_limit``
-         *     asks for more.
+         *     the authenticated member-contacts list. ``history_summary`` is the current
+         *     season; ``game_history`` is the most recent slice unless ``history_limit``
+         *     asks for more. ``season_lines`` is every season plus a career total.
          */
         get: operations["get_public_player_profile_players__player_id__public_profile_get"];
         put?: never;
@@ -7104,6 +7124,8 @@ export interface components {
             avatar_url?: string | null;
             /** Badges */
             badges?: components["schemas"]["PublicProfileBadge"][];
+            /** Championships */
+            championships?: string[];
             /** Created At */
             created_at?: string | null;
             /** Description */
@@ -7124,6 +7146,8 @@ export interface components {
             last_played?: string | null;
             /** Name */
             name: string;
+            /** Season Lines */
+            season_lines?: components["schemas"]["SeasonLine"][];
             stats: components["schemas"]["PublicProfileStats"];
             /**
              * Total Badges
@@ -7503,6 +7527,18 @@ export interface components {
             /** Holes */
             holes: components["schemas"]["HoleScore"][];
         };
+        /**
+         * SeasonChampion
+         * @description A player who led one or more seasons in total quarters.
+         */
+        SeasonChampion: {
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id?: number | null;
+            /** Seasons */
+            seasons: string[];
+        };
         /** SeasonGamePlayerResponse */
         SeasonGamePlayerResponse: {
             /** Member */
@@ -7536,6 +7572,38 @@ export interface components {
             location: string | null;
             /** Players */
             players: components["schemas"]["SeasonGamePlayerResponse"][];
+        };
+        /**
+         * SeasonLine
+         * @description One workbook season, or the career total (``season`` is ``Career``).
+         */
+        SeasonLine: {
+            /** Average */
+            average?: number | null;
+            /** Best */
+            best?: number | null;
+            /**
+             * Current
+             * @default false
+             */
+            current: boolean;
+            /** Field Size */
+            field_size?: number | null;
+            /** Finish */
+            finish?: number | null;
+            /** Quarters */
+            quarters: number;
+            /** Rounds */
+            rounds: number;
+            /** Season */
+            season: string;
+            /**
+             * Tied
+             * @default false
+             */
+            tied: boolean;
+            /** Worst */
+            worst?: number | null;
         };
         /**
          * SeasonScoreResponse
@@ -14499,6 +14567,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_season_champions_players_season_champions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonChampion"][];
                 };
             };
         };
