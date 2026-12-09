@@ -80,6 +80,30 @@ class TestRoundStory:
 
     @patch("app.routers.round_stories.profile_ids_by_member", return_value={})
     @patch("app.routers.round_stories.get_unified_data_service")
+    def test_sheet_foursome_without_a_game_id_is_still_the_round(self, mock_service, _names):
+        mock_service.return_value = _service(
+            _round("Mark Richardson", 124, group="B", date="2026-10-15"),
+            _round("Terry Fuerst", 44, group="B", date="2026-10-15"),
+            _round("Hart Williams", -100, group="B", date="2026-10-15"),
+            _round("Doug McCombs", -68, group="B", date="2026-10-15"),
+        )
+        with patch("app.routers.round_stories._comments", return_value=[]):
+            resp = client.get("/data/rounds/2026-10-15/B", params={"location": "Wing Point"})
+
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["game_id"] is None
+        assert body["group"] == "B"
+        assert body["location"] == "Wing Point"
+        assert {player["member"]: player["quarters"] for player in body["players"]} == {
+            "Mark Richardson": 124,
+            "Terry Fuerst": 44,
+            "Hart Williams": -100,
+            "Doug McCombs": -68,
+        }
+
+    @patch("app.routers.round_stories.profile_ids_by_member", return_value={})
+    @patch("app.routers.round_stories.get_unified_data_service")
     def test_one_saved_game_exposes_its_card(self, mock_service, _names):
         card = "4358722d-8bf0-4991-af07-9b40cfc65fd7"
         mock_service.return_value = _service(
