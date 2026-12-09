@@ -4389,6 +4389,28 @@
             "title": "Game History",
             "type": "array"
           },
+          "ghin_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghin Id"
+          },
+          "ghin_last_updated": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ghin Last Updated"
+          },
           "handicap": {
             "anyOf": [
               {
@@ -4399,6 +4421,17 @@
               }
             ],
             "title": "Handicap"
+          },
+          "handicap_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handicap Source"
           },
           "has_avatar_image": {
             "default": false,
@@ -17561,7 +17594,7 @@
     },
     "/players/{player_id}/public-profile": {
       "get": {
-        "description": "Public profile — no auth required.\n\nName, handicap, avatar, and game history only. Venmo and GHIN stay on\nthe authenticated member-contacts list. ``history_summary`` is the current\nseason; ``game_history`` is the most recent slice unless ``history_limit``\nasks for more. ``season_lines`` is every season plus a career total.",
+        "description": "Public profile — no auth required.\n\nName, handicap, the saved GHIN number, its source, and the last sync time.\nVenmo stays on the authenticated member-contacts list. The page shows the\nstored handicap instead of searching GHIN by name. ``history_summary`` is the current\nseason; ``game_history`` is the most recent slice unless ``history_limit``\nasks for more. ``season_lines`` is every season plus a career total.",
         "operationId": "get_public_player_profile_players__player_id__public_profile_get",
         "parameters": [
           {

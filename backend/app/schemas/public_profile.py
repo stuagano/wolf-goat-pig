@@ -89,6 +89,11 @@ class PublicProfilePage(BaseModel):
     id: int
     name: str
     handicap: float | None = None
+    # Saved GHIN identity. The profile page shows these and refreshes by
+    # ghin_id. It does not search GHIN by name when this number is on file.
+    ghin_id: str | None = None
+    handicap_source: str | None = None
+    ghin_last_updated: str | None = None
     description: str | None = None
     avatar_url: str | None = None
     has_avatar_image: bool = False

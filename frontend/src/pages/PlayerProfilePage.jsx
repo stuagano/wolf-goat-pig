@@ -4,6 +4,7 @@ import { roundPath } from '../components/game/leaderboard/roundLink';
 import ScorecardLink from '../components/game/leaderboard/ScorecardLink';
 import { apiConfig } from '../config/api.config';
 import ChampionAvatar from '../components/profile/ChampionAvatar';
+import ProfileHandicap from '../components/profile/ProfileHandicap';
 import SeasonLines from '../components/profile/SeasonLines';
 import { profileTotals } from './playerProfileTotals';
 import { formatAverageQuarters } from '../utils/formatAverageQuarters';
@@ -35,23 +36,12 @@ const formatGameDate = (dateStr) => {
 
 const formatScore = (q) => q == null ? 'Not recorded' : `${q >= 0 ? '+' : ''}${q}`;
 
-// A handicap_source of "default" means the 18.0 placeholder — i.e. unknown /
-// pending a GHIN sync — so we must not present it as a real handicap.
-const isPendingHandicap = (source) => !source || source === 'default';
-
-const formatGhinFreshness = (iso) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return null;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-};
-
 const PlayerProfilePage = () => {
   const features = useFeatureFlags();
   const { playerId } = useParams();
   const navigate = useNavigate();
   const { getToken } = useAccessToken();
-  const { profile: myProfile } = usePlayerProfile();
+  const { profile: myProfile, isAdmin } = usePlayerProfile();
   const fileInputRef = useRef(null);
   const historyRequestRef = useRef(0);
 
@@ -205,10 +195,8 @@ const PlayerProfilePage = () => {
     );
   }
 
-  const { name, handicap, handicap_source, ghin_last_updated, description, avatar_url, has_avatar_image, last_played, created_at, available_days, game_history, badges, total_badges } = profile;
+  const { name, handicap, handicap_source, ghin_id, ghin_last_updated, description, avatar_url, has_avatar_image, last_played, created_at, available_days, game_history, badges, total_badges } = profile;
   const venmo_handle = venmoHandle;
-  const handicapPending = isPendingHandicap(handicap_source) || handicap == null;
-  const ghinFreshness = handicap_source === 'ghin' ? formatGhinFreshness(ghin_last_updated) : null;
   const avatarSrc = has_avatar_image
     ? `${API_URL}/players/${playerId}/avatar${avatarVersion ? `?v=${avatarVersion}` : ''}`
     : avatar_url;
@@ -284,19 +272,16 @@ const PlayerProfilePage = () => {
             <div style={{ flex: 1, minWidth: 0 }}>
               <h1 className="wgp-profile__name">{name}</h1>
               <div className="wgp-profile__meta-row">
-                {handicapPending ? (
-                  <span title="GHIN sync pending">
-                    Handicap <strong>Pending</strong>
-                    <span style={{ marginLeft: 4, fontSize: 12, opacity: 0.7 }}>(GHIN sync pending)</span>
-                  </span>
-                ) : (
-                  <span>
-                    Handicap <strong>{handicap}</strong>
-                    {ghinFreshness && (
-                      <span style={{ marginLeft: 4, fontSize: 12, opacity: 0.7 }}>(GHIN · {ghinFreshness})</span>
-                    )}
-                  </span>
-                )}
+                <ProfileHandicap
+                  playerId={playerId}
+                  handicap={handicap}
+                  handicapSource={handicap_source}
+                  ghinId={ghin_id}
+                  ghinLastUpdated={ghin_last_updated}
+                  canRefresh={isAdmin === true}
+                  getToken={getToken}
+                  onSynced={() => load(true)}
+                />
                 {features.livsow && livsowTeam && (
                   <span className="wgp-profile__livsow-pill">
                     ⛳ {livsowTeam.team} · {livsowTeam.role}

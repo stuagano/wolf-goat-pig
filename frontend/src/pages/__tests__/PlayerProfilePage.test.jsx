@@ -483,6 +483,73 @@ describe('PlayerProfilePage handicap display (issue #320)', () => {
     expect(screen.getByText(/GHIN ·/)).toBeInTheDocument();
     expect(screen.queryByText('Pending')).toBeNull();
   });
+
+  test('shows the saved GHIN number and refreshes by that id', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 }, isAdmin: true });
+    global.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            handicap: 0.7,
+            handicap_source: 'ghin',
+            ghin_id: '2370624',
+            ghin_last_updated: '2026-12-09T00:31:48Z',
+          }),
+        };
+      }
+      if (String(url).includes('/ghin/sync-player-handicap/21')) {
+        return { ok: true, status: 200, json: async () => ({ status: 'success' }) };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    renderPage();
+
+    expect(await screen.findByText('0.7')).toBeInTheDocument();
+    expect(screen.getByText('2370624')).toBeInTheDocument();
+    expect(screen.getByText(/GHIN ·/)).toBeInTheDocument();
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/ghin/lookup'))).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh from GHIN' }));
+    await waitFor(() => {
+      expect(global.fetch.mock.calls.some(([url, opts]) => (
+        String(url).includes('/ghin/sync-player-handicap/21') && opts?.method === 'POST'
+      ))).toBe(true);
+    });
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/ghin/lookup'))).toBe(false);
+  });
+
+  test('shows the sync error from the API', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 }, isAdmin: true });
+    global.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({ ...baseProfile, handicap: 0.7, handicap_source: 'ghin', ghin_id: '2370624' }),
+        };
+      }
+      if (String(url).includes('/ghin/sync-player-handicap/')) {
+        return { ok: false, status: 500, json: async () => ({ detail: 'GHIN API error: 401 - token rejected' }) };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Refresh from GHIN' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('GHIN API error: 401 - token rejected');
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/ghin/lookup'))).toBe(false);
+  });
+
+  test('does not look up a name when the player has no saved GHIN', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 }, isAdmin: true });
+    renderPage();
+
+    await screen.findByText('Kevin Gent');
+    expect(screen.queryByRole('button', { name: 'Refresh from GHIN' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /look up/i })).toBeNull();
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/ghin/lookup'))).toBe(false);
+  });
 });
 
 describe('PlayerProfilePage avatar upload', () => {
