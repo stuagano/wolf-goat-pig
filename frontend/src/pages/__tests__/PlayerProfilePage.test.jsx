@@ -483,6 +483,144 @@ describe('PlayerProfilePage handicap display (issue #320)', () => {
     expect(screen.getByText(/GHIN ·/)).toBeInTheDocument();
     expect(screen.queryByText('Pending')).toBeNull();
   });
+
+  test('shows the saved GHIN number and refreshes by that id', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 }, isAdmin: true });
+    global.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            handicap: 0.7,
+            handicap_source: 'ghin',
+            ghin_id: '2370624',
+            ghin_last_updated: '2026-12-09T00:31:48Z',
+          }),
+        };
+      }
+      if (String(url).includes('/ghin/sync-player-handicap/21')) {
+        return { ok: true, status: 200, json: async () => ({ status: 'success' }) };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    renderPage();
+
+    expect(await screen.findByText('0.7')).toBeInTheDocument();
+    expect(screen.getByText('2370624')).toBeInTheDocument();
+    expect(screen.getByText(/GHIN ·/)).toBeInTheDocument();
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/ghin/lookup'))).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh from GHIN' }));
+    await waitFor(() => {
+      expect(global.fetch.mock.calls.some(([url, opts]) => (
+        String(url).includes('/ghin/sync-player-handicap/21') && opts?.method === 'POST'
+      ))).toBe(true);
+    });
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/ghin/lookup'))).toBe(false);
+  });
+
+  test('a refresh that finishes after leaving the page does not replace the new profile', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 }, isAdmin: true });
+    let releaseSync;
+    const syncGate = new Promise((resolve) => { releaseSync = resolve; });
+    global.fetch = vi.fn(async (url) => {
+      const path = String(url);
+      if (path.includes('/ghin/sync-player-handicap/21')) {
+        await syncGate;
+        return { ok: true, status: 200, json: async () => ({ status: 'success' }) };
+      }
+      if (path.includes('/players/22/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            id: 22,
+            name: 'Other Golfer',
+            handicap: 4,
+            handicap_source: 'ghin',
+            ghin_id: '1111111',
+          }),
+        };
+      }
+      if (path.includes('/players/21/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({
+            ...baseProfile,
+            id: 21,
+            name: 'Kevin Gent',
+            handicap: 0.7,
+            handicap_source: 'ghin',
+            ghin_id: '2370624',
+          }),
+        };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+
+    function RoutesWithJump() {
+      const navigate = useNavigate();
+      return (
+        <>
+          <button type="button" onClick={() => navigate('/players/22')}>Open player 22</button>
+          <Routes>
+            <Route path="/players/:playerId" element={<PlayerProfilePage />} />
+          </Routes>
+        </>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={['/players/21']}>
+        <RoutesWithJump />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Kevin Gent')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh from GHIN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open player 22' }));
+    expect(await screen.findByText('Other Golfer')).toBeInTheDocument();
+
+    const profilesBefore = global.fetch.mock.calls.filter(([url]) => String(url).includes('/players/21/public-profile')).length;
+    releaseSync();
+    await waitFor(() => {
+      const profilesAfter = global.fetch.mock.calls.filter(([url]) => String(url).includes('/players/21/public-profile')).length;
+      expect(profilesAfter).toBeGreaterThan(profilesBefore);
+    });
+    expect(screen.getByText('Other Golfer')).toBeInTheDocument();
+    expect(screen.queryByText('Kevin Gent')).toBeNull();
+  });
+
+  test('shows the sync error from the API', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 }, isAdmin: true });
+    global.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/public-profile')) {
+        return {
+          ok: true,
+          json: async () => ({ ...baseProfile, handicap: 0.7, handicap_source: 'ghin', ghin_id: '2370624' }),
+        };
+      }
+      if (String(url).includes('/ghin/sync-player-handicap/')) {
+        return { ok: false, status: 500, json: async () => ({ detail: 'GHIN API error: 401 - token rejected' }) };
+      }
+      return { ok: true, json: async () => ({}) };
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Refresh from GHIN' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('GHIN API error: 401 - token rejected');
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/ghin/lookup'))).toBe(false);
+  });
+
+  test('does not look up a name when the player has no saved GHIN', async () => {
+    mockUsePlayerProfile.mockReturnValue({ profile: { id: 999 }, isAdmin: true });
+    renderPage();
+
+    await screen.findByText('Kevin Gent');
+    expect(screen.queryByRole('button', { name: 'Refresh from GHIN' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /look up/i })).toBeNull();
+    expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/ghin/lookup'))).toBe(false);
+  });
 });
 
 describe('PlayerProfilePage avatar upload', () => {

@@ -93,7 +93,7 @@ test("offers player history from the name prompt", async () => {
   render(<OnboardingWrapper><div>app</div></OnboardingWrapper>);
   await screen.findByText("What's your name?");
 
-  fireEvent.click(screen.getByRole("button", { name: "Find my player history" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Find my player history" }));
 
   expect(await screen.findByRole("heading", { name: "Find my player history" })).toBeInTheDocument();
   expect(screen.queryByText("What's your name?")).not.toBeInTheDocument();

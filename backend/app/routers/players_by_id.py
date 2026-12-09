@@ -109,8 +109,9 @@ def get_public_player_profile(
 ) -> dict[str, Any]:
     """Public profile — no auth required.
 
-    Name, handicap, avatar, and game history only. Venmo and GHIN stay on
-    the authenticated member-contacts list. ``history_summary`` is the current
+    Name, handicap, the saved GHIN number, its source, and the last sync time.
+    Venmo stays on the authenticated member-contacts list. The page shows the
+    stored handicap instead of searching GHIN by name. ``history_summary`` is the current
     season; ``game_history`` is the most recent slice unless ``history_limit``
     asks for more. ``season_lines`` is every season plus a career total.
     """
@@ -189,6 +190,9 @@ def get_public_player_profile(
         "id": player.id,
         "name": player.name,
         "handicap": player.handicap,
+        "ghin_id": player.ghin_id,
+        "handicap_source": player.handicap_source,
+        "ghin_last_updated": player.ghin_last_updated,
         "description": player.description,
         "avatar_url": player.avatar_url,
         "has_avatar_image": bool(player.has_avatar_image),

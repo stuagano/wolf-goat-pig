@@ -4482,8 +4482,9 @@ export interface paths {
          * Get Public Player Profile
          * @description Public profile — no auth required.
          *
-         *     Name, handicap, avatar, and game history only. Venmo and GHIN stay on
-         *     the authenticated member-contacts list. ``history_summary`` is the current
+         *     Name, handicap, the saved GHIN number, its source, and the last sync time.
+         *     Venmo stays on the authenticated member-contacts list. The page shows the
+         *     stored handicap instead of searching GHIN by name. ``history_summary`` is the current
          *     season; ``game_history`` is the most recent slice unless ``history_limit``
          *     asks for more. ``season_lines`` is every season plus a career total.
          */
@@ -7132,8 +7133,14 @@ export interface components {
             description?: string | null;
             /** Game History */
             game_history?: components["schemas"]["PublicProfileRound"][];
+            /** Ghin Id */
+            ghin_id?: string | null;
+            /** Ghin Last Updated */
+            ghin_last_updated?: string | null;
             /** Handicap */
             handicap?: number | null;
+            /** Handicap Source */
+            handicap_source?: string | null;
             /**
              * Has Avatar Image
              * @default false

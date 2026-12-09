@@ -445,6 +445,34 @@ class TestPublicProfile:
         assert "@sg-golf" not in json.dumps(body)
         assert "email" not in body
 
+    def test_public_profile_shows_a_synced_ghin_handicap(self):
+        """Steve's page reads this payload. A missing source makes 0.7 look pending."""
+        from app import database
+
+        player_id = post_player_as_admin({"name": unique_name("GhinProfile"), "handicap": 18.0}).json()["id"]
+        synced = "2026-12-09T00:31:48.671620"
+        db = database.SessionLocal()
+        try:
+            db.query(PlayerProfile).filter(PlayerProfile.id == player_id).update(
+                {
+                    "handicap": 0.7,
+                    "handicap_source": "ghin",
+                    "ghin_last_updated": synced,
+                    "ghin_id": f"ghin-{player_id}",
+                }
+            )
+            db.commit()
+        finally:
+            db.close()
+
+        body = client.get(f"/players/{player_id}/public-profile").json()
+        assert body["handicap"] == 0.7
+        assert body["handicap_source"] == "ghin"
+        assert body["ghin_last_updated"] == synced
+        assert body["ghin_id"] == f"ghin-{player_id}"
+        assert "venmo_handle" not in body
+        assert "email" not in body
+
     def test_public_profile_nonexistent_player_returns_404(self):
         resp = client.get("/players/999999/public-profile")
         assert resp.status_code == 404
