@@ -44,6 +44,7 @@ const PlayerProfilePage = () => {
   const { profile: myProfile, isAdmin } = usePlayerProfile();
   const fileInputRef = useRef(null);
   const historyRequestRef = useRef(0);
+  const currentPlayerIdRef = useRef(playerId);
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -62,14 +63,18 @@ const PlayerProfilePage = () => {
   const [historyError, setHistoryError] = useState(null);
 
   const load = async (silent = false) => {
+    const requestedPlayerId = playerId;
+    const stillCurrent = () => requestedPlayerId === currentPlayerIdRef.current;
     if (!silent) setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/players/${playerId}/public-profile`);
+      const res = await fetch(`${API_URL}/players/${requestedPlayerId}/public-profile`);
+      if (!stillCurrent()) return;
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.detail || `Player not found`);
       }
       const p = await res.json();
+      if (!stillCurrent()) return;
       setProfile(p);
       setError(null);
       // Look up LivSow team by name (no auth needed). Best-effort — the
@@ -77,17 +82,22 @@ const PlayerProfilePage = () => {
       if (features.livsow && p?.name) {
         fetch(`${API_URL}/data/livsow/team-map`)
           .then(r => r.ok ? r.json() : null)
-          .then(map => { if (map?.[p.name]) setLivsowTeam(map[p.name]); })
+          .then(map => {
+            if (!stillCurrent()) return;
+            if (map?.[p.name]) setLivsowTeam(map[p.name]);
+          })
           .catch(() => {});
       }
     } catch (e) {
+      if (!stillCurrent()) return;
       setError(e.message);
     } finally {
-      setLoading(false);
+      if (stillCurrent()) setLoading(false);
     }
   };
 
   useEffect(() => {
+    currentPlayerIdRef.current = playerId;
     historyRequestRef.current += 1;
     setFullHistory(null);
     setShowAllRounds(false);
