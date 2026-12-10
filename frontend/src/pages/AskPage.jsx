@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { apiConfig } from '../config/api.config';
 import { useAuthenticatedFetch } from '../hooks/useAuthenticatedFetch';
 
 const SUGGESTED_QUESTIONS = [
@@ -175,8 +174,7 @@ function AskPage() {
     setIsTyping(true);
 
     try {
-      const apiBase = apiConfig.baseUrl;
-      const resp = await authFetch(`${apiBase}/api/commissioner/data-chat`, {
+      const resp = await authFetch('/api/commissioner/data-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),

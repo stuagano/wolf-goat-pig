@@ -2,11 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme/Provider';
 import { useAuth0 } from '@auth0/auth0-react';
-import { apiConfig } from '../config/api.config';
+import { apiFetch } from '../api/http';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import { useAuthenticatedFetch } from '../hooks/useAuthenticatedFetch';
-
-const API_URL = apiConfig.baseUrl;
 
 // `handicapTouched` tracks whether a human typed this number. Untouched slots
 // are sent as null so the server fills in the roster handicap — shipping the 18
@@ -41,7 +39,7 @@ function CreateGamePage() {
   });
 
   useEffect(() => {
-    fetch(`${API_URL}/courses`)
+    apiFetch('/courses')
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
       .then((data) => {
         const names = Object.keys(data);
@@ -53,7 +51,7 @@ function CreateGamePage() {
         setCourseName('Wing Point Golf & Country Club');
       });
 
-    fetch(`${API_URL}/games/roster-suggestions`)
+    apiFetch('/games/roster-suggestions')
       .then((res) => (res.ok ? res.json() : null))
       .then((d) => { if (d?.players) setSuggestions(d.players); })
       .catch(() => {});
@@ -122,7 +120,7 @@ function CreateGamePage() {
     }
     setLoading(true);
     try {
-      const res = await authenticatedFetch(`${API_URL}/games/create-custom`, {
+      const res = await authenticatedFetch('/games/create-custom', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -163,7 +161,7 @@ function CreateGamePage() {
     try {
       const params = new URLSearchParams({ course_name: courseName, player_count: String(players.length) });
       if (isAuthenticated && user?.sub) params.append('user_id', user.sub);
-      const res = await fetch(`${API_URL}/games/create?${params.toString()}`, {
+      const res = await apiFetch(`/games/create?${params.toString()}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });

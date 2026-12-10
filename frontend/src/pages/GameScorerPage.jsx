@@ -4,9 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui';
 import { useTheme } from '../theme/Provider';
 import CommissionerChat from '../components/game/CommissionerChat';
-import { apiConfig } from '../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../api/http';
 
 /**
  * GameScorerPage - Game scoring options hub
@@ -58,7 +56,7 @@ const GameScorerPage = () => {
         ]
       };
 
-      const response = await fetch(`${API_URL}/wgp/simplified/start-game`, {
+      const response = await apiFetch('/wgp/simplified/start-game', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
