@@ -39,27 +39,45 @@ def games_won_in(player_rounds: list[Any], season_rounds: list[Any]) -> int:
     )
 
 
-def scored_round_totals(db: Session, player_id: int) -> dict[str, Any] | None:
-    """Rounds count and quarter total for one profile. None when the profile is gone."""
+def scored_round_totals(
+    db: Session,
+    player_id: int,
+    *,
+    rounds: list[Any] | None = None,
+    canonical: bool | None = None,
+) -> dict[str, Any] | None:
+    """Rounds count and quarter total for one profile. None when the profile is gone.
+
+    ``rounds`` is the aliased career list when the caller already loaded it.
+    """
     player = db.get(PlayerProfile, player_id)
     if player is None:
         return None
     service = get_unified_data_service(db=db)
-    if canonical_mode(db):
-        rounds = service.get_profile_history(player_id)
+    if canonical is None:
+        canonical = canonical_mode(db)
+    elif hasattr(service, "use_canonical"):
+        service.use_canonical(canonical)
+    lookup = (player.legacy_name or player.name or "").strip()
+    if rounds is not None and not canonical:
+        season = service._stats_rounds(rounds, canonical=False, already_aliased=True)
+        player_rounds = service._rows_for_player(season, lookup, canonical=False) if lookup else []
+    elif canonical:
+        player_rounds = service.get_profile_history(player_id)
+        season = service._stats_rounds()
     else:
-        lookup = (player.legacy_name or player.name or "").strip()
-        rounds = service.get_player_history(lookup) if lookup else []
-    scored = [row for row in rounds if is_scored_round(row)]
+        player_rounds = service.get_player_history(lookup) if lookup else []
+        season = service._stats_rounds()
+    scored = [row for row in player_rounds if is_scored_round(row)]
     # The same season list the history came from, so a recorded alias is a win
     # on the roster name and a second course that day is a different foursome.
     return {
         "games_played": len(scored),
         "scored_round_count": len(scored),
         "total_earnings": float(sum(row.score for row in scored)) if scored else 0.0,
-        "known_participation_count": len(rounds),
-        "incomplete_round_count": len(rounds) - len(scored),
-        "games_won": games_won_in(scored, service._stats_rounds()),
+        "known_participation_count": len(player_rounds),
+        "incomplete_round_count": len(player_rounds) - len(scored),
+        "games_won": games_won_in(scored, season),
     }
 
 

@@ -72,6 +72,23 @@ def _recent_rounds(rounds: list[Any], limit: int) -> list[Any]:
     return ordered[:limit]
 
 
+def _career_for_request(service: Any, canonical: bool) -> tuple[list[Any] | None, list[Any] | None]:
+    """One raw career list and one aliased copy.
+
+    ``(None, None)`` when this service cannot list rounds, so a test double that
+    only stubs history keeps that path.
+    """
+    from ..services.season_card import career_source_rounds
+
+    if hasattr(service, "use_canonical"):
+        service.use_canonical(canonical)
+    loaded = career_source_rounds(service, canonical=canonical)
+    if not isinstance(loaded, list):
+        return None, None
+    aliased = service.display_rounds(loaded)
+    return loaded, aliased if isinstance(aliased, list) else loaded
+
+
 # ============================================================================
 # Player Profile CRUD by ID (parameterized - must be after static paths)
 # ============================================================================
@@ -129,8 +146,14 @@ def get_public_player_profile(
     )
     available_days = [a.day_of_week for a in availability_rows if a.is_available]
 
-    # Stats
-    stats = PlayerService(db).get_player_statistics(player_id)
+    from ..services.canonical_round_reads import canonical_mode
+
+    service = get_unified_data_service(db=db)
+    canonical = canonical_mode(db)
+    raw, shown = _career_for_request(service, canonical)
+
+    # Stats share the aliased list when this request already loaded it.
+    stats = PlayerService(db).get_player_statistics(player_id, rounds=shown, canonical=canonical)
 
     # Badges — showcased (equipped) ones first, in their chosen order, then
     # the rest by most-recently-earned.
@@ -171,30 +194,33 @@ def get_public_player_profile(
     # and archive players look like they never played.
     last_played = None
     if player.legacy_name or player.name:
-        from ..services.canonical_round_reads import canonical_mode
         from ..services.season_card import latest_played_on
 
-        service = get_unified_data_service(db=db)
-        canonical = canonical_mode(db)
-        rounds = (
-            service.get_profile_history(player_id)
-            if canonical
-            else service.get_player_history(player.legacy_name or player.name)
-        )
-        card = service.player_season_card(
-            player.legacy_name or player.name,
-            player_id,
-            match_name=not canonical,
-        )
+        name = player.legacy_name or player.name
+        if shown is None:
+            rounds = service.get_profile_history(player_id) if canonical else service.get_player_history(name)
+            card = service.player_season_card(name, player_id, match_name=not canonical)
+            last_played = latest_played_on(service, name or "", player_id, match_name=not canonical)
+        else:
+            rounds = service.history_from(
+                shown,
+                name,
+                player_id,
+                canonical=canonical,
+                match_name=not canonical,
+            )
+            card = service.player_season_card(
+                name,
+                player_id,
+                match_name=not canonical,
+                raw=raw,
+                shown=shown,
+                canonical=canonical,
+            )
+            last_played = latest_played_on(service, name or "", player_id, match_name=not canonical, rounds=shown)
         if isinstance(card, dict):
             season_lines = card.get("season_lines") or []
             championships = card.get("championships") or []
-        last_played = latest_played_on(
-            service,
-            player.legacy_name or player.name or "",
-            player_id,
-            match_name=not canonical,
-        )
     history_summary = _history_summary(rounds)
     game_history = [_public_round(round_result) for round_result in _recent_rounds(rounds, history_limit)]
 

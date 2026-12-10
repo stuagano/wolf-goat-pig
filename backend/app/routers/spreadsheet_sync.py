@@ -171,6 +171,8 @@ def get_all_rounds(
     """Get accepted canonical history, or the pre-cutover cache."""
     service = _canonical(db)
     if service is not None:
+        # Raw recorded names. This sync export must keep sheet text, so roster
+        # aliases stay off the rows a later write would push back to the sheet.
         return _round_rows(service.get_all_rounds()[:limit])
     rows = (
         db.query(LegacyRound)
@@ -201,6 +203,7 @@ def get_rounds_by_date(date: str, db: Session = Depends(get_db)) -> Any:
     service = _canonical(db)
     if service is not None:
         summaries = {}
+        # Same raw exception as /admin/spreadsheet/rounds: recorded names, not aliases.
         for r in service.get_all_rounds():
             if r.date_sortable != date:
                 continue

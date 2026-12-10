@@ -364,37 +364,68 @@ def workbook_rounds_missing_from(canonical: list[Any], legacy: list[Any]) -> lis
     return extra
 
 
-def career_source_rounds(service: Any) -> list[Any]:
+def career_source_rounds(service: Any, *, canonical: bool | None = None) -> list[Any]:
     """Canonical reads omit workbook rows. Add the ones they do not already count."""
-    from .canonical_round_reads import canonical_mode
+    fetched = service.get_all_rounds()
+    if not isinstance(fetched, list):
+        return fetched
+    raw = list(fetched)
+    if canonical is None:
+        from .canonical_round_reads import canonical_mode
 
-    raw = list(service.get_all_rounds())
-    if not canonical_mode(service._get_db()):
+        canonical = canonical_mode(service._get_db())
+    if not canonical:
         return raw
     legacy = service.get_legacy_rounds(include_database=False)
+    if not isinstance(legacy, list):
+        return raw
     return raw + workbook_rounds_missing_from(raw, legacy)
 
 
-def labeled_rounds(service: Any) -> tuple[list[tuple[str | None, Any]], SeasonBounds]:
+def labeled_rounds(
+    service: Any,
+    *,
+    raw: list[Any] | None = None,
+    shown: list[Any] | None = None,
+    canonical: bool | None = None,
+) -> tuple[list[tuple[str | None, Any]], SeasonBounds]:
     """Alias-aware rounds paired with the season of the pre-alias name."""
-    raw = career_source_rounds(service)
-    bounds = _bounds_from_service(service)
+    if raw is None:
+        raw = career_source_rounds(service, canonical=canonical)
+    if not isinstance(raw, list):
+        raw = []
+    bounds = _bounds_from_rounds(service, raw, canonical=canonical)
     labels = [season_name(row, bounds) for row in raw]
-    shown = service.display_rounds(raw)
-    if len(shown) != len(labels):
-        labels = [season_name(row, bounds) for row in shown]
+    if shown is None:
+        shown = service.display_rounds(raw)
+    if not isinstance(shown, list) or len(shown) != len(labels):
+        rows = shown if isinstance(shown, list) else raw
+        labels = [season_name(row, bounds) for row in rows]
+        if not isinstance(shown, list):
+            shown = raw
     return list(zip(labels, shown)), bounds
 
 
-def _bounds_from_service(service: Any) -> SeasonBounds:
+def _bounds_from_rounds(service: Any, rounds: list[Any], *, canonical: bool | None) -> SeasonBounds:
     from ..schemas.round_identity import read_round_identity_config
     from .canonical_round_reads import canonical_mode
 
     db = service._get_db()
-    if canonical_mode(db):
+    if canonical is None:
+        canonical = canonical_mode(db)
+    if canonical:
         year = read_round_identity_config(db).season
         return bounds_for(canonical=True, canonical_year=year, primary_sheet_start=None)
-    start = min((day for day, row in service._dated_rounds() if row.source == "primary_sheet"), default=None)
+    start = None
+    for row in rounds:
+        if getattr(row, "source", None) != "primary_sheet":
+            continue
+        try:
+            day = date.fromisoformat(getattr(row, "date_sortable", None))
+        except (TypeError, ValueError):
+            continue
+        if start is None or day < start:
+            start = day
     return bounds_for(canonical=False, canonical_year=None, primary_sheet_start=start)
 
 
@@ -404,8 +435,17 @@ def _name_index(service: Any) -> dict[str, int]:
     return load_alias_index(service._get_db()) or {}
 
 
-def card_for_service(service: Any, member_name: str, player_id: int | None, match_name: bool) -> dict[str, Any]:
-    labeled, bounds = labeled_rounds(service)
+def card_for_service(
+    service: Any,
+    member_name: str,
+    player_id: int | None,
+    match_name: bool,
+    *,
+    raw: list[Any] | None = None,
+    shown: list[Any] | None = None,
+    canonical: bool | None = None,
+) -> dict[str, Any]:
+    labeled, bounds = labeled_rounds(service, raw=raw, shown=shown, canonical=canonical)
     return build_player_card(
         labeled,
         member_name or "",
@@ -416,23 +456,35 @@ def card_for_service(service: Any, member_name: str, player_id: int | None, matc
     )
 
 
-def latest_played_on(service: Any, member_name: str, player_id: int | None, *, match_name: bool) -> str | None:
+def latest_played_on(
+    service: Any,
+    member_name: str,
+    player_id: int | None,
+    *,
+    match_name: bool,
+    rounds: list[Any] | None = None,
+) -> str | None:
     """Latest real game date across the archive, the sheet, and app rounds.
 
     ``1900-01-01`` is the placeholder for a row whose date did not parse.
     A service that cannot list rounds (a test double) returns None so the
-    caller does not invent a date from the account column.
+    caller does not invent a date from the account column. ``rounds`` is the
+    aliased career list when the caller already loaded it.
     """
-    getter = getattr(service, "get_all_rounds", None)
-    if not callable(getter):
-        return None
-    sample = getter()
-    if not isinstance(sample, list):
-        return None
-    labeled, _bounds = labeled_rounds(service)
     index = _name_index(service)
+    if rounds is None:
+        getter = getattr(service, "get_all_rounds", None)
+        if not callable(getter):
+            return None
+        sample = getter()
+        if not isinstance(sample, list):
+            return None
+        labeled, _bounds = labeled_rounds(service)
+        rows = [row for _season, row in labeled]
+    else:
+        rows = rounds
     days = []
-    for _season, row in labeled:
+    for row in rows:
         if not _owns(row, member_name or "", player_id, match_name, index):
             continue
         day = _played_on(row)
