@@ -4,10 +4,8 @@
 // any check fails (non-fatal; scoring already succeeded).
 
 import { useState } from "react";
-import { apiConfig } from "../config/api.config";
+import { apiFetch } from "../api/http";
 import { triggerBadgeNotification } from "../components/game/BadgeNotification";
-
-const API_URL = apiConfig.baseUrl;
 
 const useAchievements = (players) => {
   // Track achievement check status
@@ -20,8 +18,8 @@ const useAchievements = (players) => {
 
     for (const player of players) {
       try {
-        const response = await fetch(
-          `${API_URL}/api/badges/admin/check-achievements/${player.id}`,
+        const response = await apiFetch(
+          `/api/badges/admin/check-achievements/${player.id}`,
           {
             method: "POST",
             headers: {

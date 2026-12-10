@@ -19,6 +19,12 @@ export const api = createClient<paths>({
   // Resolve `fetch` per request rather than capturing globalThis.fetch at client
   // creation. This keeps prod behavior identical while letting tests that swap
   // `global.fetch` (after this module is imported) intercept the client's calls.
+  //
+  // Not routed through `apiFetch` (api/http): openapi-fetch invokes its fetch
+  // with a fully-formed `Request` (URL + method + headers + body baked in), and
+  // apiFetch's option merge would drop the Request's method and headers. Auth
+  // here is per-request via caller-supplied headers, so there is no auth drift
+  // to consolidate; the base URL already comes from the same apiConfig.
   fetch: (input: Request) => globalThis.fetch(input),
 });
 

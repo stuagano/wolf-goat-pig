@@ -10,11 +10,9 @@
 // effect reads wager state set here.
 
 import { useState, useEffect } from "react";
-import { apiConfig } from "../config/api.config";
+import { apiFetch } from "../api/http";
 import syncManager from "../services/syncManager";
 import { resolveCarryOverForHole } from "../utils/holeRules";
-
-const API_URL = apiConfig.baseUrl;
 
 const createPlayerMap = (players, getValue) =>
   Object.fromEntries(players.map((p) => [p.id, getValue(p)]));
@@ -44,7 +42,7 @@ const useScorekeeperSync = ({
       setCourseDataError(null);
       try {
         // Fetch course details
-        const courseResponse = await fetch(`${API_URL}/courses`);
+        const courseResponse = await apiFetch('/courses');
         if (!courseResponse.ok) {
           throw new Error(
             `Failed to fetch courses: ${courseResponse.status} ${courseResponse.statusText}`,

@@ -1,15 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChampionMark } from '../components/profile/championMark';
-import { apiConfig } from '../config/api.config';
+import { apiFetch, apiUrl } from '../api/http';
 import '../styles/clubhouse-theme.css';
 import './PlayersRosterPage.css';
 
-const API_URL = apiConfig.baseUrl;
-
 async function loadTitles() {
   try {
-    const res = await fetch(`${API_URL}/players/season-champions`);
+    const res = await apiFetch('/players/season-champions');
     if (!res.ok) return new Map();
     const rows = await res.json();
     if (!Array.isArray(rows)) return new Map();
@@ -44,7 +42,7 @@ const PlayersRosterPage = () => {
     const load = async () => {
       setLoading(true);
       try {
-        const res = await fetch(`${API_URL}/players/all`);
+        const res = await apiFetch('/players/all');
         if (!res.ok) throw new Error('Failed to load players');
         const data = await res.json();
         if (cancelled) return;
@@ -106,7 +104,7 @@ const PlayersRosterPage = () => {
                 {p.has_avatar_image || p.avatar_url ? (
                   <img
                     className="wgp-clubhouse__avatar"
-                    src={p.has_avatar_image ? `${API_URL}/players/${p.id}/avatar` : p.avatar_url}
+                    src={p.has_avatar_image ? apiUrl(`/players/${p.id}/avatar`) : p.avatar_url}
                     alt={p.name}
                   />
                 ) : (

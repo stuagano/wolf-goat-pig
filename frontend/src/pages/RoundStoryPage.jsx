@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { apiConfig } from '../config/api.config';
+import { apiFetch } from '../api/http';
 import { readRoundResponse, reviewUrl } from '../services/roundIdentity';
 import { formatQuarters } from '../utils/quarters';
 import '../styles/clubhouse-theme.css';
 
 function storyUrl(date, group, location) {
   const query = new URLSearchParams({ location });
-  return `${apiConfig.baseUrl}/data/rounds/${encodeURIComponent(date)}/${encodeURIComponent(group || '')}?${query}`;
+  return `/data/rounds/${encodeURIComponent(date)}/${encodeURIComponent(group || '')}?${query}`;
 }
 
 function SheetRound({ story }) {
@@ -75,12 +75,12 @@ export default function RoundStoryPage() {
     const openStory = () => {
       if (cancelled || started || openedGame) return;
       started = true;
-      fetch(storyUrl(date, group, location))
+      apiFetch(storyUrl(date, group, location))
         .then(readRoundResponse)
         .then((sheet) => { if (!cancelled && !openedGame) setStory(sheet); })
         .catch((err) => { if (!cancelled && !openedGame) setError(err.message); });
     };
-    fetch(reviewUrl(`/aliases?${query}`))
+    apiFetch(reviewUrl(`/aliases?${query}`))
       .then(readRoundResponse)
       .then((aliases) => {
         if (cancelled) return;

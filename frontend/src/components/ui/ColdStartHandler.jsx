@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../../theme/Provider';
 import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 
 const ColdStartHandler = ({ children, onReady }) => {
   const theme = useTheme();
@@ -8,10 +9,8 @@ const ColdStartHandler = ({ children, onReady }) => {
   const [retryAttempt, setRetryAttempt] = useState(0);
   // const [startTime, setStartTime] = useState(Date.now()); // Moved to useEffect
 
-  const API_URL = apiConfig.baseUrl;
-
   // Skip cold start handler in development - localhost should be instant
-  const isLocalDevelopment = API_URL.includes('localhost') || API_URL.includes('127.0.0.1');
+  const isLocalDevelopment = apiConfig.baseUrl.includes('localhost') || apiConfig.baseUrl.includes('127.0.0.1');
 
   useEffect(() => {
     let isMounted = true;
@@ -31,7 +30,7 @@ const ColdStartHandler = ({ children, onReady }) => {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
         
-        const response = await fetch(`${API_URL}/health`, {
+        const response = await apiFetch('/health', {
           signal: controller.signal,
           cache: 'no-cache'
         });
@@ -76,7 +75,7 @@ const ColdStartHandler = ({ children, onReady }) => {
     return () => {
       isMounted = false;
     };
-  }, [API_URL, onReady, isLocalDevelopment]);
+  }, [onReady, isLocalDevelopment]);
 
   const getStatusMessage = () => {
     switch (backendStatus) {

@@ -4,12 +4,9 @@
 // no React hooks here — the handlers are rebuilt every render exactly as the
 // inline closures were.
 
-import { apiConfig } from "../../../config/api.config";
 import { fetchJson } from "../../../services/fetchJson";
 import { aiPartnerResponse } from "../../../utils/stuartModeAiDecisions";
 import { nudgeHittingOrder } from "../../../utils/hittingOrder";
-
-const API_URL = apiConfig.baseUrl;
 
 const buildScorekeeperHandlers = ({
   gameId,
@@ -125,7 +122,7 @@ const buildScorekeeperHandlers = ({
     setShowTeamSelection(true);
 
     try {
-      await fetchJson(`${API_URL}/games/${gameId}/tee-order`, {
+      await fetchJson(`/games/${gameId}/tee-order`, {
         method: "PATCH",
         body: JSON.stringify({ player_order: newOrder }),
       });
@@ -156,7 +153,7 @@ const buildScorekeeperHandlers = ({
 
     try {
       await fetchJson(
-        `${API_URL}/games/${gameId}/players/${editingPlayerName}/name`,
+        `/games/${gameId}/players/${editingPlayerName}/name`,
         {
           method: "PATCH",
           body: JSON.stringify({ name: editPlayerNameValue.trim() }),

@@ -178,7 +178,7 @@ describe('completed-round extraction validation integration', () => {
     expect(scanButton()).toBeEnabled();
     expect(screen.queryByRole('table')).toBeNull();
     expect(mutations(authFetch)).toHaveLength(1);
-    expect(mutations(authFetch)[0][0]).toBe('http://test-api/games/g1/scorecard-photo');
+    expect(mutations(authFetch)[0][0]).toBe('/games/g1/scorecard-photo');
     expect(mutations(authFetch)[0][1].method).toBe('PUT');
     expect(mutations(authFetch)[0][1].body.get('file')).toBe(replacement);
     expectNoScoreWrites(props);

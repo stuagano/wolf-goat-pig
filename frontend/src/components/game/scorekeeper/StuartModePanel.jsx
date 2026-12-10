@@ -1,7 +1,6 @@
 // frontend/src/components/game/scorekeeper/StuartModePanel.jsx
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
-import { apiConfig } from '../../../config/api.config';
 import { generateInsights } from '../../../utils/stuartModeInsights';
 import { useAuthenticatedFetch } from '../../../hooks/useAuthenticatedFetch';
 
@@ -68,7 +67,7 @@ const StuartModePanel = ({
     setWhispererLoading(true);
     setWhispererOpen(true);
     try {
-      const resp = await authFetch(`${apiConfig.baseUrl}/api/commissioner/chat`, {
+      const resp = await authFetch('/api/commissioner/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

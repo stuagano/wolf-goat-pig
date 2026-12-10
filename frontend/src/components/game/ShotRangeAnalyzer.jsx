@@ -27,6 +27,10 @@ const ShotRangeAnalyzer = () => {
   const analyzeShot = async () => {
     setLoading(true);
     try {
+      // Deliberately not apiFetch: this posts to a same-origin relative path
+      // (which hosting rewrites to index.html today — likely broken). Moving
+      // it to the API client would change the endpoint it hits; that fix is a
+      // separate behavior change. useShotAnalysis covers the API-hosted call.
       const response = await fetch('/wgp/shot-range-analysis', {
         method: 'POST',
         headers: {

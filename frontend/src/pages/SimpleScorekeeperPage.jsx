@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import CompletedRoundView from '../components/game/CompletedRoundView';
 import RoundDiscussion from '../components/game/RoundDiscussion';
 import RoundConflictReview from '../components/game/RoundConflictReview';
-import { apiConfig } from '../config/api.config';
+import { apiFetch } from '../api/http';
 import { readRoundResponse } from '../services/roundIdentity';
 import { useParams } from 'react-router-dom';
 import { SimpleScorekeeper } from '../components/game';
@@ -169,9 +169,9 @@ function RoundLifecycle({ gameId }) {
     setError('');
     (async () => {
       try {
-        const state = await readRoundResponse(await fetch(`${apiConfig.baseUrl}/games/${gameId}/state`));
+        const state = await readRoundResponse(await apiFetch(`/games/${gameId}/state`));
         const summary = state.game_status === 'completed'
-          ? await readRoundResponse(await fetch(`${apiConfig.baseUrl}/games/${gameId}/round-summary`)) : null;
+          ? await readRoundResponse(await apiFetch(`/games/${gameId}/round-summary`)) : null;
         if (!cancelled) setSnapshot({ state, summary });
       } catch (err) { if (!cancelled) setError(err.message); }
     })();

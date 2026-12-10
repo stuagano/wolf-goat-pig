@@ -6,10 +6,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 import { Message } from './MessageParts';
 
-const API_URL = apiConfig.baseUrl;
 const POLL_MS = 60000;
 const PAGE_SIZE = 40;
 
@@ -38,7 +37,7 @@ const GroupMeFeed = ({ height = 420 }) => {
 
   const loadHead = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/groupme/messages?limit=${PAGE_SIZE}`);
+      const res = await apiFetch(`/groupme/messages?limit=${PAGE_SIZE}`);
       if (!res.ok) return;
       const data = await res.json();
       if (data.configured === false) {
@@ -84,8 +83,8 @@ const GroupMeFeed = ({ height = 420 }) => {
     const prevHeight = el ? el.scrollHeight : 0;
     try {
       const oldest = messages[0].id;
-      const res = await fetch(
-        `${API_URL}/groupme/messages?limit=${PAGE_SIZE}&before_id=${encodeURIComponent(oldest)}`,
+      const res = await apiFetch(
+        `/groupme/messages?limit=${PAGE_SIZE}&before_id=${encodeURIComponent(oldest)}`,
       );
       if (!res.ok) throw new Error();
       const data = await res.json();

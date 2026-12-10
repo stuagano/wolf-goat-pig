@@ -4,10 +4,7 @@ import { useAuth0 } from "@auth0/auth0-react";
 import { Card } from "../ui";
 import { usePlayerProfile } from "../../hooks/usePlayerProfile";
 import { useAuthenticatedFetch } from "../../hooks/useAuthenticatedFetch";
-import { apiConfig } from "../../config/api.config";
 import RosterDriftPanel from "./RosterDriftPanel";
-
-const API_URL = apiConfig.baseUrl;
 
 /**
  * Organizer-facing roster management.
@@ -54,7 +51,7 @@ const RosterManager = () => {
     setError("");
     try {
       const response = await authenticatedFetch(
-        `${API_URL}/legacy-players/pending?status=pending`,
+        '/legacy-players/pending?status=pending',
       );
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
@@ -83,7 +80,7 @@ const RosterManager = () => {
     setFeedback("");
     setError("");
     try {
-      const response = await authenticatedFetch(`${API_URL}/legacy-players`, {
+      const response = await authenticatedFetch('/legacy-players', {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -119,7 +116,7 @@ const RosterManager = () => {
     setError("");
     try {
       const response = await authenticatedFetch(
-        `${API_URL}/legacy-players/pending/${player.id}/promote`,
+        `/legacy-players/pending/${player.id}/promote`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -155,7 +152,7 @@ const RosterManager = () => {
     setError("");
     try {
       const response = await authenticatedFetch(
-        `${API_URL}/legacy-players/pending/${player.id}/dismiss`,
+        `/legacy-players/pending/${player.id}/dismiss`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

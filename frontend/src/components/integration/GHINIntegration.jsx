@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../../theme/Provider';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 import { calculateCourseHandicap } from '../../utils';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
-
-const API_URL = apiConfig.baseUrl;
 
 const GHINIntegration = () => {
   const theme = useTheme();
@@ -33,7 +31,7 @@ const GHINIntegration = () => {
 
   const loadPlayers = async () => {
     try {
-      const response = await authFetch(`${API_URL}/players/member-contacts`);
+      const response = await authFetch('/players/member-contacts');
       if (response.ok) {
         const data = await response.json();
         setPlayers(data.filter(p => !p.is_ai)); // Filter out AI players
@@ -45,7 +43,7 @@ const GHINIntegration = () => {
 
   const checkGHINStatus = async () => {
     try {
-      const response = await fetch(`${API_URL}/ghin/diagnostic`);
+      const response = await apiFetch('/ghin/diagnostic');
       if (response.ok) {
         const data = await response.json();
         setGhinStatus(data);
@@ -57,7 +55,7 @@ const GHINIntegration = () => {
 
   const loadEnhancedLeaderboard = async () => {
     try {
-      const response = await fetch(`${API_URL}/leaderboard/ghin-enhanced`);
+      const response = await apiFetch('/leaderboard/ghin-enhanced');
       if (response.ok) {
         const data = await response.json();
         setLeaderboard(data.slice(0, 10)); // Top 10
@@ -81,7 +79,7 @@ const GHINIntegration = () => {
       const params = new URLSearchParams({ last_name: last, state: stateCode });
       const first = lookupFirst.trim();
       if (first) params.set('first_name', first);
-      const response = await fetch(`${API_URL}/ghin/lookup?${params.toString()}`);
+      const response = await apiFetch(`/ghin/lookup?${params.toString()}`);
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         const detail = typeof data.detail === 'string' ? data.detail : 'GHIN lookup failed';
@@ -113,7 +111,7 @@ const GHINIntegration = () => {
       setLoading(true);
       const player = players.find(p => p.id.toString() === selectedPlayer);
       
-      const response = await authFetch(`${API_URL}/players/${selectedPlayer}`, {
+      const response = await authFetch(`/players/${selectedPlayer}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -145,7 +143,7 @@ const GHINIntegration = () => {
   const syncPlayerHandicap = async (playerId) => {
     try {
       setLoading(true);
-      const response = await authFetch(`${API_URL}/ghin/sync-player-handicap/${playerId}`, {
+      const response = await authFetch(`/ghin/sync-player-handicap/${playerId}`, {
         method: 'POST'
       });
 
@@ -169,7 +167,7 @@ const GHINIntegration = () => {
   const syncAllHandicaps = async () => {
     try {
       setLoading(true);
-      const response = await authFetch(`${API_URL}/ghin/sync-handicaps`, {
+      const response = await authFetch('/ghin/sync-handicaps', {
         method: 'POST'
       });
 

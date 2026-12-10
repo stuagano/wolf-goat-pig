@@ -1,7 +1,4 @@
 import { useState } from 'react';
-import { apiConfig } from '../../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
 
 // Email settings state and API calls for the admin Email tab (SMTP + OAuth2).
 // State lives here, owned by AdminPage, so it survives switching tabs.
@@ -27,7 +24,7 @@ export function useEmailSettings(authenticatedFetch) {
 
   const fetchEmailConfig = async () => {
     try {
-      const response = await authenticatedFetch(`${API_URL}/admin/email-config`);
+      const response = await authenticatedFetch('/admin/email-config');
       
       if (response.ok) {
         const data = await response.json();
@@ -51,7 +48,7 @@ export function useEmailSettings(authenticatedFetch) {
   const saveEmailConfig = async () => {
     setSaveStatus('saving');
     try {
-      const response = await authenticatedFetch(`${API_URL}/admin/email-config`, {
+      const response = await authenticatedFetch('/admin/email-config', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -79,7 +76,7 @@ export function useEmailSettings(authenticatedFetch) {
 
     setTestStatus('sending');
     try {
-      const response = await authenticatedFetch(`${API_URL}/admin/test-email`, {
+      const response = await authenticatedFetch('/admin/test-email', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -106,7 +103,7 @@ export function useEmailSettings(authenticatedFetch) {
   // OAuth2 functions
   const fetchOAuth2Status = async () => {
     try {
-      const response = await authenticatedFetch(`${API_URL}/admin/oauth2-status`);
+      const response = await authenticatedFetch('/admin/oauth2-status');
       
       if (response.ok) {
         const data = await response.json();
@@ -128,7 +125,7 @@ export function useEmailSettings(authenticatedFetch) {
       const formData = new FormData();
       formData.append('file', credentialsFile);
 
-      const response = await authenticatedFetch(`${API_URL}/admin/upload-credentials`, {
+      const response = await authenticatedFetch('/admin/upload-credentials', {
         method: 'POST',
         body: formData
       });
@@ -150,7 +147,7 @@ export function useEmailSettings(authenticatedFetch) {
   const startOAuth2Flow = async () => {
     setOauth2Loading(true);
     try {
-      const response = await authenticatedFetch(`${API_URL}/admin/oauth2-authorize`, {
+      const response = await authenticatedFetch('/admin/oauth2-authorize', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -215,7 +212,7 @@ export function useEmailSettings(authenticatedFetch) {
 
     setTestStatus('sending');
     try {
-      const response = await authenticatedFetch(`${API_URL}/admin/oauth2-test-email`, {
+      const response = await authenticatedFetch('/admin/oauth2-test-email', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

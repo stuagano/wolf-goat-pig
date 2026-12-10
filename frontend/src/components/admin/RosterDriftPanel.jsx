@@ -1,9 +1,7 @@
 import React, { useState } from "react";
 import { Card } from "../ui";
 import { useAuthenticatedFetch } from "../../hooks/useAuthenticatedFetch";
-import { apiConfig } from "../../config/api.config";
 
-const API_URL = apiConfig.baseUrl;
 const linkButton = "text-blue-700 underline disabled:opacity-50";
 
 /**
@@ -20,7 +18,7 @@ const RosterDriftPanel = () => {
   const [feedback, setFeedback] = useState("");
 
   const call = async (path, options) => {
-    const response = await request(`${API_URL}${path}`, options);
+    const response = await request(path, options);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : `HTTP ${response.status}`);
     return data;

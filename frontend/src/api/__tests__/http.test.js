@@ -7,7 +7,7 @@ describe('apiFetch', () => {
   it('sends an authenticated call and an anonymous call through the same error parser', async () => {
     const calls = [];
     vi.stubGlobal('fetch', vi.fn(async (url, init) => {
-      calls.push({ url, authorization: new Headers(init.headers).get('Authorization') });
+      calls.push({ url, authorization: new Headers(init?.headers).get('Authorization') });
       return new Response(JSON.stringify({ detail: 'Nope' }), {
         status: 401,
         headers: { 'Content-Type': 'application/json' },

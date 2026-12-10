@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './BadgeGallery.css';
-import { apiConfig } from '../../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../../api/http';
 
 // RARITY_COLORS - kept for potential future use in dynamic styling
 // eslint-disable-next-line no-unused-vars
@@ -40,17 +38,17 @@ const BadgeGallery = ({ playerId }) => {
       setLoading(true);
 
       // Fetch earned badges
-      const earnedResponse = await fetch(`${API_URL}/api/badges/player/${playerId}/earned`);
+      const earnedResponse = await apiFetch(`/api/badges/player/${playerId}/earned`);
       const earnedData = await earnedResponse.json();
       setEarnedBadges(earnedData);
 
       // Fetch all available badges
-      const allResponse = await fetch(`${API_URL}/api/badges/available`);
+      const allResponse = await apiFetch('/api/badges/available');
       const allData = await allResponse.json();
       setAllBadges(allData);
 
       // Fetch badge stats
-      const statsResponse = await fetch(`${API_URL}/api/badges/player/${playerId}/stats`);
+      const statsResponse = await apiFetch(`/api/badges/player/${playerId}/stats`);
       const statsData = await statsResponse.json();
       setBadgeStats(statsData);
 

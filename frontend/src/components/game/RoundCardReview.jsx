@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch, apiUrl } from '../../api/http';
 import ScorecardPhotoZoom from './ScorecardPhotoZoom';
 import CardExtractionValidation from './CardExtractionValidation';
 import './RoundCardReview.css';
@@ -12,12 +12,12 @@ const RoundCardReview = ({ gameId, photoVersion = 0, players, holeHistory, accep
   // Readiness belongs to the loaded URL, not the previous photo's status.
   const [loadedSrc, setLoadedSrc] = useState(null);
   const [height, setHeight] = useState(240);
-  const src = `${apiConfig.baseUrl}/games/${gameId}/scorecard-photo?v=${photoVersion}&retry=${attempt}`;
+  const src = apiUrl(`/games/${gameId}/scorecard-photo?v=${photoVersion}&retry=${attempt}`);
 
   useEffect(() => {
     const controller = new AbortController();
     setStatus('loading');
-    fetch(src, { signal: controller.signal })
+    apiFetch(src, { signal: controller.signal })
       .then((res) => {
         if (!controller.signal.aborted) setStatus(res.ok ? 'decoding' : res.status === 404 ? 'missing' : 'error');
       })

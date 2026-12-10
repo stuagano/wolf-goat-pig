@@ -5,13 +5,10 @@ import RoundCardReview from "./RoundCardReview";
 import EditHoleModal from "./EditHoleModal";
 import SettleUp from "./SettleUp";
 import { SyncStatusBanner } from "../ui/SyncStatusIndicator";
-import { apiConfig } from "../../config/api.config";
 import { useAuthenticatedFetch } from "../../hooks/useAuthenticatedFetch";
 import useRoundCard from "../../hooks/useRoundCard";
 import syncManager from "../../services/syncManager";
 import { formatQuarters } from "../../utils/quarters";
-
-const API_URL = apiConfig.baseUrl;
 
 /**
  * Read-only view of a finished round: final standings, the "mark complete"
@@ -52,7 +49,7 @@ const CompletedRoundView = ({
     setUploadError(null);
     setUploading(true);
     try {
-      const res = await authenticatedFetch(`${API_URL}/games/${gameId}/scorecard-photo`, { method: "PUT", body });
+      const res = await authenticatedFetch(`/games/${gameId}/scorecard-photo`, { method: "PUT", body });
       if (!res.ok) {
         const data = (await res.json?.().catch(() => ({}))) || {};
         throw new Error(data.detail || `Upload failed (${res.status})`);
@@ -78,7 +75,7 @@ const CompletedRoundView = ({
       // silently refresh it over retained edits; stale epochs must return 409.
       const epoch = syncManager.loadLocalGameState(gameId)?.writerEpoch;
       const query = Number.isInteger(epoch) ? `?expected_epoch=${epoch}` : "";
-      const res = await authenticatedFetch(`${API_URL}/games/${gameId}/complete${query}`, {
+      const res = await authenticatedFetch(`/games/${gameId}/complete${query}`, {
         method: "POST",
       });
       if (!res.ok) {

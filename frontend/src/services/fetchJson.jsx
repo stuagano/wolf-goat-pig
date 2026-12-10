@@ -1,13 +1,18 @@
 /**
  * Fetch wrapper with standard error handling for JSON APIs
  *
- * @param {string} url - The URL to fetch
+ * Routes through the shared client (`apiFetch`); the error text stays the
+ * `HTTP <status>: <statusText>` / `detail` format callers already handle.
+ *
+ * @param {string} url - The URL to fetch (absolute, or a path under the API base URL)
  * @param {Object} options - Fetch options (method, headers, body, etc.)
  * @returns {Promise<any>} - Parsed JSON response
  * @throws {Error} - On HTTP errors or invalid JSON
  */
+import { apiFetch } from "../api/http";
+
 export const fetchJson = async (url, options = {}) => {
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     ...options,
     headers: {
       "Content-Type": "application/json",

@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import Button from '../components/ui/Button';
-import { apiConfig } from '../config/api.config';
 import { useAccessToken } from '../hooks/useAccessToken';
 import { fetchJson } from '../services/fetchJson';
 import { useTheme } from '../theme/Provider';
@@ -37,7 +36,7 @@ export default function FeedbackPage() {
     setPending(true);
     try {
       const token = await getToken();
-      const result = await fetchJson(`${apiConfig.baseUrl}/feedback`, {
+      const result = await fetchJson('/feedback', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify({

@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { apiConfig } from '../../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../../api/http';
 
 /**
  * Component for selecting a legacy player name from the thousand-cranes.com tee sheet
@@ -28,7 +26,7 @@ const LegacyNameSelector = ({
   useEffect(() => {
     const fetchPlayers = async () => {
       try {
-        const response = await fetch(`${API_URL}/legacy-players`);
+        const response = await apiFetch('/legacy-players');
         if (!response.ok) {
           throw new Error('Failed to fetch player list');
         }

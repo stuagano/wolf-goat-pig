@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ScorecardPhoto from '../components/game/ScorecardPhoto';
-import { apiConfig } from '../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../api/http';
 
 /**
  * PlayerPickStep — roster multiselect shown before the camera in new-round mode.
@@ -127,7 +125,7 @@ const ScorecardScanPage = () => {
   useEffect(() => {
     const fetchGames = async () => {
       try {
-        const res = await fetch(`${API_URL}/games/active`);
+        const res = await apiFetch('/games/active');
         if (res.ok) {
           const data = await res.json();
           setGames(data);
@@ -142,7 +140,7 @@ const ScorecardScanPage = () => {
   }, []);
 
   useEffect(() => {
-    fetch(`${API_URL}/legacy-players`)
+    apiFetch('/legacy-players')
       .then(r => (r.ok ? r.json() : { players: [] }))
       .then(d => setRosterNames(d.players || []))
       .catch(() => {});

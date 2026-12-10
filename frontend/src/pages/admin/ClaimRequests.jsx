@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
-import { apiConfig } from '../../config/api.config';
 
 const buttonClass = 'px-3 py-1 bg-blue-600 text-white rounded-lg disabled:opacity-50';
 
@@ -13,7 +12,7 @@ export default function ClaimRequests() {
   const [success, setSuccess] = useState('');
 
   const call = useCallback(async (path, options) => {
-    const response = await request(`${apiConfig.baseUrl}${path}`, options);
+    const response = await request(path, options);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${response.status}`);
     return data;

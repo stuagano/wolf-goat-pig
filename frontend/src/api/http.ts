@@ -31,7 +31,12 @@ export async function apiFetch(path: string, options: ApiFetchInit = {}): Promis
     Object.assign(merged, headers);
   }
   if (token) merged.Authorization = `Bearer ${token}`;
-  return fetch(apiUrl(path), { ...rest, headers: merged });
+  // Keep the exact call shape a raw `fetch` would have had: no second
+  // argument when there are no options, and no `headers` key when empty.
+  const init: RequestInit = { ...rest };
+  if (Object.keys(merged).length > 0) init.headers = merged;
+  if (Object.keys(init).length === 0) return fetch(apiUrl(path));
+  return fetch(apiUrl(path), init);
 }
 
 /**

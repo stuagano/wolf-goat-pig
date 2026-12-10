@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 import { Card } from '../../components/ui';
-import { apiConfig } from '../../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../../api/http';
 
 const FLAG_LABELS = {
   foretees: { label: 'ForeTees booking', description: 'Tee time booking tab on the sign-up page' },
@@ -20,7 +18,7 @@ export default function FeatureToggles() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/config/features`)
+    apiFetch('/config/features')
       .then((r) => r.json())
       .then((d) => setFlags(d.features))
       .catch(() => setError('Failed to load feature flags'));
@@ -31,7 +29,7 @@ export default function FeatureToggles() {
     setSaving(key);
     setError(null);
     try {
-      const res = await authenticatedFetch(`${API_URL}/config/features`, {
+      const res = await authenticatedFetch('/config/features', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updated),

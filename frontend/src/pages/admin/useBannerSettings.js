@@ -1,7 +1,4 @@
 import { useState } from 'react';
-import { apiConfig } from '../../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
 
 // Game banner state and API calls for the admin Banners tab.
 // State lives here, owned by AdminPage, so it survives switching tabs.
@@ -23,7 +20,7 @@ export function useBannerSettings(authenticatedFetch) {
   // Banner management functions
   const fetchBannerConfig = async () => {
     try {
-      const response = await authenticatedFetch(`${API_URL}/admin/banner`);
+      const response = await authenticatedFetch('/admin/banner');
 
       if (response.ok) {
         const data = await response.json();
@@ -57,8 +54,8 @@ export function useBannerSettings(authenticatedFetch) {
     setBannerStatus('saving');
     try {
       const url = currentBannerId
-        ? `${API_URL}/admin/banner/${currentBannerId}`
-        : `${API_URL}/admin/banner`;
+        ? `/admin/banner/${currentBannerId}`
+        : '/admin/banner';
 
       const method = currentBannerId ? 'PUT' : 'POST';
 
@@ -93,7 +90,7 @@ export function useBannerSettings(authenticatedFetch) {
 
     setBannerStatus('deleting');
     try {
-      const response = await authenticatedFetch(`${API_URL}/admin/banner/${currentBannerId}`, {
+      const response = await authenticatedFetch(`/admin/banner/${currentBannerId}`, {
         method: 'DELETE',
       });
 

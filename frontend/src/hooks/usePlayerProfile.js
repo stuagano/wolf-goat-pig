@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
-import { apiConfig } from "../config/api.config";
+import { apiFetch } from "../api/http";
 import { acquireAccessToken, apiTokenOptions } from "../services/authToken";
 
-const API_URL = apiConfig.baseUrl;
 const PROFILE_UPDATED_EVENT = "wgp:player-profile-updated";
 const LEGACY_SKIP_UPDATED_EVENT = "wgp:legacy-name-skip-updated";
 
@@ -47,11 +46,7 @@ export const usePlayerProfile = () => {
       setLoading(true);
       const token = await acquireAccessToken(getAccessTokenSilently, apiTokenOptions);
 
-      const response = await fetch(`${API_URL}/players/me`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await apiFetch('/players/me', { token });
 
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
@@ -94,10 +89,10 @@ export const usePlayerProfile = () => {
       try {
         const token = await acquireAccessToken(getAccessTokenSilently, apiTokenOptions);
 
-        const response = await fetch(`${API_URL}/players/me/legacy-name`, {
+        const response = await apiFetch('/players/me/legacy-name', {
           method: "PUT",
+          token,
           headers: {
-            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ legacy_name: legacyName }),
@@ -151,10 +146,10 @@ export const usePlayerProfile = () => {
         throw new Error("Not authenticated");
       }
       const token = await acquireAccessToken(getAccessTokenSilently, apiTokenOptions);
-      const response = await fetch(`${API_URL}/players/me/name`, {
+      const response = await apiFetch('/players/me/name', {
         method: "PUT",
+        token,
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ first_name: firstName, last_name: lastName }),

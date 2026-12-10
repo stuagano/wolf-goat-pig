@@ -1,4 +1,4 @@
-import { apiConfig } from '../config/api.config';
+import { apiUrl } from '../api/http';
 export { formatQuarters } from '../utils/quarters';
 
 export async function readRoundResponse(response) {
@@ -10,4 +10,4 @@ export async function readRoundResponse(response) {
   }
   return data;
 }
-export const reviewUrl = (path = '') => `${apiConfig.baseUrl}/round-reconciliation${path}`;
+export const reviewUrl = (path = '') => apiUrl(`/round-reconciliation${path}`);

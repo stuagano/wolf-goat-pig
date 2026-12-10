@@ -3,9 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useTheme } from '../theme/Provider';
 import { useAuth0 } from '@auth0/auth0-react';
 import { Input } from '../components/ui';
-import { apiConfig } from '../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../api/http';
 
 const normalizeName = (name) => (name || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 
@@ -34,7 +32,7 @@ function JoinGamePage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch(`${API_URL}/games/roster-suggestions`)
+    apiFetch('/games/roster-suggestions')
       .then((res) => (res.ok ? res.json() : null))
       .then((d) => { if (d?.players) setSuggestions(d.players); })
       .catch(() => {});
@@ -111,7 +109,7 @@ function JoinGamePage() {
         requestBody.user_id = user.sub;
       }
 
-      const response = await fetch(`${API_URL}/games/join/${joinCode.toUpperCase()}`, {
+      const response = await apiFetch(`/games/join/${joinCode.toUpperCase()}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),

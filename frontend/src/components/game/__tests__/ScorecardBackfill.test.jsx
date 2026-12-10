@@ -95,7 +95,7 @@ describe('ScorecardBackfill — money path', () => {
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
 
     const [url, opts] = global.fetch.mock.calls[0];
-    expect(url).toBe('http://test-api/games/g1/scorecard');
+    expect(url).toBe('/games/g1/scorecard');
     expect(opts.method).toBe('PATCH');
     expect(opts.headers.Authorization).toBe('Bearer test-token');
 

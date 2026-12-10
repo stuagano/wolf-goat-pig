@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-import { apiConfig } from '../../config/api.config';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 import { settleUp, venmoPayUrl } from '../../utils/settleUp';
 
@@ -16,7 +15,7 @@ export default function SettleUp({ players, note }) {
     if (!balanced || !payments.length) return undefined;
     let cancelled = false;
     // Venmo handles are signed-in only. A failed fetch still shows who owes whom.
-    authFetch(`${apiConfig.baseUrl}/players/member-contacts`)
+    authFetch('/players/member-contacts')
       .then(res => (res.ok ? res.json() : []))
       .then(list => {
         if (!cancelled) setHandles(Object.fromEntries((Array.isArray(list) ? list : []).filter(p => p.venmo_handle).map(p => [p.id, p.venmo_handle])));

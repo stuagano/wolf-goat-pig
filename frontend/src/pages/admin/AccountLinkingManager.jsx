@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 import { useLegacyPlayers } from '../../hooks/useLegacyPlayers';
 import { Card } from '../../components/ui';
-import { apiConfig } from '../../config/api.config';
 import ClaimRequests from './ClaimRequests';
 
 const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-lg';
@@ -22,7 +21,7 @@ export default function AccountLinkingManager() {
   const [success, setSuccess] = useState('');
 
   const jsonRequest = async (path, options) => {
-    const response = await request(`${apiConfig.baseUrl}${path}`, options);
+    const response = await request(path, options);
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Unable to save or load this account link. Check the fields and try again.');
     return data;

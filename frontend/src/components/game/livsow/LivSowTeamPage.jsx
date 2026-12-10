@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth0 } from '@auth0/auth0-react';
-import { apiConfig } from '../../../config/api.config';
+import { apiFetch } from '../../../api/http';
 import { acquireAccessToken, apiTokenOptions } from '../../../services/authToken';
 import { teamColor, RoleTag, WeekCell } from './shared';
 import LivSowTransactions from './LivSowTransactions';
@@ -26,7 +26,7 @@ const LivSowTeamPage = () => {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch(`${apiConfig.baseUrl}/data/livsow/teams/${teamSlug}`);
+      const res = await apiFetch(`/data/livsow/teams/${teamSlug}`);
       if (res.status === 404) throw new Error('Team not found');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setTeam(await res.json());
@@ -47,9 +47,7 @@ const LivSowTeamPage = () => {
     (async () => {
       try {
         const token = await acquireAccessToken(getAccessTokenSilently, apiTokenOptions);
-        const res = await fetch(`${apiConfig.baseUrl}/data/livsow/teams/${teamSlug}/can-edit`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await apiFetch(`/data/livsow/teams/${teamSlug}/can-edit`, { token });
         if (res.ok && !cancelled) setCanEdit((await res.json()).can_edit === true);
       } catch { /* not editable */ }
     })();

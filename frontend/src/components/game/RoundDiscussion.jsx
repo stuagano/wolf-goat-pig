@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 import { readRoundResponse } from '../../services/roundIdentity';
 import ReactionBar from './leaderboard/ReactionBar';
 
@@ -13,14 +13,14 @@ export default function RoundDiscussion({ gameId }) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const base = `${apiConfig.baseUrl}/data/rounds`;
+  const base = '/data/rounds';
   const path = `${base}/uuid/${encodeURIComponent(gameId)}`;
   useEffect(() => {
     let cancelled = false;
-    fetch(`${path}/discussion`).then(readRoundResponse)
+    apiFetch(`${path}/discussion`).then(readRoundResponse)
       .then(data => { if (!cancelled) setDiscussion(data); })
       .catch(err => { if (!cancelled) setError(err.message); });
-    if (isAuthenticated) authenticatedFetch(`${apiConfig.baseUrl}/players/me`).then(readRoundResponse)
+    if (isAuthenticated) authenticatedFetch('/players/me').then(readRoundResponse)
       .then(data => { if (!cancelled) setMe(data); }).catch(() => {});
     return () => { cancelled = true; };
   }, [path, isAuthenticated, authenticatedFetch]);

@@ -1,9 +1,8 @@
 // frontend/src/hooks/useGameData.js
 import { useCallback, useEffect, useState } from 'react';
-import { apiConfig } from '../config/api.config';
+import { apiFetch } from '../api/http';
 import syncManager from '../services/syncManager';
 
-const API_URL = apiConfig.baseUrl;
 const DEFAULT_COURSE = 'Wing Point Golf & Country Club';
 // The "hole" after 18: SimpleScorekeeper renders every hole as played and
 // shows the completion view once currentHole is past the last hole.
@@ -61,7 +60,7 @@ export default function useGameData(gameId) {
       setLoading(true);
       setError(null);
       setSyncError(null);
-      const response = await fetch(`${API_URL}/games/${gameId}/state`);
+      const response = await apiFetch(`/games/${gameId}/state`);
 
       if (!response.ok) {
         throw new Error('Failed to load game');

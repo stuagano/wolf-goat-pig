@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useAccessToken } from '../hooks/useAccessToken';
-import { apiConfig } from '../config/api.config';
+import { apiFetch } from '../api/http';
 import { useTheme } from '../theme/Provider';
 import useTeeTimes from '../hooks/useTeeTimes';
 import ClubPlayerSection from '../components/auth/ClubPlayerSection';
@@ -161,9 +161,7 @@ export const mapClubHistoryToStats = (history) => {
 
 export const fetchClubHistory = async (token) => {
   try {
-    const resp = await fetch(`${apiConfig.baseUrl}/players/me/history?recent_limit=5`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const resp = await apiFetch('/players/me/history?recent_limit=5', { token });
     if (!resp.ok) return null;
     return mapClubHistoryToStats(await resp.json());
   } catch {
@@ -196,9 +194,10 @@ function AccountPage() {
   const putVenmo = useCallback(async (token, handle) => {
     setVenmoStatus('saving');
     try {
-      const resp = await fetch(`${apiConfig.baseUrl}/players/me/venmo`, {
+      const resp = await apiFetch('/players/me/venmo', {
         method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        token,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ venmo_handle: handle }),
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -236,9 +235,7 @@ function AccountPage() {
     if (isAuthenticated) {
       getToken()
         .then(async (token) => {
-          const profileResp = await fetch(`${apiConfig.baseUrl}/players/me`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
+          const profileResp = await apiFetch('/players/me', { token });
           if (!profileResp.ok) throw new Error(`HTTP ${profileResp.status}`);
           const profile = await profileResp.json();
 
@@ -281,9 +278,10 @@ function AccountPage() {
     // Persist description to backend
     try {
       const token = await getToken();
-      const resp = await fetch(`${apiConfig.baseUrl}/players/me/description`, {
+      const resp = await apiFetch('/players/me/description', {
         method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        token,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ description: settings.description || '' }),
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);

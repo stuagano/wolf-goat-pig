@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
-
-const API_URL = apiConfig.baseUrl;
 
 // Helper function to safely serialize error details
 const formatErrorDetail = (detail) => {
@@ -77,7 +75,7 @@ const CourseImport = ({ onClose, onCourseImported }) => {
 
   const fetchImportSources = async () => {
     try {
-      const response = await fetch(`${API_URL}/courses/import/sources`);
+      const response = await apiFetch('/courses/import/sources');
       if (!response.ok) {
         throw new Error(`Failed to fetch import sources: ${response.status}`);
       }
@@ -118,7 +116,7 @@ const CourseImport = ({ onClose, onCourseImported }) => {
     setSuccess("");
 
     try {
-      const response = await authFetch(`${API_URL}/courses/import/preview`, {
+      const response = await authFetch('/courses/import/preview', {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -150,7 +148,7 @@ const CourseImport = ({ onClose, onCourseImported }) => {
     const formData = new FormData();
     formData.append("file", selectedFile);
 
-    return await authFetch(`${API_URL}/courses/import/file`, {
+    return await authFetch('/courses/import/file', {
       method: "POST",
       body: formData,
     });
@@ -158,7 +156,7 @@ const CourseImport = ({ onClose, onCourseImported }) => {
 
   // Extracted function for search-based import
   const handleSearchImport = async () => {
-    return await authFetch(`${API_URL}/courses/import/search`, {
+    return await authFetch('/courses/import/search', {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

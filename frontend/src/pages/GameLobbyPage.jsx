@@ -4,11 +4,10 @@ import { useTheme } from '../theme/Provider';
 import { useSheetSync } from '../context';
 import CommissionerChat from '../components/game/CommissionerChat';
 import TeeTossModal from '../components/game/TeeTossModal';
-import { apiConfig } from '../config/api.config';
+import { apiFetch } from '../api/http';
 import { useAuthenticatedFetch } from '../hooks/useAuthenticatedFetch';
 import { usePlayerProfile } from '../hooks/usePlayerProfile';
 
-const API_URL = apiConfig.baseUrl;
 
 function GameLobbyPage() {
   const theme = useTheme();
@@ -41,7 +40,7 @@ function GameLobbyPage() {
   useEffect(() => {
     const fetchLobby = async () => {
       try {
-        const response = await fetch(`${API_URL}/games/${gameId}/lobby`);
+        const response = await apiFetch(`/games/${gameId}/lobby`);
 
         if (!response.ok) {
           throw new Error('Game not found');
@@ -92,7 +91,7 @@ function GameLobbyPage() {
     setError('');
 
     try {
-      const response = await fetch(`${API_URL}/games/${gameId}/start`, {
+      const response = await apiFetch(`/games/${gameId}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
@@ -174,7 +173,7 @@ function GameLobbyPage() {
     setError('');
 
     try {
-      const response = await fetch(`${API_URL}/games/join/${lobby.join_code}`, {
+      const response = await apiFetch(`/games/join/${lobby.join_code}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -221,7 +220,7 @@ function GameLobbyPage() {
     setError('');
 
     try {
-      const response = await authenticatedFetch(`${API_URL}/games/${gameId}/players/${playerSlotId}`, {
+      const response = await authenticatedFetch(`/games/${gameId}/players/${playerSlotId}`, {
         method: 'DELETE'
       });
 
@@ -253,7 +252,7 @@ function GameLobbyPage() {
         ? { name: value }
         : { handicap: parseFloat(value) };
 
-      const response = await fetch(`${API_URL}${endpoint}`, {
+      const response = await apiFetch(endpoint, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
@@ -282,7 +281,7 @@ function GameLobbyPage() {
       // Map ordered players to their slot IDs
       const playerOrder = orderedPlayers.map(player => player.player_slot_id || player.id);
 
-      const response = await fetch(`${API_URL}/games/${gameId}/tee-order`, {
+      const response = await apiFetch(`/games/${gameId}/tee-order`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ player_order: playerOrder })

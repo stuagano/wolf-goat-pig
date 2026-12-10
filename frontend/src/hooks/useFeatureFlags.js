@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext, createContext, createElement } from 'react';
-import { apiConfig } from '../config/api.config';
+import { apiFetch } from '../api/http';
 import { FEATURE_DEFAULTS } from '../config/features';
 
 const FeaturesContext = createContext(FEATURE_DEFAULTS);
@@ -8,7 +8,7 @@ export function FeaturesProvider({ children }) {
   const [flags, setFlags] = useState(FEATURE_DEFAULTS);
 
   useEffect(() => {
-    fetch(`${apiConfig.baseUrl}/config/features`)
+    apiFetch('/config/features')
       .then((r) => r.json())
       .then((data) => {
         if (data?.features) setFlags({ ...FEATURE_DEFAULTS, ...data.features });
