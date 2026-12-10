@@ -21,12 +21,12 @@ from ..database import get_db
 from ..models import GamePlayerResult, GameRecord, GameStateModel, LegacyRound
 from ..utils.time import utc_now
 from .completed_game_service import round_played_at
+from .member_aliases import RETIRED_SHEET_SOURCE, SHEET_SOURCES
 from .round_identity import course_name, group_rounds, link_saved_cards, normalized, round_day
 from .spreadsheet_sync_service import PRIMARY_SHEET_ID, RoundResult, SpreadsheetSyncService
 
 logger = logging.getLogger(__name__)
 
-SHEET_SOURCES = {"primary_sheet", "writable_sheet"}
 DUPLICATE_WINDOW_DAYS = 6
 
 
@@ -304,7 +304,7 @@ class UnifiedDataService:
                 # Also skip retired writable_sheet rows from the prior season.
                 for r in (
                     db.query(LegacyRound)
-                    .filter(LegacyRound.status != "pending", LegacyRound.source != "writable_sheet")
+                    .filter(LegacyRound.status != "pending", LegacyRound.source != RETIRED_SHEET_SOURCE)
                     .all()
                 ):
                     unified = self._legacy_round_to_unified(r)
@@ -676,7 +676,7 @@ class UnifiedDataService:
 
         try:
             db = self._get_db()
-            status["deduplicated_total"] = db.query(LegacyRound).filter(LegacyRound.source != "writable_sheet").count()
+            status["deduplicated_total"] = db.query(LegacyRound).filter(LegacyRound.source != RETIRED_SHEET_SOURCE).count()
         except Exception:
             pass
 

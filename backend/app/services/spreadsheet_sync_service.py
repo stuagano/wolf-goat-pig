@@ -34,6 +34,7 @@ from datetime import datetime
 from typing import Any
 
 from ..observability.report import report_exception
+from .member_aliases import SHEET_SOURCES
 from .round_snapshot import SheetRound, SheetSnapshot, fetch_round_snapshot  # noqa: F401
 
 
@@ -110,9 +111,9 @@ def _refresh_legacy_history(db, *, expected_epoch):
             fresh = read_round_identity_config(tx)
             if fresh.mode != "legacy" or fresh.epoch != expected_epoch:
                 return held
-            tx.query(models.LegacyRound).filter(
-                models.LegacyRound.source.in_(["primary_sheet", "writable_sheet"])
-            ).delete(synchronize_session=False)
+            tx.query(models.LegacyRound).filter(models.LegacyRound.source.in_(SHEET_SOURCES)).delete(
+                synchronize_session=False
+            )
             stamp = utc_now().isoformat()
             for row in rounds:
                 tx.add(

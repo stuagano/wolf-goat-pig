@@ -50,7 +50,10 @@ ARCHIVE_NAME_ALIASES = {
     "jeff g": "Jeff Green",
 }
 
-SHEET_SOURCES = {"primary_sheet", "writable_sheet"}
+# The writable copy of the sheet is retired. Old rows keep this source and
+# live reads exclude them on purpose; nothing reads or writes that sheet now.
+RETIRED_SHEET_SOURCE = "writable_sheet"
+SHEET_SOURCES = {"primary_sheet", RETIRED_SHEET_SOURCE}
 
 
 def alias_map_for(source: str | None) -> dict[str, str] | None:

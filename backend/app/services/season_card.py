@@ -22,12 +22,10 @@ import json
 from dataclasses import dataclass
 from datetime import date
 from functools import cache
-from pathlib import Path
 from typing import Any
 
+from .historical_import import ARCHIVE_PATH
 from .unified_data_service import is_scored_round
-
-ARCHIVE_PATH = Path(__file__).resolve().parent.parent / "data" / "historical_rounds.json"
 
 SEASON_STARTS: tuple[tuple[str, date], ...] = (
     ("2017-2018", date(2017, 6, 21)),
