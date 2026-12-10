@@ -17,7 +17,6 @@
  */
 
 import { createNamespacedStorage } from '../utils/storage';
-import { apiConfig } from '../config/api.config';
 
 let authenticatedFetch = async () => { throw new Error('Sign in to sync scores'); };
 
@@ -361,7 +360,6 @@ export async function processQueue(options = {}) {
   };
 
   const updatedQueue = [];
-  const API_URL = apiConfig.baseUrl;
 
   for (const item of queue) {
     if (item.reviewRequired) { updatedQueue.push(item); continue; }
@@ -371,12 +369,12 @@ export async function processQueue(options = {}) {
       
       switch (item.type) {
         case 'scores':
-          url = `${API_URL}/games/${item.gameId}/scores`;
+          url = `/games/${item.gameId}/scores`;
           method = 'POST';
           body = JSON.stringify(toScoresPayload(item.payload));
           break;
         case 'complete-game':
-          url = `${API_URL}/games/${item.gameId}/complete${Number.isInteger(item.payload?.expected_epoch) ? `?expected_epoch=${item.payload.expected_epoch}` : ''}`;
+          url = `/games/${item.gameId}/complete${Number.isInteger(item.payload?.expected_epoch) ? `?expected_epoch=${item.payload.expected_epoch}` : ''}`;
           method = 'POST';
           body = JSON.stringify(item.payload || {});
           break;
@@ -672,14 +670,13 @@ export async function syncHoleData(gameId, holeQuarters, optionalDetails, curren
   }
 
   // Try to sync immediately
-  const API_URL = apiConfig.baseUrl;
   const requestId = newRequestId();
 
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), INTERACTIVE_TIMEOUT_MS);
 
-    const response = await authenticatedFetch(`${API_URL}/games/${gameId}/scores`, {
+    const response = await authenticatedFetch(`/games/${gameId}/scores`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

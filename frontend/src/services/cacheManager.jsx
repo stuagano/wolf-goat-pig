@@ -12,7 +12,9 @@ export let APP_VERSION = "0.1.1";
 export const BUILD_TIMESTAMP =
   import.meta.env.VITE_BUILD_TIME || new Date().toISOString();
 
-// Load version from version.json (generated at build time)
+// Load version from version.json (generated at build time).
+// Raw fetch on purpose: /version.json is a same-origin static asset on the
+// SPA host, not the WGP API, so it must not go through apiFetch.
 let versionLoaded = false;
 async function loadVersion() {
   if (versionLoaded) return;
