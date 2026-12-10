@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../theme/Provider';
 import useTeeTimes from '../../hooks/useTeeTimes';
 import BookingModal from './BookingModal';
+import { localISODate } from '../../utils/dates';
 
-const formatDate = (d) => d.toISOString().split('T')[0];
+const formatDate = (d) => localISODate(d);
 
 const ForeTeesTeeSheet = () => {
   const theme = useTheme();

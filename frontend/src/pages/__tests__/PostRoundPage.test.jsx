@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import PostRoundPage from '../PostRoundPage';
 import { postMyRound, fetchMyRounds, fetchPendingAttestations } from '../../services/rounds';
 
@@ -26,7 +27,7 @@ beforeEach(() => {
 });
 
 test('one submission posts individual results for all four players without attestation', async () => {
-  render(<PostRoundPage />);
+  render(<MemoryRouter><PostRoundPage /></MemoryRouter>);
   await screen.findByText('No posted rounds yet.');
   ['Jeff Smith', 'Bob Jones', 'Alice Park'].forEach(name => fireEvent.click(screen.getByRole('button', { name })));
   ['Stuart Gano', 'Jeff Smith', 'Bob Jones', 'Alice Park'].forEach((name, i) => {
@@ -46,13 +47,13 @@ test('one submission posts individual results for all four players without attes
 
 test('shows posted history without an attestation column', async () => {
   fetchMyRounds.mockResolvedValue([{ id: 1, date: '2026-10-04', score: 5, status: 'posted', foursome: ['Jeff Smith'] }]);
-  render(<PostRoundPage />);
+  render(<MemoryRouter><PostRoundPage /></MemoryRouter>);
   expect(await screen.findByText('Posted')).toBeInTheDocument();
   expect(screen.queryByRole('columnheader', { name: 'Attested By' })).not.toBeInTheDocument();
 });
 
 test('preserves a leading minus while typing and posts negative quarters', async () => {
-  render(<PostRoundPage />);
+  render(<MemoryRouter><PostRoundPage /></MemoryRouter>);
   await screen.findByText('No posted rounds yet.');
   fireEvent.click(screen.getByRole('button', { name: 'Jeff Smith' }));
   const score = screen.getByLabelText('Stuart Gano — quarters won/lost');
@@ -69,7 +70,7 @@ test('preserves a leading minus while typing and posts negative quarters', async
 
 test('keeps group results for correction when another player already posted', async () => {
   postMyRound.mockRejectedValue(Object.assign(new Error('Jeff Smith already has a posted result for that date'), { status: 409 }));
-  render(<PostRoundPage />);
+  render(<MemoryRouter><PostRoundPage /></MemoryRouter>);
   await screen.findByText('No posted rounds yet.');
   fireEvent.click(screen.getByRole('button', { name: 'Jeff Smith' }));
   fireEvent.change(screen.getByLabelText('Stuart Gano — quarters won/lost'), { target: { value: 5 } });
@@ -82,7 +83,7 @@ test('keeps group results for correction when another player already posted', as
 });
 
 test.each(['-', '1.5', 'abc', '1e2', '2147483648', '-2147483649'])('rejects invalid quarters %s', async (value) => {
-  render(<PostRoundPage />);
+  render(<MemoryRouter><PostRoundPage /></MemoryRouter>);
   await screen.findByText('No posted rounds yet.');
   fireEvent.click(screen.getByRole('button', { name: 'Jeff Smith' }));
   fireEvent.change(screen.getByLabelText('Stuart Gano — quarters won/lost'), { target: { value } });

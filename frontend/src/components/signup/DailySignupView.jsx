@@ -10,6 +10,7 @@ import AdminAddSignup from './AdminAddSignup';
 import AdminEditSignupTime from './AdminEditSignupTime';
 import DayTeeTimes from './DayTeeTimes';
 import { apiConfig } from '../../config/api.config';
+import { localISODate } from '../../utils/dates';
 
 const CLUB_PLAYER_ACCOUNT_PATH = '/account#club-player';
 
@@ -60,7 +61,7 @@ const DailySignupView = ({ selectedDate: initialDate, onBack }) => {
     const d = new Date(dateStr + 'T12:00:00');
     const daysSinceMonday = (d.getDay() + 6) % 7;
     d.setDate(d.getDate() - daysSinceMonday);
-    return d.toISOString().split('T')[0];
+    return localISODate(d);
   }, []);
 
   // Initialize dates
@@ -118,7 +119,7 @@ const DailySignupView = ({ selectedDate: initialDate, onBack }) => {
     for (let i = 0; i < 7; i++) {
       const d = new Date(currentWeekStart + 'T12:00:00');
       d.setDate(d.getDate() + i);
-      days.push(d.toISOString().split('T')[0]);
+      days.push(localISODate(d));
     }
     return days;
   };
@@ -154,14 +155,14 @@ const DailySignupView = ({ selectedDate: initialDate, onBack }) => {
   const navigateWeek = (direction) => {
     const d = new Date(currentWeekStart + 'T12:00:00');
     d.setDate(d.getDate() + (direction * 7));
-    const newWeekStart = d.toISOString().split('T')[0];
+    const newWeekStart = localISODate(d);
     if (newWeekStart < getMondayOfWeek(today)) return;
     setCurrentWeekStart(newWeekStart);
     // Select the same day-of-week in the new week
     const currentDayIndex = getWeekDays().indexOf(selectedDate);
     const newDate = new Date(newWeekStart + 'T12:00:00');
     newDate.setDate(newDate.getDate() + (currentDayIndex >= 0 ? currentDayIndex : 0));
-    const nextDate = newDate.toISOString().split('T')[0];
+    const nextDate = localISODate(newDate);
     setSelectedDate(nextDate < today ? today : nextDate);
   };
 

@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import html2canvas from 'html2canvas';
 import { useTheme } from '../../theme/Provider';
 import Scorecard from './Scorecard';
+import { localISODate } from '../../utils/dates';
 
 /**
  * Game completion view shown after all 18 holes are played
@@ -49,7 +50,7 @@ const GameCompletionView = ({ players, playerStandings, holeHistory, onNewGame, 
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `wolf-scorecard-${new Date().toISOString().split('T')[0]}.png`;
+        link.download = `wolf-scorecard-${localISODate()}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);

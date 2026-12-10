@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiConfig } from '../../config/api.config';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
+import { localISODate } from '../../utils/dates';
 
 const API_URL = apiConfig.baseUrl;
 
@@ -25,7 +26,7 @@ const GHINPostModal = ({ players, playedAt, onPosted, onSkip }) => {
   const [selectedTee, setSelectedTee] = useState(null);
 
   const [grossScore, setGrossScore] = useState('');
-  const [date, setDate] = useState(playedAt || new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(playedAt || localISODate());
 
   const [courseLoading, setCourseLoading] = useState(false);
   const [posting, setPosting] = useState(false);

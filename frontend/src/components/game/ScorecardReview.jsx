@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { flipSign, parseQuarter, computeHoleDeltas } from '../../utils/quarters';
+import { localISODate } from '../../utils/dates';
 import ScorecardPhotoZoom from './ScorecardPhotoZoom';
 
 /**
@@ -56,7 +57,7 @@ const ScorecardReview = ({ extraction, players, onConfirm, onCancel, mode = 'att
       ? pickedPlayers
       : extractedPlayers.map(ep => bestRosterMatch(ep.name)),
   );
-  const [playedAt, setPlayedAt] = useState(() => new Date().toISOString().slice(0, 10));
+  const [playedAt, setPlayedAt] = useState(() => localISODate());
 
   // Build initial running total state: { "playerIdx-hole": value }
   const initialValues = useMemo(() => {

@@ -122,7 +122,7 @@ def test_both_channels_once_and_second_session_readback(harness):
         notification = db.query(models.Notification).one()
         assert notification.player_profile_id == 7
         assert notification.notification_type == "round_conflict"
-        assert notification.data["path"] == "/rounds/reconciliation?issue=issue"
+        assert notification.data["path"] == "/round-reconciliation?issue=issue"
         assert notification.delivery_key
 
 

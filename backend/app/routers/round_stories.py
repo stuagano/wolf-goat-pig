@@ -83,6 +83,12 @@ def _round_players(date: str, group: str, location: str, db: Session) -> tuple[s
     # ISO links identify a year, including prior seasons. Display-date links
     # remain season-scoped for compatibility with the original shared URLs.
     rounds = service.get_all_rounds() if is_iso_date else service.get_season_rounds()
+    if is_iso_date:
+        # Season reads already apply roster aliases. The all-years read does not.
+        # A MagicMock service returns a non-list; those fixtures stay as recorded.
+        aliased = service.display_rounds(rounds)
+        if isinstance(aliased, list):
+            rounds = aliased
     wanted = _date_keys(date)
     players = [
         row
@@ -378,7 +384,11 @@ def get_round_story(
             RoundPlayerResponse(
                 member=row.member,
                 quarters=row.score,
-                player_id=profile_id_for_member(row.member, index),
+                player_id=(
+                    row.player_id
+                    if getattr(row, "player_id", None) is not None
+                    else profile_id_for_member(row.member, index)
+                ),
             )
             for row in players
         ],

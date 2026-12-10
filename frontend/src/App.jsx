@@ -18,6 +18,7 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import LoginButton from "./components/auth/LoginButton";
 import { OnboardingWrapper } from "./components/auth";
 import { HomePage, GameScorerPage, SimpleScorekeeperPage } from "./pages";
+import NotFoundPage, { LegacyReviewRedirect } from "./pages/NotFoundPage";
 import Navigation from "./components/ui/Navigation";
 import AppFooter from "./components/ui/AppFooter";
 import { BadgeNotificationManager } from "./components/game/BadgeNotification";
@@ -442,10 +443,11 @@ function App() {
               <Route path="/find-a-game" element={<FindAGamePage />} />
               <Route path="/players" element={<PlayersRosterPage />} />
               <Route path="/players/:playerId" element={<PlayerProfilePage />} />
+              <Route path="/rounds/reconciliation" element={<LegacyReviewRedirect />} />
               <Route path="/rounds/:date/:group" element={<RoundStoryPage />} />
               <Route path="/round-reconciliation" element={<RoundReconciliationPage />} />
               <Route path="/tee-times" element={<Navigate to="/signup" />} />
-              <Route path="*" element={<Navigate to="/" />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
             </Suspense>
             </ErrorBoundary>
