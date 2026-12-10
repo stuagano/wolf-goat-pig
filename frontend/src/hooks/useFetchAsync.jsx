@@ -16,16 +16,14 @@
  *
  * const fetchData = useCallback(async () => {
  *   return execute(
- *     () => fetch(`${API_URL}/data`),
+ *     () => apiFetch('/data'),
  *     'Fetch data'
  *   );
  * }, [execute]);
  */
 
 import { useState, useCallback, useRef } from 'react';
-import { apiConfig } from '../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch, readApiError } from '../api/http';
 
 /**
  * Custom hook for async fetch operations with standardized error handling
@@ -109,19 +107,8 @@ const useFetchAsync = (options = {}) => {
 
         // Check for HTTP errors
         if (!response.ok) {
-          let errorMessage = `${operationName} failed`;
-          let errorDetails = {};
-
-          try {
-            const errorData = await response.json();
-            errorMessage = errorData.detail || errorData.message || errorMessage;
-            errorDetails = errorData;
-          } catch {
-            // Response wasn't JSON, use status text
-            errorMessage = `${operationName} failed: ${response.status} ${response.statusText}`;
-          }
-
-          throw new FetchError(errorMessage, response.status, errorDetails);
+          const parsed = await readApiError(response, `${operationName} failed`);
+          throw new FetchError(parsed.message, response.status, parsed.details);
         }
 
         // Parse successful response
@@ -185,9 +172,8 @@ const useFetchAsync = (options = {}) => {
    * @returns {Promise<any>} The parsed response data
    */
   const get = useCallback(async (url, operationName = 'Fetch', options = {}) => {
-    const fullUrl = url.startsWith('http') ? url : `${API_URL}${url}`;
     return execute(
-      (signal) => fetch(fullUrl, { signal, ...options }),
+      (signal) => apiFetch(url, { signal, ...options }),
       operationName
     );
   }, [execute]);
@@ -202,9 +188,8 @@ const useFetchAsync = (options = {}) => {
    * @returns {Promise<any>} The parsed response data
    */
   const post = useCallback(async (url, data, operationName = 'Create', options = {}) => {
-    const fullUrl = url.startsWith('http') ? url : `${API_URL}${url}`;
     return execute(
-      (signal) => fetch(fullUrl, {
+      (signal) => apiFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...options.headers },
         body: JSON.stringify(data),
@@ -225,9 +210,8 @@ const useFetchAsync = (options = {}) => {
    * @returns {Promise<any>} The parsed response data
    */
   const put = useCallback(async (url, data, operationName = 'Update', options = {}) => {
-    const fullUrl = url.startsWith('http') ? url : `${API_URL}${url}`;
     return execute(
-      (signal) => fetch(fullUrl, {
+      (signal) => apiFetch(url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...options.headers },
         body: JSON.stringify(data),
@@ -248,9 +232,8 @@ const useFetchAsync = (options = {}) => {
    * @returns {Promise<any>} The parsed response data
    */
   const patch = useCallback(async (url, data, operationName = 'Update', options = {}) => {
-    const fullUrl = url.startsWith('http') ? url : `${API_URL}${url}`;
     return execute(
-      (signal) => fetch(fullUrl, {
+      (signal) => apiFetch(url, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', ...options.headers },
         body: JSON.stringify(data),
@@ -270,9 +253,8 @@ const useFetchAsync = (options = {}) => {
    * @returns {Promise<any>} The parsed response data
    */
   const del = useCallback(async (url, operationName = 'Delete', options = {}) => {
-    const fullUrl = url.startsWith('http') ? url : `${API_URL}${url}`;
     return execute(
-      (signal) => fetch(fullUrl, {
+      (signal) => apiFetch(url, {
         method: 'DELETE',
         signal,
         ...options

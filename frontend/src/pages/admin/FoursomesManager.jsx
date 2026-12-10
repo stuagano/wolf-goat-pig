@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '../../components/ui';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch, readApiError } from '../../api/http';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 import { upcomingSunday } from '../../utils/dates';
-
-const API_URL = apiConfig.baseUrl;
 
 const FoursomesManager = () => {
   const authFetch = useAuthenticatedFetch();
@@ -23,7 +21,7 @@ const FoursomesManager = () => {
   const checkExistingPairings = useCallback(async () => {
     if (!selectedDate) return;
     try {
-      const response = await fetch(`${API_URL}/pairings/${selectedDate}`);
+      const response = await apiFetch(`/pairings/${selectedDate}`);
       if (response.ok) {
         const data = await response.json();
         setExistingPairings(data.exists ? data : null);
@@ -45,20 +43,19 @@ const FoursomesManager = () => {
 
     try {
       const response = await authFetch(
-        `${API_URL}/pairings/${selectedDate}/generate?force=${force}&send_notifications=true`,
+        `/pairings/${selectedDate}/generate?force=${force}&send_notifications=true`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' }
         }
       );
 
-      const data = await response.json();
-
       if (response.ok) {
-        setResult(data);
+        setResult(await response.json());
         checkExistingPairings();
       } else {
-        setError(data.detail || 'Failed to generate foursomes');
+        const parsed = await readApiError(response, 'Failed to generate foursomes');
+        setError(parsed.message);
       }
     } catch (err) {
       setError('Network error: ' + err.message);
@@ -71,7 +68,7 @@ const FoursomesManager = () => {
     if (!window.confirm('Are you sure you want to delete these foursomes?')) return;
 
     try {
-      const response = await authFetch(`${API_URL}/pairings/${selectedDate}`, {
+      const response = await authFetch(`/pairings/${selectedDate}`, {
         method: 'DELETE'
       });
 
@@ -79,8 +76,8 @@ const FoursomesManager = () => {
         setExistingPairings(null);
         setResult(null);
       } else {
-        const data = await response.json();
-        setError(data.detail || 'Failed to delete');
+        const parsed = await readApiError(response, 'Failed to delete');
+        setError(parsed.message);
       }
     } catch (err) {
       setError('Network error: ' + err.message);
@@ -93,18 +90,18 @@ const FoursomesManager = () => {
     setResult(null);
 
     try {
-      const response = await authFetch(`${API_URL}/pairings/run-saturday-job`, {
+      const response = await authFetch('/pairings/run-saturday-job', {
         method: 'POST'
       });
 
-      const data = await response.json();
-
       if (response.ok) {
+        const data = await response.json();
         setResult(data);
         setSelectedDate(data.game_date);
         checkExistingPairings();
       } else {
-        setError(data.detail || 'Failed to run Saturday job');
+        const parsed = await readApiError(response, 'Failed to run Saturday job');
+        setError(parsed.message);
       }
     } catch (err) {
       setError('Network error: ' + err.message);
