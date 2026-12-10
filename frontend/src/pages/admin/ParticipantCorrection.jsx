@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Card } from '../../components/ui';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
-import { apiConfig } from '../../config/api.config';
 
 const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-lg';
 const buttonClass = 'px-4 py-2 bg-blue-600 text-white rounded-lg disabled:opacity-50';
@@ -20,7 +19,7 @@ export default function ParticipantCorrection() {
   const [requestKey, setRequestKey] = useState('');
 
   const jsonRequest = async (path, options) => {
-    const response = await request(`${apiConfig.baseUrl}${path}`, options);
+    const response = await request(path, options);
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Correction refused. Preview again.');
     return data;

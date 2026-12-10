@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
 import "./DatabaseMigrations.css";
-import { apiConfig } from "../../config/api.config";
+import { apiFetch } from "../../api/http";
 
 const DatabaseMigrations = () => {
   const [status, setStatus] = useState(null);
@@ -12,8 +12,6 @@ const DatabaseMigrations = () => {
   );
   const [logs, setLogs] = useState([]);
   const { user } = useAuth0();
-
-  const API_URL = apiConfig.baseUrl;
 
   const addLog = (message, type = "info") => {
     const timestamp = new Date().toLocaleTimeString();
@@ -30,7 +28,7 @@ const DatabaseMigrations = () => {
     setError(null);
 
     try {
-      const response = await fetch(`${API_URL}/migrations/status`, {
+      const response = await apiFetch('/migrations/status', {
         headers: {
           "X-Admin-Key": adminKey,
         },
@@ -69,8 +67,8 @@ const DatabaseMigrations = () => {
     setError(null);
 
     try {
-      const response = await fetch(
-        `${API_URL}/migrations/run?migration_name=${migrationName}`,
+      const response = await apiFetch(
+        `/migrations/run?migration_name=${migrationName}`,
         {
           method: "POST",
           headers: {
@@ -118,7 +116,7 @@ const DatabaseMigrations = () => {
     setError(null);
 
     try {
-      const response = await fetch(`${API_URL}/migrations/run-all`, {
+      const response = await apiFetch('/migrations/run-all', {
         method: "POST",
         headers: {
           "X-Admin-Key": adminKey,
