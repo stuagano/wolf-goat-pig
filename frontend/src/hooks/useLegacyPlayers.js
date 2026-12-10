@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiConfig } from "../config/api.config";
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from "../api/http";
 
 export const useLegacyPlayers = () => {
   const [players, setPlayers] = useState([]);
@@ -15,7 +13,7 @@ export const useLegacyPlayers = () => {
       setLoading(true);
       setError("");
       try {
-        const response = await fetch(`${API_URL}/legacy-players`);
+        const response = await apiFetch('/legacy-players');
         if (!response.ok) {
           throw new Error("Failed to fetch player list");
         }

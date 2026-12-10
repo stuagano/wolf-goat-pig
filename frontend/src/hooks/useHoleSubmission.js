@@ -6,8 +6,6 @@
 // Takes one ctx object (the closure surface is ~50 identifiers); destructured
 // immediately so every function body is byte-identical to the original.
 
-import { apiConfig } from "../config/api.config";
-import { fetchJson } from "../services/fetchJson";
 import { upsertHole } from "../utils/holeHistory";
 import { parseQuarter } from "../utils/quarters";
 import {
@@ -16,8 +14,6 @@ import {
   standingsFromHistory,
   validateHoleQuarters,
 } from "../utils/holeRules";
-
-const API_URL = apiConfig.baseUrl;
 
 const createPlayerMap = (players, getValue) =>
   Object.fromEntries(players.map((p) => [p.id, getValue(p)]));

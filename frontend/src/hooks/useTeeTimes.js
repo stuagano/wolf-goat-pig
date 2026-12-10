@@ -1,12 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
-import { useAuth0 } from '@auth0/auth0-react';
-import { acquireAccessToken, apiTokenOptions } from '../services/authToken';
-import { apiConfig } from '../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { useAuthenticatedFetch } from './useAuthenticatedFetch';
 
 const useTeeTimes = () => {
-  const { getAccessTokenSilently } = useAuth0();
   const [teeTimes, setTeeTimes] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -20,17 +15,7 @@ const useTeeTimes = () => {
   const clearError = useCallback(() => setError(null), []);
   const clearBookingError = useCallback(() => setBookingError(null), []);
 
-  const authFetch = useCallback(async (url, options = {}) => {
-    const token = await acquireAccessToken(getAccessTokenSilently, apiTokenOptions);
-    const fullUrl = url.startsWith('http') ? url : `${API_URL}${url}`;
-    return fetch(fullUrl, {
-      ...options,
-      headers: {
-        ...options.headers,
-        Authorization: `Bearer ${token}`,
-      },
-    });
-  }, [getAccessTokenSilently]);
+  const authFetch = useAuthenticatedFetch();
 
   const resolvePendingConfirm = useCallback((approved) => {
     const resolver = confirmResolverRef.current;

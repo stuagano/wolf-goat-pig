@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiConfig } from "../config/api.config";
 import { useAuthenticatedFetch } from "./useAuthenticatedFetch";
-
-const API_URL = apiConfig.baseUrl;
 
 /**
  * The round's card status from GET /games/{id}/card:
@@ -20,7 +17,7 @@ export default function useRoundCard(gameId) {
       return undefined;
     }
     let ignore = false;
-    authenticatedFetch(`${API_URL}/games/${gameId}/card`)
+    authenticatedFetch(`/games/${gameId}/card`)
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null) // signed out: view-only
       .then((data) => {

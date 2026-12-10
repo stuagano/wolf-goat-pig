@@ -1,7 +1,5 @@
 import { useState, useCallback } from 'react';
-import { apiConfig } from '../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../api/http';
 
 /**
  * Hook for performing shot range analysis
@@ -15,7 +13,7 @@ export const useShotAnalysis = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_URL}/wgp/shot-range-analysis`, {
+      const response = await apiFetch('/wgp/shot-range-analysis', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

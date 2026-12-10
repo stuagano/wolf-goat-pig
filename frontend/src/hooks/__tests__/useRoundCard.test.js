@@ -19,7 +19,7 @@ describe('useRoundCard', () => {
     authFetch.mockReturnValueOnce(ok(CARD));
     const { result } = renderHook(() => useRoundCard('g1'));
     await waitFor(() => expect(result.current.card).toEqual(CARD));
-    expect(authFetch).toHaveBeenCalledWith('http://test-api/games/g1/card');
+    expect(authFetch).toHaveBeenCalledWith('/games/g1/card');
   });
 
   test('is null when the request rejects (signed out)', async () => {
