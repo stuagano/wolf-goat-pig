@@ -1,15 +1,13 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import LegacyNameSelector from "../auth/LegacyNameSelector";
 import { useLegacyPlayers } from "../../hooks/useLegacyPlayers";
 import { usePlayerProfile } from "../../hooks/usePlayerProfile";
 import { useAccessToken } from "../../hooks/useAccessToken";
 import { postMyRound } from "../../services/rounds";
+import { localISODate } from "../../utils/dates";
 
-const todayLocalDate = () => {
-  const now = new Date();
-  const offsetMs = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
-};
+const todayLocalDate = () => localISODate();
 
 // iOS Smart Punctuation turns "--" into an em dash, and a long-press on the
 // hyphen key offers an en dash; pasted values may carry a Unicode minus.
@@ -161,7 +159,7 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
         request.current = { fingerprint, key: crypto.randomUUID() };
       }
       const posted = await postMyRound(getToken, payload, request.current.key);
-      setRoundLink(posted.game_id ? `/game/${posted.game_id}` : '/rounds/reconciliation');
+      setRoundLink(posted.game_id ? `/game/${posted.game_id}` : '/round-reconciliation');
       request.current = null;
       setSubmitState({
         loading: false,
@@ -336,7 +334,7 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
           </div>
         )}
         {submitState.success && <div className="pr-alert success">{submitState.success}
-          {roundLink && <><a href={roundLink}>Open round / review</a>
+          {roundLink && <><Link to={roundLink}>Open round / review</Link>
             <button type="button" onClick={() => navigator.clipboard.writeText(`${window.location.origin}${roundLink}`)}>Copy link</button></>}
         </div>}
 

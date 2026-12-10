@@ -182,7 +182,7 @@ def _path(issue):
     return (
         f"/game/{quote(issue.game_id, safe='')}"
         if issue.game_id
-        else f"/rounds/reconciliation?issue={quote(issue.id, safe='')}"
+        else f"/round-reconciliation?issue={quote(issue.id, safe='')}"
     )
 
 

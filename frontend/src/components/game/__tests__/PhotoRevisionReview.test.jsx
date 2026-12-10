@@ -1,6 +1,7 @@
 import React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import ScorecardPhoto from '../ScorecardPhoto';
 const fetcher = vi.fn();
 vi.mock('../../../hooks/useAuthenticatedFetch', () => ({ useAuthenticatedFetch: () => fetcher }));
@@ -11,7 +12,7 @@ it('stale attach keeps edited payload and key across reload; explicit reload/rev
   fetcher.mockResolvedValueOnce(new Response(JSON.stringify({ revision: 4, hole_history: [] })))
     .mockResolvedValueOnce(new Response(JSON.stringify({ detail: { code: 'stale_round', revision: 5, issue_ids: [] } }), { status: 409 }));
   const props = { gameId: 'round', players, onSaved: vi.fn(), onCancel: vi.fn(), initialStage: 'review', initialExtraction: extraction };
-  const view = render(<ScorecardPhoto {...props} />);
+  const view = render(<MemoryRouter><ScorecardPhoto {...props} /></MemoryRouter>);
   fireEvent.change(screen.getByLabelText('One hole 18 running total'), { target: { value: '2' } });
   fireEvent.change(screen.getByLabelText('Two hole 18 running total'), { target: { value: '-2' } });
   fireEvent.click(screen.getByRole('button', { name: /Confirm/ }));
@@ -20,7 +21,7 @@ it('stale attach keeps edited payload and key across reload; explicit reload/rev
   const originalKey = fetcher.mock.calls[1][1].headers['Idempotency-Key'];
   expect(originalKey).toBeTruthy();
   view.unmount();
-  render(<ScorecardPhoto {...props} />);
+  render(<MemoryRouter><ScorecardPhoto {...props} /></MemoryRouter>);
   expect(fetcher).toHaveBeenCalledTimes(2);
   fetcher.mockResolvedValueOnce(new Response(JSON.stringify({ revision: 5, hole_history: [] })));
   fireEvent.click(screen.getByRole('button', { name: /Reload accepted round/ }));

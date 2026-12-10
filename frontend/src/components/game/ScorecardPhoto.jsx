@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import ScorecardCapture from './ScorecardCapture';
 import ScorecardReview from './ScorecardReview';
 import GHINPostModal from './GHINPostModal';
@@ -6,6 +7,7 @@ import { apiConfig } from '../../config/api.config';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 import { preprocessScorecardImage, downscaleToBase64 } from '../../utils/scorecardImage';
 import { readDraft, keepDraft, clearDraft, extractionFromQuarters } from './roundWriteDraft';
+import { localISODate } from '../../utils/dates';
 
 const API_URL = apiConfig.baseUrl;
 
@@ -283,7 +285,7 @@ const ScorecardPhoto = ({
 
   if (stage === 'conflict') {
     return <div role="alert"><p>{errorMsg}</p><p>{photoWarning}</p>
-      <a href={gameId ? `/game/${gameId}` : '/rounds/reconciliation'}>Open review / reload round</a>
+      <Link to={gameId ? `/game/${gameId}` : '/round-reconciliation'}>Open review / reload round</Link>
       {held && <button onClick={reloadAccepted}>Reload accepted round and reapply my retained edits</button>}
       <button onClick={onCancel}>Close</button></div>;
   }
@@ -292,7 +294,7 @@ const ScorecardPhoto = ({
     return (
       <><p role="status">{photoWarning}</p><GHINPostModal
         players={players}
-        playedAt={new Date().toISOString().slice(0, 10)}
+        playedAt={localISODate()}
         onPosted={() => onSaved(savedQuarters)}
         onSkip={() => onSaved(savedQuarters)}
       /></>

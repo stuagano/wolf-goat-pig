@@ -6,6 +6,7 @@ import { FORETEES_ENABLED } from '../../config/features';
 import BookingModal from '../foretees/BookingModal';
 import { api } from '../../api/client';
 import { errorDetail } from '../../api/http';
+import { localISODate } from '../../utils/dates';
 
 const dayNamesFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -17,7 +18,7 @@ const getNextDateForDay = (dayOfWeek) => {
   if (daysUntil < 0) daysUntil += 7;
   const d = new Date(today);
   d.setDate(today.getDate() + daysUntil);
-  return d.toISOString().split('T')[0];
+  return localISODate(d);
 };
 
 const parseTimeToMinutes = (timeStr) => {

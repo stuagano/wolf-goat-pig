@@ -5,16 +5,10 @@ import { acquireAccessToken, apiTokenOptions } from '../../services/authToken';
 import { api } from '../../api/client';
 import { errorDetail } from '../../api/http';
 import { apiConfig } from '../../config/api.config';
+import { getNextSunday, localISODate } from '../../utils/dates';
 
 function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function getNextSunday() {
-  const d = new Date();
-  const day = d.getDay();
-  if (day !== 0) d.setDate(d.getDate() + (7 - day));
-  return d.toISOString().slice(0, 10);
+  return localISODate();
 }
 
 function formatDate(isoDate) {

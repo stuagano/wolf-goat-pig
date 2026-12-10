@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '../../components/ui';
 import { apiConfig } from '../../config/api.config';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
+import { upcomingSunday } from '../../utils/dates';
 
 const API_URL = apiConfig.baseUrl;
 
@@ -13,13 +14,9 @@ const FoursomesManager = () => {
   const [error, setError] = useState('');
   const [existingPairings, setExistingPairings] = useState(null);
 
-  // Get next Sunday as default
+  // Next Sunday. A Sunday evening stays next week, on the local calendar.
   useEffect(() => {
-    const today = new Date();
-    const daysUntilSunday = (7 - today.getDay()) % 7 || 7;
-    const nextSunday = new Date(today);
-    nextSunday.setDate(today.getDate() + daysUntilSunday);
-    setSelectedDate(nextSunday.toISOString().split('T')[0]);
+    setSelectedDate(upcomingSunday());
   }, []);
 
   // Check for existing pairings

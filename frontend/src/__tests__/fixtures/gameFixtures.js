@@ -1,3 +1,5 @@
+import { localISODate } from '../../utils/dates';
+
 /**
  * Test fixtures for Wolf Goat Pig game testing
  * 
@@ -719,7 +721,7 @@ export const testUtils = {
       currentValue = Math.max(0, currentValue);
       
       data.push({
-        date: date.toISOString().split('T')[0],
+        date: localISODate(date),
         value: Math.round(currentValue * 100) / 100
       });
     }

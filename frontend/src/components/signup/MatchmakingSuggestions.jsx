@@ -7,6 +7,7 @@ import { api } from '../../api/client';
 import { useAuth0 } from '@auth0/auth0-react';
 import { acquireAccessToken, apiTokenOptions } from '../../services/authToken';
 import { usePlayerProfile } from '../../hooks/usePlayerProfile';
+import { localISODate } from '../../utils/dates';
 
 // Get the next occurrence of a day-of-week (0=Mon, 6=Sun)
 const getNextDateForDay = (dayOfWeek) => {
@@ -16,7 +17,7 @@ const getNextDateForDay = (dayOfWeek) => {
   if (daysUntil < 0) daysUntil += 7;
   const d = new Date(today);
   d.setDate(today.getDate() + daysUntil);
-  return d.toISOString().split('T')[0];
+  return localISODate(d);
 };
 
 // Parse "4:30 PM" or "07:30" to minutes since midnight
