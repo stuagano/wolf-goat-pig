@@ -3,6 +3,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { useTheme } from '../../../theme/Provider';
+import { formatQuarters } from '../../../utils/quarters';
 import { calculateTotals, displayName, isHumanPlayer } from './scorecardUtils';
 
 const StandingsView = ({ players, holeHistory, captainId }) => {
@@ -36,7 +37,7 @@ const StandingsView = ({ players, holeHistory, captainId }) => {
                 {playerName} {isCaptain && '⭐'}
               </div>
               <div style={{ fontSize: 24, fontWeight: 'bold', color: totals.total >= 0 ? theme.colors.success : theme.colors.error }}>
-                {totals.total > 0 ? '+' : ''}{totals.total}q
+                {formatQuarters(totals.total)}q
               </div>
               <div style={{ fontSize: 12, color: theme.colors.textSecondary }}>
                 Hdcp: {playerHandicap}

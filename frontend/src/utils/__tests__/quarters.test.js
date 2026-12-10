@@ -4,6 +4,7 @@ import {
   normalizeQuarterInput,
   flipSign,
   isNegativeInput,
+  formatQuarters,
 } from '../quarters';
 
 describe('parseQuarter', () => {
@@ -79,5 +80,17 @@ describe('isNegativeInput', () => {
     expect(isNegativeInput('')).toBe(false);
     expect(isNegativeInput('2')).toBe(false);
     expect(isNegativeInput(0)).toBe(false);
+  });
+});
+
+describe('formatQuarters', () => {
+  test('shows zero as 0 and puts a plus on positive values', () => {
+    expect(formatQuarters(0)).toBe('0');
+    expect(formatQuarters(5)).toBe('+5');
+    expect(formatQuarters(124)).toBe('+124');
+    expect(formatQuarters(-3)).toBe('-3');
+    expect(formatQuarters(-100)).toBe('-100');
+    expect(formatQuarters(null)).toBe('Not recorded');
+    expect(formatQuarters(undefined)).toBe('Not recorded');
   });
 });

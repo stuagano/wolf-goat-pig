@@ -14,6 +14,8 @@ from ..models import PlayerProfile, RoundComment, RoundReaction
 from ..services.auth_service import get_current_auth0_user, get_current_user
 from ..services.player_name_index import profile_id_for_member, profile_ids_by_member
 from ..services.round_cutover import guard_writer
+from ..services.round_identity import course_name
+from ..services.round_lookup import course_keys, discussion_location, foursome_players, shown_location
 from ..services.round_social import _date_keys, _notify_site_of_comment
 from ..services.unified_data_service import get_unified_data_service
 from ..utils.admin_auth import admin_role
@@ -90,13 +92,13 @@ def _round_players(date: str, group: str, location: str, db: Session) -> tuple[s
         if isinstance(aliased, list):
             rounds = aliased
     wanted = _date_keys(date)
-    players = [
+    candidates = [
         row
         for row in rounds
         if (row.date_sortable == date if is_iso_date else row.date_sortable in wanted or row.date in wanted)
         and row.group == group
-        and (row.location or "") == location
     ]
+    players = foursome_players(candidates, location)
     if not players:
         raise HTTPException(status_code=404, detail="Round not found")
     return players[0].date, players
@@ -121,25 +123,33 @@ def _reaction_buckets(rows, viewer_id: int | None) -> list[RoundReactionResponse
     return list(grouped.values())
 
 
-def _load_reactions(date: str, group: str, location: str, db: Session):
-    return (
+def _course_filter(courses: str | set[str]) -> set[str]:
+    raw = {courses} if isinstance(courses, str) else set(courses)
+    return {course_name(item) for item in raw}
+
+
+def _load_reactions(date: str, group: str, courses: str | set[str], db: Session):
+    keys = _course_filter(courses)
+    rows = (
         db.query(RoundReaction, PlayerProfile.name)
         .join(PlayerProfile, PlayerProfile.id == RoundReaction.profile_id)
         .filter(
             RoundReaction.round_date == date,
             RoundReaction.round_group == group,
-            RoundReaction.location == location,
         )
         .order_by(RoundReaction.created_at.asc(), RoundReaction.id.asc())
         .all()
     )
+    if not isinstance(rows, list):
+        return []
+    return [row for row in rows if course_name(row[0].location or "") in keys]
 
 
 def _reactions(
-    date: str, group: str, location: str, db: Session, viewer_id: int | None = None
+    date: str, group: str, courses: str | set[str], db: Session, viewer_id: int | None = None
 ) -> list[RoundReactionResponse]:
     """Emoji on the round itself, not on a comment."""
-    rows = [row for row in _load_reactions(date, group, location, db) if row[0].comment_id is None]
+    rows = [row for row in _load_reactions(date, group, courses, db) if row[0].comment_id is None]
     return _reaction_buckets(rows, viewer_id)
 
 
@@ -147,19 +157,22 @@ def _comment_reactions(rows, comment_id: int, viewer_id: int | None) -> list[Rou
     return _reaction_buckets([row for row in rows if row[0].comment_id == comment_id], viewer_id)
 
 
-def _comments(date: str, group: str, location: str, db: Session) -> list[RoundCommentResponse]:
+def _comments(date: str, group: str, courses: str | set[str], db: Session) -> list[RoundCommentResponse]:
+    keys = _course_filter(courses)
     rows = (
         db.query(RoundComment, PlayerProfile.name)
         .join(PlayerProfile, PlayerProfile.id == RoundComment.author_profile_id)
         .filter(
             RoundComment.round_date == date,
             RoundComment.round_group == group,
-            RoundComment.location == location,
         )
         .order_by(RoundComment.created_at.asc(), RoundComment.id.asc())
         .all()
     )
-    reactions = _load_reactions(date, group, location, db)
+    if not isinstance(rows, list):
+        rows = []
+    rows = [row for row in rows if course_name(row[0].location or "") in keys]
+    reactions = _load_reactions(date, group, keys, db)
     return [
         RoundCommentResponse(
             id=comment.id,
@@ -374,10 +387,11 @@ def get_round_story(
     # one game. Only expose a card when every result identifies the same one.
     game_ids = {row.game_id for row in players}
     game_id = next(iter(game_ids)) if len(game_ids) == 1 else None
+    keys = course_keys(players)
     return RoundStoryResponse(
         date=shown_date,
         date_sortable=key,
-        location=location,
+        location=shown_location(players, location),
         group=group,
         game_id=game_id,
         players=[
@@ -392,8 +406,8 @@ def get_round_story(
             )
             for row in players
         ],
-        comments=_comments(key, group, location, db),
-        reactions=_reactions(key, group, location, db),
+        comments=_comments(key, group, keys, db),
+        reactions=_reactions(key, group, keys, db),
     )
 
 
@@ -420,7 +434,7 @@ def add_round_comment(
     comment = RoundComment(
         round_date=key,
         round_group=group,
-        location=location,
+        location=discussion_location(players, location),
         author_profile_id=current_user.id,
         body=payload.body.strip(),
         created_at=utc_now().isoformat(),
@@ -464,6 +478,22 @@ def _toggle_reaction(
         .first()
     )
     if existing is None:
+        # A comment stored as "Wing Point" still matches the long course name.
+        candidates = (
+            db.query(RoundReaction)
+            .filter(
+                RoundReaction.round_date == date,
+                RoundReaction.round_group == group,
+                RoundReaction.comment_id == comment_id,
+                RoundReaction.profile_id == current_user.id,
+                RoundReaction.emoji == emoji,
+            )
+            .all()
+        )
+        wanted = course_name(location)
+        if isinstance(candidates, list):
+            existing = next((row for row in candidates if course_name(row.location or "") == wanted), None)
+    if existing is None:
         db.add(
             RoundReaction(
                 round_date=date,
@@ -503,5 +533,6 @@ def toggle_round_reaction(
         return uuid_reaction(game_id, payload, current_user, db)
     _shown_date, players = _round_players(date, group, location, db)
     key = players[0].date_sortable
-    _toggle_reaction(key, group, location, emoji, None, current_user, db)
-    return _reactions(key, group, location, db, viewer_id=current_user.id)
+    place = discussion_location(players, location)
+    _toggle_reaction(key, group, place, emoji, None, current_user, db)
+    return _reactions(key, group, course_keys(players), db, viewer_id=current_user.id)

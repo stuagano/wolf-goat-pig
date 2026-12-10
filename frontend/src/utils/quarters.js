@@ -102,3 +102,12 @@ export function computeHoleDeltas(runningTotals) {
   }
   return deltas;
 }
+
+/** Recorded quarters. Zero is 0. A positive total keeps its plus sign. */
+export function formatQuarters(value, missing = 'Not recorded') {
+  if (value == null || value === '') return missing;
+  const number = Number(value);
+  if (!Number.isFinite(number)) return missing;
+  const shown = Object.is(number, -0) ? 0 : number;
+  return `${shown > 0 ? '+' : ''}${shown}`;
+}

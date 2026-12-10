@@ -6,39 +6,9 @@ import { FORETEES_ENABLED } from '../../config/features';
 import BookingModal from '../foretees/BookingModal';
 import { api } from '../../api/client';
 import { errorDetail } from '../../api/http';
-import { localISODate } from '../../utils/dates';
+import { formatDateDisplay, getNextDateForDay, parseTimeToMinutes } from './matchDates';
 
 const dayNamesFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-// Get the next occurrence of a day-of-week (0=Mon, 6=Sun)
-const getNextDateForDay = (dayOfWeek) => {
-  const today = new Date();
-  const todayDay = (today.getDay() + 6) % 7;
-  let daysUntil = dayOfWeek - todayDay;
-  if (daysUntil < 0) daysUntil += 7;
-  const d = new Date(today);
-  d.setDate(today.getDate() + daysUntil);
-  return localISODate(d);
-};
-
-const parseTimeToMinutes = (timeStr) => {
-  if (!timeStr) return 0;
-  const ampm = timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
-  if (ampm) {
-    let h = parseInt(ampm[1]);
-    const m = parseInt(ampm[2]);
-    if (ampm[3].toUpperCase() === 'PM' && h !== 12) h += 12;
-    if (ampm[3].toUpperCase() === 'AM' && h === 12) h = 0;
-    return h * 60 + m;
-  }
-  const h24 = timeStr.match(/(\d+):(\d+)/);
-  return h24 ? parseInt(h24[1]) * 60 + parseInt(h24[2]) : 0;
-};
-
-const formatDateDisplay = (dateStr) => {
-  const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-};
 
 const MyMatches = () => {
   const navigate = useNavigate();

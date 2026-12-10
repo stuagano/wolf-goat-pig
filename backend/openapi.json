@@ -4617,7 +4617,7 @@
         "type": "object"
       },
       "PublicProfileStats": {
-        "description": "games_played and total_earnings match the current-season history_summary. Other fields are stored detail.",
+        "description": "Current-season rounds: played, won, and quarters.\n\n``solo_wins`` is not here. Sheet and archive rows do not record a wolf-bet\nsolo, so the stored counter is not that number. The admin statistics\nresponse still carries the hole-level field.",
         "properties": {
           "games_played": {
             "default": 0,
@@ -4638,18 +4638,6 @@
             "default": 0,
             "title": "Known Participation Count",
             "type": "integer"
-          },
-          "solo_wins": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": 0,
-            "title": "Solo Wins"
           },
           "total_earnings": {
             "default": 0.0,

@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { flipSign, parseQuarter, computeHoleDeltas } from '../../utils/quarters';
+import { flipSign, parseQuarter, computeHoleDeltas, formatQuarters } from '../../utils/quarters';
 import { localISODate } from '../../utils/dates';
 import ScorecardPhotoZoom from './ScorecardPhotoZoom';
 
@@ -320,7 +320,7 @@ const ScorecardReview = ({ extraction, players, onConfirm, onCancel, mode = 'att
       {isNewRound && totalsMode && totalsSum !== 0 && (
         <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 text-sm text-amber-800">
           ⚠️ Heads up — the totals don't add up to 0 (they should in a zero-sum game), but you can still save.
-          <span className="font-semibold ml-1">Off by {totalsSum > 0 ? '+' : ''}{totalsSum}.</span>
+          <span className="font-semibold ml-1">Off by {formatQuarters(totalsSum)}.</span>
         </div>
       )}
 
@@ -333,7 +333,7 @@ const ScorecardReview = ({ extraction, players, onConfirm, onCancel, mode = 'att
             : "⚠️ Holes not balanced (must sum to 0): "}
           {unbalancedHoles.map(h => (
             <span key={h} className="font-semibold ml-1">
-              #{h} (off by {holeBalance[h] > 0 ? '+' : ''}{holeBalance[h]})
+              #{h} (off by {formatQuarters(holeBalance[h])})
             </span>
           ))}
         </div>

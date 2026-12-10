@@ -11,7 +11,32 @@ from sqlalchemy.orm import Session
 from ..models import PlayerProfile, PlayerStatistics
 from .canonical_round_reads import canonical_mode
 from .player_name_index import profile_id_for_member, profile_ids_by_member
+from .round_identity import course_name
 from .unified_data_service import get_unified_data_service, is_scored_round
+
+
+def _foursome_key(row: Any) -> tuple[str, str, str]:
+    return (
+        getattr(row, "date_sortable", None) or "",
+        getattr(row, "group", None) or "",
+        course_name(getattr(row, "location", None) or ""),
+    )
+
+
+def games_won_in(player_rounds: list[Any], season_rounds: list[Any]) -> int:
+    """Rounds where this score is the most quarters in its foursome. Ties each win."""
+    best: dict[tuple[str, str, str], float] = {}
+    for row in season_rounds:
+        if not is_scored_round(row):
+            continue
+        key = _foursome_key(row)
+        score = float(row.score)
+        current = best.get(key)
+        if current is None or score > current:
+            best[key] = score
+    return sum(
+        1 for row in player_rounds if _foursome_key(row) in best and float(row.score) == best[_foursome_key(row)]
+    )
 
 
 def scored_round_totals(db: Session, player_id: int) -> dict[str, Any] | None:
@@ -26,12 +51,15 @@ def scored_round_totals(db: Session, player_id: int) -> dict[str, Any] | None:
         lookup = (player.legacy_name or player.name or "").strip()
         rounds = service.get_player_history(lookup) if lookup else []
     scored = [row for row in rounds if is_scored_round(row)]
+    # The same season list the history came from, so a recorded alias is a win
+    # on the roster name and a second course that day is a different foursome.
     return {
         "games_played": len(scored),
         "scored_round_count": len(scored),
         "total_earnings": float(sum(row.score for row in scored)) if scored else 0.0,
         "known_participation_count": len(rounds),
         "incomplete_round_count": len(rounds) - len(scored),
+        "games_won": games_won_in(scored, service._stats_rounds()),
     }
 
 
@@ -41,6 +69,7 @@ def apply_scored_totals(response: Any, totals: dict[str, Any]) -> Any:
     response.total_earnings = totals["total_earnings"]
     response.known_participation_count = totals["known_participation_count"]
     response.incomplete_round_count = totals["incomplete_round_count"]
+    response.games_won = totals["games_won"]
     return response
 
 

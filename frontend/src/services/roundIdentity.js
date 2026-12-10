@@ -1,4 +1,5 @@
 import { apiConfig } from '../config/api.config';
+export { formatQuarters } from '../utils/quarters';
 
 export async function readRoundResponse(response) {
   const data = await response.json().catch(() => ({}));
@@ -10,4 +11,3 @@ export async function readRoundResponse(response) {
   return data;
 }
 export const reviewUrl = (path = '') => `${apiConfig.baseUrl}/round-reconciliation${path}`;
-export const formatQuarters = value => value == null ? 'Not recorded' : `${value > 0 ? '+' : ''}${value}`;

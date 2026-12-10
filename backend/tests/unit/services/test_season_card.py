@@ -22,7 +22,9 @@ from app.services.season_card import (
     build_player_card,
     career_source_rounds,
     championships,
+    season_for_date,
     season_name,
+    window_season,
     workbook_rounds_missing_from,
 )
 from app.services.unified_data_service import UnifiedDataService
@@ -40,6 +42,17 @@ def _round(day: str, member: str, score: float, source: str = "historical_sheet"
         player_id=player_id,
         score_eligible=True,
     )
+
+
+def test_later_seasons_are_derived_from_july_first():
+    """Aug 2027 and Feb 2028 are the 2027-2028 season. June 2027 is still 2026-2027."""
+    assert season_for_date(date(2027, 8, 1)) == "2027-2028"
+    assert season_for_date(date(2028, 2, 1)) == "2027-2028"
+    assert window_season(date(2027, 8, 1)) == "2027-2028"
+    assert season_for_date(date(2027, 6, 30)) == "2026-2027"
+    assert season_for_date(date(2027, 7, 1)) == "2027-2028"
+    assert season_for_date(date(2026, 7, 20)) == "2026-2027"
+    assert season_for_date(date(2026, 4, 9)) == "2025-2026"
 
 
 def test_workbook_window_and_the_december_exception():

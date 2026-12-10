@@ -8,6 +8,7 @@ import { api } from '../api/client';
 import { useAccessToken } from '../hooks/useAccessToken';
 import { usePlayerProfile } from '../hooks/usePlayerProfile';
 import { scorecardPath } from '../components/game/leaderboard/roundLink';
+import { parseCalendarDate } from '../utils/dates';
 
 /**
  * CompletedGamesPage - List all completed games with results
@@ -102,7 +103,7 @@ const CompletedGamesPage = () => {
     try {
       // Scanned cards carry a calendar date, not a UTC instant or upload time.
       const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(isoString);
-      const date = new Date(dateOnly ? `${isoString}T00:00:00` : isoString);
+      const date = (dateOnly ? parseCalendarDate(isoString) : null) || new Date(isoString);
       return date.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',

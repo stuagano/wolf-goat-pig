@@ -3,6 +3,7 @@ import { Card } from '../ui';
 import { apiConfig } from '../../config/api.config';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 import { formatAverageQuarters } from '../../utils/formatAverageQuarters';
+import { formatQuarters } from '../../utils/quarters';
 
 /**
  * SheetIntegrationDashboard - Manages Google Sheets integration for metrics and leaderboards
@@ -15,13 +16,6 @@ import { formatAverageQuarters } from '../../utils/formatAverageQuarters';
  * - Comparison reports
  * - Direct Google Sheets URL sync
  */
-
-// Quarters are signed wager deltas, so the sign carries the meaning and has to
-// stay visible even when the value is positive.
-const formatQuarters = (value, decimals = 0) => {
-    const n = Number(value) || 0;
-    return `${n >= 0 ? '+' : ''}${n.toFixed(decimals)}`;
-};
 
 const SheetIntegrationDashboard = () => {
     const API_URL = apiConfig.baseUrl;

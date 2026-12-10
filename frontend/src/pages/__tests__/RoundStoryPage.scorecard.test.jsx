@@ -49,8 +49,8 @@ describe('old scorecard alias navigation', () => {
           { member: 'Hart Williams', quarters: -100, player_id: 39 },
           { member: 'Doug McCombs', quarters: -68, player_id: 22 },
         ],
-        comments: [],
-        reactions: [],
+        comments: [{ id: 3, author_name: 'Jeff', body: 'Hart paid the group.', reactions: [] }],
+        reactions: [{ emoji: '🔥', count: 2, reactor_names: ['Mark', 'Terry'], mine: false }],
       }) };
     });
     render(<MemoryRouter initialEntries={['/rounds/2026-10-15/B?location=Wing%20Point']}><Routes>
@@ -67,10 +67,39 @@ describe('old scorecard alias navigation', () => {
     expect(screen.getByText('-100')).toBeVisible();
     expect(screen.getByText('Doug McCombs')).toBeVisible();
     expect(screen.getByText('-68')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Back to the leaderboard' })).toHaveAttribute('href', '/leaderboard');
+    expect(screen.getByText('Hart paid the group.')).toBeVisible();
+    expect(screen.getByText('🔥 2')).toBeVisible();
+    expect(document.querySelector('.wgp-clubhouse')).not.toBeNull();
     const storyCall = fetch.mock.calls.map(([url]) => String(url)).find(url => url.includes('/data/rounds/'));
     const storyUrl = new URL(storyCall, 'http://localhost');
     expect(storyUrl.pathname).toBe('/data/rounds/2026-10-15/B');
     expect(storyUrl.searchParams.get('location')).toBe('Wing Point');
     expect(document.querySelector('a[href^="/game/"]')).toBeNull();
+  });
+
+  test('the foursome request is not waiting on the alias lookup', async () => {
+    let releaseAlias;
+    const aliasGate = new Promise((resolve) => { releaseAlias = resolve; });
+    fetch.mockImplementation(async (url) => {
+      if (String(url).includes('/aliases?')) {
+        await aliasGate;
+        return { ok: true, json: async () => ({ status: 'missing', game_ids: [] }) };
+      }
+      return { ok: true, json: async () => ({
+        date: '15-Oct', date_sortable: '2026-10-15', location: 'Wing Point', group: 'B', game_id: null,
+        players: [{ member: 'Mark Richardson', quarters: 0, player_id: 47 }],
+        comments: [], reactions: [],
+      }) };
+    });
+    render(<MemoryRouter initialEntries={['/rounds/2026-10-15/B?location=Wing%20Point']}><Routes>
+      <Route path="/rounds/:date/:group" element={<RoundStoryPage />} />
+    </Routes></MemoryRouter>);
+    await screen.findByText('Loading round…');
+    const called = () => fetch.mock.calls.map(([url]) => String(url));
+    await vi.waitFor(() => expect(called().some((url) => url.includes('/data/rounds/'))).toBe(true));
+    expect(called().some((url) => url.includes('/aliases?'))).toBe(true);
+    releaseAlias();
+    expect(await screen.findByText('0')).toBeVisible();
   });
 });

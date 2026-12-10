@@ -7194,7 +7194,11 @@ export interface components {
         };
         /**
          * PublicProfileStats
-         * @description games_played and total_earnings match the current-season history_summary. Other fields are stored detail.
+         * @description Current-season rounds: played, won, and quarters.
+         *
+         *     ``solo_wins`` is not here. Sheet and archive rows do not record a wolf-bet
+         *     solo, so the stored counter is not that number. The admin statistics
+         *     response still carries the hole-level field.
          */
         PublicProfileStats: {
             /**
@@ -7217,11 +7221,6 @@ export interface components {
              * @default 0
              */
             known_participation_count: number;
-            /**
-             * Solo Wins
-             * @default 0
-             */
-            solo_wins: number | null;
             /**
              * Total Earnings
              * @default 0

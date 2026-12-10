@@ -12,6 +12,11 @@ if TYPE_CHECKING:
     from .unified_data_service import UnifiedRound
 
 _CLUB_SUFFIX = re.compile(r"(\s+(golf|country|club|course|&|and|g&cc|gcc|gc|cc))+$")
+# Suffix stripping does not cover these recorded spellings.
+_COURSE_ALIASES = {
+    "florence golf links": "florence",
+    "the reserve": "reserve",
+}
 
 
 def acquire_reconciliation_lock(db) -> None:
@@ -328,9 +333,10 @@ def normalized(value: str) -> str:
     return " ".join(value.casefold().split())
 
 
-def course_name(value: str) -> str:
+def course_name(value: str | None) -> str:
     # The sheet says "Wing Point"; saved games say "Wing Point Golf & Country Club".
-    value = _CLUB_SUFFIX.sub("", normalized(value))
+    value = _CLUB_SUFFIX.sub("", normalized(value or ""))
+    value = _COURSE_ALIASES.get(value, value)
     return "" if value in {"", "unknown", "n/a"} else value
 
 
