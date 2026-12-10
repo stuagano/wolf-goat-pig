@@ -5,7 +5,7 @@ import React, {
   useCallback,
   useContext,
 } from "react";
-import { apiConfig } from "../config/api.config";
+import { apiFetch } from "../api/http";
 
 const SheetSyncContext = createContext();
 
@@ -37,12 +37,10 @@ export const SheetSyncProvider = ({ children }) => {
       setSyncStatus("connecting");
       setError(null);
 
-      const API_URL = apiConfig.baseUrl;
-
       setSyncStatus("syncing");
 
       // Fetch unified leaderboard from all sources
-      const response = await fetch(`${API_URL}/data/leaderboard?limit=100`);
+      const response = await apiFetch('/data/leaderboard?limit=100');
 
       if (!response.ok) {
         throw new Error(`Sync failed: ${response.statusText}`);
@@ -53,7 +51,7 @@ export const SheetSyncProvider = ({ children }) => {
 
       // Also fetch data sources status
       try {
-        const statusResponse = await fetch(`${API_URL}/data/status`);
+        const statusResponse = await apiFetch('/data/status');
         if (statusResponse.ok) {
           const status = await statusResponse.json();
           setDataStatus(status);

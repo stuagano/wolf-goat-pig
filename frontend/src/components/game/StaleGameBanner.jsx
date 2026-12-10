@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 
 const STALE_THRESHOLD_MS = 24 * 60 * 60 * 1000; // 24 hours
 const DISMISS_KEY = 'wgp_stale_game_dismissed';
@@ -19,7 +19,7 @@ function StaleGameBanner({ isAuthenticated }) {
 
     const fetchStaleGames = async () => {
       try {
-        const res = await fetch(`${apiConfig.baseUrl}/games?status=in_progress&limit=10`);
+        const res = await apiFetch('/games?status=in_progress&limit=10');
         if (!res.ok) return;
         const data = await res.json();
         const games = data.games || [];

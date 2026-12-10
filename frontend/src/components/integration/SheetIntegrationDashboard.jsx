@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '../ui';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 import { formatAverageQuarters } from '../../utils/formatAverageQuarters';
 import { formatQuarters } from '../../utils/quarters';
@@ -18,7 +18,6 @@ import { formatQuarters } from '../../utils/quarters';
  */
 
 const SheetIntegrationDashboard = () => {
-    const API_URL = apiConfig.baseUrl;
     const authenticatedFetch = useAuthenticatedFetch();
 
     const [sheetData, setSheetData] = useState(null);
@@ -37,17 +36,17 @@ const SheetIntegrationDashboard = () => {
     useEffect(() => {
         // Best-effort: sheetConfig only feeds the informational sheet-link
         // display — the dashboard works without it.
-        fetch(`${API_URL}/data/leaderboard-config`)
+        apiFetch('/data/leaderboard-config')
             .then(r => r.ok ? r.json() : null)
             .then(d => { if (d) setSheetConfig(d); })
             .catch(() => {});
-    }, [API_URL]);
+    }, []);
 
     const handleSyncNow = async () => {
         setSyncNowLoading(true);
         setSyncNowResult(null);
         try {
-            const resp = await authenticatedFetch(`${API_URL}/admin/spreadsheet/sync-legacy-rounds`, {
+            const resp = await authenticatedFetch('/admin/spreadsheet/sync-legacy-rounds', {
                 method: 'POST',
             });
             const data = await resp.json();
@@ -203,7 +202,7 @@ const SheetIntegrationDashboard = () => {
             setError(null);
             setSyncResult(null);
 
-            const response = await authenticatedFetch(`${API_URL}/sheet-integration/sync-wgp-sheet`, {
+            const response = await authenticatedFetch('/sheet-integration/sync-wgp-sheet', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

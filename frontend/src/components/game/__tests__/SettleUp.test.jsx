@@ -38,7 +38,7 @@ describe('SettleUp', () => {
     expect(url.searchParams.get('recipients')).toBe('ann-golf');
     expect(url.searchParams.get('amount')).toBe('3.00');
     expect(screen.getByText('(Bob has no Venmo yet)')).toBeInTheDocument();
-    expect(global.fetch).toHaveBeenCalledWith('http://test-api/players/member-contacts');
+    expect(global.fetch).toHaveBeenCalledWith('/players/member-contacts');
   });
 
   test('refuses to settle an unbalanced card and fetches nothing', () => {

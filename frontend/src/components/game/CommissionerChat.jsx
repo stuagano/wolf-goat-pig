@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import './CommissionerChat.css';
-import { apiConfig } from '../../config/api.config';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 
 /**
@@ -43,8 +42,7 @@ const CommissionerChat = ({ gameState, inline = false, onSaveToNotes, startOpen 
     setIsTyping(true);
 
     try {
-      const apiBase = apiConfig.baseUrl;
-      const resp = await authFetch(`${apiBase}/api/commissioner/chat`, {
+      const resp = await authFetch('/api/commissioner/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: userMessage.text, game_state: gameState || null }),

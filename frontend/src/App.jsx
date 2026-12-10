@@ -27,7 +27,7 @@ import OfflineIndicator from "./components/ui/OfflineIndicator";
 import { initCacheManager } from "./services/cacheManager";
 import syncManager from "./services/syncManager";
 import { useAuthenticatedFetch } from "./hooks/useAuthenticatedFetch";
-import { apiConfig } from "./config/api.config";
+import { apiFetch } from "./api/http";
 import { useFeatureFlags } from "./hooks/useFeatureFlags";
 import "./styles/mobile-touch.css"; // Import mobile touch optimization styles
 
@@ -64,8 +64,6 @@ const LivSowTeamPage = React.lazy(() => import("./components/game/livsow/LivSowT
 const GroupMeChat = React.lazy(() => import("./components/chat/GroupMeChat"));
 const CommissionerMediaPage = React.lazy(() => import("./components/game/livsow/CommissionerMediaPage"));
 
-const API_URL = apiConfig.baseUrl;
-
 function App() {
   const authenticatedFetch = useAuthenticatedFetch();
   const theme = useTheme();
@@ -96,7 +94,7 @@ function App() {
   const handleBackendReady = () => {
     setBackendReady(true);
     // Load rules once backend is ready with proper error handling
-    fetch(`${API_URL}/rules`)
+    apiFetch('/rules')
       .then((res) => {
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}: ${res.statusText}`);

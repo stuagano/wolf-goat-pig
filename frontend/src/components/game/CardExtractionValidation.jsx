@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 import { preprocessScorecardImage } from '../../utils/scorecardImage';
 import { initialMapping, savedBalances, comparisonRows } from './cardExtractionComparison';
 import './CardExtractionValidation.css';
@@ -26,14 +26,14 @@ function ValidationSession({ photoSrc, players, holeHistory = [], acceptedTotals
     setError(null);
     setResult(null);
     try {
-      const photo = await fetch(photoSrc, { signal: controller.signal, cache: 'no-store' });
+      const photo = await apiFetch(photoSrc, { signal: controller.signal, cache: 'no-store' });
       if (!photo.ok) throw new Error(`Could not read saved photo (${photo.status}). Retry the photo first.`);
       const blob = await photo.blob();
       const file = await preprocessScorecardImage(new File([blob], 'saved-card.jpg', { type: blob.type }));
       if (controller.signal.aborted) return;
       const body = new FormData();
       body.append('file', file);
-      const response = await fetch(`${apiConfig.baseUrl}/scorecard/scan`, { method: 'POST', body, signal: controller.signal });
+      const response = await apiFetch('/scorecard/scan', { method: 'POST', body, signal: controller.signal });
       if (!response.ok) throw new Error(`Extraction failed (${response.status}). Please try again.`);
       const data = await response.json();
       if (!data || !Array.isArray(data.players) || !Array.isArray(data.running_totals)) throw new Error('The scanner returned an unreadable result. Please try again.');

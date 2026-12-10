@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import ghinService, { initializeGHIN } from '../../services/ghinService';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 
 const WGPAnalyticsDashboard = () => {
   const [leaderboardData, setLeaderboardData] = useState([]);
@@ -86,12 +86,10 @@ const WGPAnalyticsDashboard = () => {
     try {
       setLoading(true);
       
-      const API_URL = apiConfig.baseUrl;
-      
       // Always use GHIN-enhanced leaderboard (shows stored handicap data even if GHIN API is offline)
-      const leaderboardUrl = `${API_URL}/leaderboard/ghin-enhanced`;
-      
-      const leaderboardResponse = await fetch(leaderboardUrl, {
+      const leaderboardUrl = '/leaderboard/ghin-enhanced';
+
+      const leaderboardResponse = await apiFetch(leaderboardUrl, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -104,8 +102,8 @@ const WGPAnalyticsDashboard = () => {
       
       const leaderboardResponse_data = await leaderboardResponse.json();
       const [bestResponse, worstResponse] = await Promise.all([
-        fetch(`${API_URL}/data/leaderboard/scores?kind=best&limit=5&scope=season`),
-        fetch(`${API_URL}/data/leaderboard/scores?kind=worst&limit=5&scope=season`),
+        apiFetch('/data/leaderboard/scores?kind=best&limit=5&scope=season'),
+        apiFetch('/data/leaderboard/scores?kind=worst&limit=5&scope=season'),
       ]);
       if (bestResponse.ok) {
         const bestRows = await bestResponse.json();

@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import { apiConfig } from '../../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../../api/http';
 
 // A handicap_source of "default" is the 18.0 placeholder. A missing source is
 // the same: the page must not present it as a real index.
@@ -44,9 +42,9 @@ export default function ProfileHandicap({
     setError(null);
     try {
       const token = await getToken();
-      const res = await fetch(`${API_URL}/ghin/sync-player-handicap/${playerId}`, {
+      const res = await apiFetch(`/ghin/sync-player-handicap/${playerId}`, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        token,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(errorDetail(data, res.status));

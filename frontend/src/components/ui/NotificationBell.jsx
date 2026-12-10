@@ -2,9 +2,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useAccessToken } from '../../hooks/useAccessToken';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 
-const API_URL = apiConfig.baseUrl;
 const POLL_INTERVAL_MS = 60_000;
 
 const MATCH_TYPES = new Set(['match_found', 'match_accepted', 'match_declined', 'match_confirmed']);
@@ -48,9 +47,7 @@ const NotificationBell = () => {
     if (!isAuthenticated) return;
     try {
       const token = await getToken();
-      const res = await fetch(`${API_URL}/notifications?unread_only=true&include_delivery_health=true&limit=10&types=${[...BELL_TYPES].join(',')}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await apiFetch(`/notifications?unread_only=true&include_delivery_health=true&limit=10&types=${[...BELL_TYPES].join(',')}`, { token });
       if (res.ok) {
         const data = await res.json();
         setNotifications(data.filter(n => BELL_TYPES.has(n.notification_type)));
@@ -81,10 +78,7 @@ const NotificationBell = () => {
   const markAllRead = useCallback(async () => {
     try {
       const token = await getToken();
-      await fetch(`${API_URL}/notifications/read-all`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await apiFetch('/notifications/read-all', { method: 'POST', token });
       setNotifications(prev => prev.filter(hasDeliveryTrouble));
     } catch {
       // silent
@@ -94,10 +88,7 @@ const NotificationBell = () => {
   const handleNotificationClick = useCallback(async (n) => {
     try {
       const token = await getToken();
-      await fetch(`${API_URL}/notifications/${n.id}/read`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await apiFetch(`/notifications/${n.id}/read`, { method: 'POST', token });
     } catch {
       // silent
     }

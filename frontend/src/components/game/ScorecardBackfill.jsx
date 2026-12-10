@@ -3,10 +3,7 @@ import PropTypes from 'prop-types';
 import { computeHoleDeltas } from '../../utils/quarters';
 import ScorecardPhotoButton from './ScorecardPhotoButton';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
-import { apiConfig } from '../../config/api.config';
 import { readDraft, keepDraft, clearDraft } from './roundWriteDraft';
-
-const API_URL = apiConfig.baseUrl;
 
 const HOLES = Array.from({ length: 18 }, (_, i) => i + 1);
 
@@ -111,7 +108,7 @@ const ScorecardBackfill = ({
   const reloadAccepted = async () => {
     if (rosterDraftHeld) return;
     try {
-      const res = await authenticatedFetch(`${API_URL}/games/${gameId}/state`);
+      const res = await authenticatedFetch(`/games/${gameId}/state`);
       if (!res.ok) throw new Error('Could not reload accepted round. Your draft is retained.');
       const snapshot = await res.json();
       if (!Number.isInteger(snapshot.revision)) throw new Error('Round revision unavailable.');
@@ -219,7 +216,7 @@ const ScorecardBackfill = ({
 
     try {
       retain(values);
-      const res = await authenticatedFetch(`${API_URL}/games/${gameId}/scorecard`, {
+      const res = await authenticatedFetch(`/games/${gameId}/scorecard`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ per_hole_quarters: perHoleQuarters, expected_revision: revision }),

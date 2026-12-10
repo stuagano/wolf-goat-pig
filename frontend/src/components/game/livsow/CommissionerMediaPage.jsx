@@ -5,9 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { apiConfig } from '../../../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../../../api/http';
 
 const monthLabel = (iso) => {
   if (!iso) return 'Undated';
@@ -91,7 +89,7 @@ const CommissionerMediaPage = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/groupme/media?kind=video&limit=200`)
+    apiFetch('/groupme/media?kind=video&limit=200')
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();

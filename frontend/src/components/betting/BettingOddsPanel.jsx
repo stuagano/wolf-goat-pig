@@ -5,9 +5,7 @@ import ProbabilityVisualization from '../visualization/ProbabilityVisualization'
 import EducationalTooltip, { BettingConcepts, generateStrategicInsight, ContextualHelp } from '../ui/EducationalTooltip';
 import { UI_COLORS, BETTING_COLORS, getRiskColor, getRiskIcon } from '../../constants/colors';
 import { formatProbability, formatValue } from '../../utils/bettingHelpers';
-import { apiConfig } from '../../config/api.config';
-
-const API_URL = apiConfig.baseUrl;
+import { apiFetch } from '../../api/http';
 
 // Use centralized color constants
 const COLORS = {
@@ -84,7 +82,7 @@ const BettingOddsPanel = ({
         }
       };
 
-      const response = await fetch(`${API_URL}/api/wgp/calculate-odds`, {
+      const response = await apiFetch('/api/wgp/calculate-odds', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

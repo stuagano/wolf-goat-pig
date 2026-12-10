@@ -5,11 +5,10 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 import { acquireAccessToken, apiTokenOptions } from '../../services/authToken';
 import { Message } from './MessageParts';
 
-const API_URL = apiConfig.baseUrl;
 const POLL_MS = 30000;
 
 const GroupMeChat = () => {
@@ -26,7 +25,7 @@ const GroupMeChat = () => {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/groupme/messages?limit=60`);
+      const res = await apiFetch('/groupme/messages?limit=60');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setConfigured(data.configured !== false);
@@ -59,9 +58,10 @@ const GroupMeChat = () => {
     setSendError(null);
     try {
       const token = await acquireAccessToken(getAccessTokenSilently, apiTokenOptions);
-      const res = await fetch(`${API_URL}/groupme/messages`, {
+      const res = await apiFetch('/groupme/messages', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        token,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text }),
       });
       if (!res.ok) {

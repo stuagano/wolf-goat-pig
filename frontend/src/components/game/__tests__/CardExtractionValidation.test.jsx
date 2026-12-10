@@ -68,7 +68,7 @@ test('discards pending responses on photo change and allows a fresh scan', async
   fetch.mockResolvedValueOnce({ ok: true, blob: async () => new Blob(['new'], { type: 'image/jpeg' }) }).mockResolvedValueOnce(response(extraction));
   scan();
   expect(await screen.findByRole('table')).toBeVisible();
-  expect(fetch.mock.calls[2][0]).toBe('new-photo');
+  expect(fetch.mock.calls[2][0]).toBe('http://test-api/new-photo');
 });
 
 test('treats possible totals-only history conservatively and compares only explicit hole 18', async () => {

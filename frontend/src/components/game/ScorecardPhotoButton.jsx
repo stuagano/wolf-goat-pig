@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch, apiUrl } from '../../api/http';
 import ScorecardPhotoZoom from './ScorecardPhotoZoom';
-
-const API_URL = apiConfig.baseUrl;
 
 /**
  * ScorecardPhotoButton — shows a "📷 Photo" button when the saved round has a
@@ -16,7 +14,7 @@ const ScorecardPhotoButton = ({ gameId }) => {
 
   useEffect(() => {
     if (!gameId) return;
-    fetch(`${API_URL}/games/${gameId}/scorecard-photo`)
+    apiFetch(`/games/${gameId}/scorecard-photo`)
       .then((res) => setHasPhoto(res.ok))
       .catch(() => setHasPhoto(false));
   }, [gameId]);
@@ -44,7 +42,7 @@ const ScorecardPhotoButton = ({ gameId }) => {
       </button>
       {isOpen && (
         <ScorecardPhotoZoom
-          src={`${API_URL}/games/${gameId}/scorecard-photo`}
+          src={apiUrl(`/games/${gameId}/scorecard-photo`)}
           onClose={() => setIsOpen(false)}
         />
       )}

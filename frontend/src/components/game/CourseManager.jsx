@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import CourseImport from './CourseImport';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch } from '../../api/http';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
-
-const API_URL = apiConfig.baseUrl;
 
 // Helper function to safely serialize error details
 const formatErrorDetail = (detail) => {
@@ -63,7 +61,7 @@ function CourseManager({ onClose, onCoursesChanged }) {
 
   const fetchCourses = async () => {
     try {
-      const response = await fetch(`${API_URL}/courses`);
+      const response = await apiFetch('/courses');
       const data = await response.json();
       setCourses(Object.entries(data));
     } catch (error) {
@@ -87,7 +85,7 @@ function CourseManager({ onClose, onCoursesChanged }) {
       setError("Stroke indexes 1-18, pars 3-5.");
       return;
     }
-    const res = await authFetch(`${API_URL}/courses`, {
+    const res = await authFetch('/courses', {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: newName, holes }),
@@ -109,7 +107,7 @@ function CourseManager({ onClose, onCoursesChanged }) {
     if (!window.confirm(`Delete course "${courseName}"?`)) return;
     
     try {
-      const response = await authFetch(`${API_URL}/courses/${encodeURIComponent(courseName)}`, {
+      const response = await authFetch(`/courses/${encodeURIComponent(courseName)}`, {
         method: "DELETE"
       });
       
@@ -137,7 +135,7 @@ function CourseManager({ onClose, onCoursesChanged }) {
     if (!editCourse) return;
     
     try {
-      const response = await authFetch(`${API_URL}/courses/${encodeURIComponent(editCourse.name)}`, {
+      const response = await authFetch(`/courses/${encodeURIComponent(editCourse.name)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editCourse)

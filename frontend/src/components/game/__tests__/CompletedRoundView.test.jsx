@@ -63,7 +63,7 @@ describe('CompletedRoundView', () => {
     fireEvent.click(screen.getByText('mark'));
 
     await waitFor(() => expect(onMarkedComplete).toHaveBeenCalled());
-    expect(authFetch).toHaveBeenCalledWith('http://test-api/games/g1/complete?expected_epoch=9', { method: 'POST' });
+    expect(authFetch).toHaveBeenCalledWith('/games/g1/complete?expected_epoch=9', { method: 'POST' });
     syncManager.clearLocalGameState('g1');
   });
 
@@ -107,7 +107,7 @@ describe('CompletedRoundView', () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() =>
-      expect(authFetch).toHaveBeenCalledWith('http://test-api/games/g1/scorecard-photo', expect.objectContaining({ method: 'PUT' })),
+      expect(authFetch).toHaveBeenCalledWith('/games/g1/scorecard-photo', expect.objectContaining({ method: 'PUT' })),
     );
     const body = authFetch.mock.calls.find(([, o]) => o?.method === 'PUT')[1].body;
     expect(body.get('file')).toBe(file);
@@ -164,10 +164,10 @@ describe('CompletedRoundView', () => {
     fireEvent.change(input, { target: { files: [new File(['x'], 'card.jpg', { type: 'image/jpeg' })] } });
 
     await waitFor(() =>
-      expect(authFetch).toHaveBeenCalledWith('http://test-api/games/g1/scorecard-photo', expect.objectContaining({ method: 'PUT' })),
+      expect(authFetch).toHaveBeenCalledWith('/games/g1/scorecard-photo', expect.objectContaining({ method: 'PUT' })),
     );
     await waitFor(() =>
-      expect(authFetch.mock.calls.filter(([url]) => url === 'http://test-api/games/g1/card')).toHaveLength(2),
+      expect(authFetch.mock.calls.filter(([url]) => url === '/games/g1/card')).toHaveLength(2),
     );
   });
 
