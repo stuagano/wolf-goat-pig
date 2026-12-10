@@ -676,7 +676,9 @@ class UnifiedDataService:
 
         try:
             db = self._get_db()
-            status["deduplicated_total"] = db.query(LegacyRound).filter(LegacyRound.source != RETIRED_SHEET_SOURCE).count()
+            status["deduplicated_total"] = (
+                db.query(LegacyRound).filter(LegacyRound.source != RETIRED_SHEET_SOURCE).count()
+            )
         except Exception:
             pass
 
