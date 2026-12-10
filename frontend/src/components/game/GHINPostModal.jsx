@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch, readApiError } from '../../api/http';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 import { localISODate } from '../../utils/dates';
-
-const API_URL = apiConfig.baseUrl;
 
 /**
  * GHINPostModal — optional step after saving WGP quarters.
@@ -37,7 +35,7 @@ const GHINPostModal = ({ players, playedAt, onPosted, onSkip }) => {
   useEffect(() => {
     const load = async () => {
       try {
-        const resp = await authFetch(`${API_URL}/players/member-contacts`);
+        const resp = await authFetch('/players/member-contacts');
         if (!resp.ok) return;
         const all = await resp.json();
         const map = {};
@@ -71,8 +69,11 @@ const GHINPostModal = ({ players, playedAt, onPosted, onSkip }) => {
     const t = setTimeout(async () => {
       setCourseLoading(true);
       try {
-        const resp = await fetch(`${API_URL}/ghin/courses?q=${encodeURIComponent(courseQuery)}`);
-        if (!resp.ok) throw new Error(`Course search failed (HTTP ${resp.status})`);
+        const resp = await apiFetch(`/ghin/courses?q=${encodeURIComponent(courseQuery)}`);
+        if (!resp.ok) {
+          const parsed = await readApiError(resp, `Course search failed (HTTP ${resp.status})`);
+          throw new Error(parsed.message);
+        }
         const data = await resp.json();
         setCourseResults(data.courses || []);
         setError(null);
@@ -98,7 +99,7 @@ const GHINPostModal = ({ players, playedAt, onPosted, onSkip }) => {
     setPosting(true);
     setError(null);
     try {
-      const resp = await authFetch(`${API_URL}/ghin/post-score`, {
+      const resp = await authFetch('/ghin/post-score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -111,8 +112,8 @@ const GHINPostModal = ({ players, playedAt, onPosted, onSkip }) => {
         }),
       });
       if (!resp.ok) {
-        const body = await resp.json().catch(() => ({}));
-        throw new Error(body.detail || `GHIN error ${resp.status}`);
+        const parsed = await readApiError(resp, `GHIN error ${resp.status}`);
+        throw new Error(parsed.message);
       }
       setPosted(true);
       setTimeout(() => onPosted(), 1500);

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { roundPath } from '../components/game/leaderboard/roundLink';
 import ScorecardLink from '../components/game/leaderboard/ScorecardLink';
-import { apiConfig } from '../config/api.config';
+import { apiFetch, apiUrl, readApiError } from '../api/http';
 import ChampionAvatar from '../components/profile/ChampionAvatar';
 import ProfileHandicap from '../components/profile/ProfileHandicap';
 import SeasonLines from '../components/profile/SeasonLines';
@@ -15,8 +15,6 @@ import { usePlayerProfile } from '../hooks/usePlayerProfile';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import '../styles/clubhouse-theme.css';
 import './PlayerProfilePage.css';
-
-const API_URL = apiConfig.baseUrl;
 
 const RARITY_ORDER = ['mythic', 'legendary', 'epic', 'rare', 'common'];
 const LOCKED_PREVIEW_COUNT = 3;
@@ -56,11 +54,11 @@ const PlayerProfilePage = () => {
     const stillCurrent = () => requestedPlayerId === currentPlayerIdRef.current;
     if (!silent) setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/players/${requestedPlayerId}/public-profile`);
+      const res = await apiFetch(`/players/${requestedPlayerId}/public-profile`);
       if (!stillCurrent()) return;
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.detail || `Player not found`);
+        const parsed = await readApiError(res, 'Player not found');
+        throw new Error(parsed.message);
       }
       const p = await res.json();
       if (!stillCurrent()) return;
@@ -69,7 +67,7 @@ const PlayerProfilePage = () => {
       // Look up LivSow team by name (no auth needed). Best-effort — the
       // badge simply doesn't render if this fails.
       if (features.livsow && p?.name) {
-        fetch(`${API_URL}/data/livsow/team-map`)
+        apiFetch('/data/livsow/team-map')
           .then(r => r.ok ? r.json() : null)
           .then(map => {
             if (!stillCurrent()) return;
@@ -104,9 +102,7 @@ const PlayerProfilePage = () => {
       try {
         const token = await getToken();
         if (!token) return;
-        const res = await fetch(`${API_URL}/players/member-contacts`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await apiFetch('/players/member-contacts', { token });
         if (!res.ok) return;
         const list = await res.json();
         const row = Array.isArray(list) ? list.find(p => String(p.id) === String(playerId)) : null;
@@ -131,14 +127,14 @@ const PlayerProfilePage = () => {
       const token = await getToken();
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch(`${API_URL}/players/me/avatar`, {
+      const res = await apiFetch('/players/me/avatar', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        token,
         body: formData,
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.detail || 'Upload failed');
+        const parsed = await readApiError(res, 'Upload failed');
+        throw new Error(parsed.message);
       }
       setAvatarVersion(v => v + 1);
       setProfile(p => (p ? { ...p, has_avatar_image: true } : p));
@@ -154,13 +150,13 @@ const PlayerProfilePage = () => {
     setShowcaseError(null);
     try {
       const token = await getToken();
-      const res = await fetch(`${API_URL}/api/badges/me/${badgeEarnedId}/showcase`, {
+      const res = await apiFetch(`/api/badges/me/${badgeEarnedId}/showcase`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        token,
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.detail || 'Could not update showcase');
+        const parsed = await readApiError(res, 'Could not update showcase');
+        throw new Error(parsed.message);
       }
       await load(true);
     } catch (e) {
@@ -197,7 +193,7 @@ const PlayerProfilePage = () => {
   const { name, handicap, handicap_source, ghin_id, ghin_last_updated, description, avatar_url, has_avatar_image, last_played, game_history, badges, total_badges } = profile;
   const venmo_handle = venmoHandle;
   const avatarSrc = has_avatar_image
-    ? `${API_URL}/players/${playerId}/avatar${avatarVersion ? `?v=${avatarVersion}` : ''}`
+    ? apiUrl(`/players/${playerId}/avatar${avatarVersion ? `?v=${avatarVersion}` : ''}`)
     : avatar_url;
   const seasonLines = Array.isArray(profile.season_lines) ? profile.season_lines : [];
   const championships = Array.isArray(profile.championships) ? profile.championships : [];
@@ -226,10 +222,10 @@ const PlayerProfilePage = () => {
     setLoadingHistory(true);
     setHistoryError(null);
     try {
-      const res = await fetch(`${API_URL}/players/${playerId}/public-profile?history_limit=0`);
+      const res = await apiFetch(`/players/${playerId}/public-profile?history_limit=0`);
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.detail || 'Could not load every round');
+        const parsed = await readApiError(res, 'Could not load every round');
+        throw new Error(parsed.message);
       }
       const data = await res.json();
       if (historyRequestRef.current !== requestId) return;

@@ -3,13 +3,11 @@ import { Link } from 'react-router-dom';
 import ScorecardCapture from './ScorecardCapture';
 import ScorecardReview from './ScorecardReview';
 import GHINPostModal from './GHINPostModal';
-import { apiConfig } from '../../config/api.config';
+import { apiFetch, readApiError } from '../../api/http';
 import { useAuthenticatedFetch } from '../../hooks/useAuthenticatedFetch';
 import { preprocessScorecardImage, downscaleToBase64 } from '../../utils/scorecardImage';
 import { readDraft, keepDraft, clearDraft, extractionFromQuarters } from './roundWriteDraft';
 import { localISODate } from '../../utils/dates';
-
-const API_URL = apiConfig.baseUrl;
 
 /**
  * ScorecardPhoto — orchestrates the full scorecard photo flow:
@@ -63,7 +61,7 @@ const ScorecardPhoto = ({
   const [held, setHeld] = useState(() => (mode === 'attach' ? readDraft(gameId, 'attach') : null));
   const reloadAccepted = async () => {
     try {
-      const res = await authenticatedFetch(`${API_URL}/games/${gameId}/state`);
+      const res = await authenticatedFetch(`/games/${gameId}/state`);
       if (!res.ok) throw new Error('Could not reload the accepted round. Your edits are retained locally.');
       const snapshot = await res.json();
       if (!Number.isInteger(snapshot.revision)) throw new Error('Round revision unavailable; nothing was submitted.');
@@ -115,18 +113,14 @@ const ScorecardPhoto = ({
     }
 
     try {
-      const res = await fetch(`${API_URL}/scorecard/scan`, {
+      const res = await apiFetch('/scorecard/scan', {
         method: 'POST',
         body: formData,
       });
 
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        const detail = body.detail;
-        const msg = Array.isArray(detail)
-          ? detail.map(e => e.msg || JSON.stringify(e)).join(', ')
-          : (typeof detail === 'string' ? detail : `Server error ${res.status}`);
-        throw new Error(msg);
+        const parsed = await readApiError(res, `Server error ${res.status}`);
+        throw new Error(parsed.message);
       }
 
       const data = await res.json();
@@ -148,14 +142,14 @@ const ScorecardPhoto = ({
         if (!submissionRef.current || submissionRef.current.body !== body) {
           submissionRef.current = { body, key: crypto.randomUUID() };
         }
-        const res = await authenticatedFetch(`${API_URL}/games/from-scorecard`, {
+        const res = await authenticatedFetch('/games/from-scorecard', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionRef.current.key },
           body: submissionRef.current.body,
         });
         if (!res.ok) {
-          const detail = await res.json().catch(() => ({}));
-          throw new Error(detail.detail || `Save failed: ${res.status}`);
+          const parsed = await readApiError(res, `Save failed: ${res.status}`);
+          throw new Error(parsed.message);
         }
         const data = await res.json();
         if (res.status === 202) {
@@ -174,7 +168,7 @@ const ScorecardPhoto = ({
       keepDraft(gameId, 'attach', { quarters: holeQuarters, revision: held?.revision, key: submissionRef.current.key });
       let snapshot = reviewedSnapshot.current;
       if (!snapshot) {
-        const current = await authenticatedFetch(`${API_URL}/games/${gameId}/state`);
+        const current = await authenticatedFetch(`/games/${gameId}/state`);
         if (!current.ok) throw new Error('Reload the round before attaching scores.');
         snapshot = await current.json();
       }
@@ -190,7 +184,7 @@ const ScorecardPhoto = ({
           quarters: holeQuarters[holeStr],
         })),
       ];
-      const res = await authenticatedFetch(`${API_URL}/games/${gameId}/scores`, {
+      const res = await authenticatedFetch(`/games/${gameId}/scores`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': submissionRef.current.key },
         body: JSON.stringify({ holes, current_hole: 18, expected_revision: snapshot.revision }),
@@ -200,8 +194,11 @@ const ScorecardPhoto = ({
         try {
           const form = new FormData();
           form.append('file', photoFileRef.current);
-          const photo = await authenticatedFetch(`${API_URL}/games/${gameId}/scorecard-photo`, { method: 'PUT', body: form });
-          if (!photo.ok) throw new Error('Photo upload failed');
+          const photo = await authenticatedFetch(`/games/${gameId}/scorecard-photo`, { method: 'PUT', body: form });
+          if (!photo.ok) {
+            const parsed = await readApiError(photo, 'Photo upload failed');
+            throw new Error(parsed.message);
+          }
         } catch {
           setPhotoWarning('Scores were submitted, but the photo was not saved. Attach the photo separately; do not create another round.');
         }
@@ -219,8 +216,8 @@ const ScorecardPhoto = ({
         return;
       }
       if (!res.ok) {
-        const detail = await res.json().catch(() => ({}));
-        throw new Error(typeof detail.detail === 'string' ? detail.detail : `Save failed: ${res.status}`);
+        const parsed = await readApiError(res, `Save failed: ${res.status}`);
+        throw new Error(parsed.message);
       }
 
       clearDraft(gameId, 'attach');
