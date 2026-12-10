@@ -232,23 +232,32 @@ class PlayerService:
             raise
 
     # Statistics Management
-    def get_player_statistics(self, player_id: int) -> PlayerStatisticsResponse | None:
+    def get_player_statistics(
+        self,
+        player_id: int,
+        *,
+        rounds: list | None = None,
+        canonical: bool | None = None,
+    ) -> PlayerStatisticsResponse | None:
         """Get player statistics.
 
         Rounds played and total quarters come from the current season, the same
         total as the profile card. The stored row still supplies detail fields
-        and is not rewritten by this read.
+        and is not rewritten by this read. ``rounds`` is the aliased career list
+        when the caller already loaded it.
         """
         try:
             from .canonical_round_reads import canonical_mode, profile_statistics
             from .round_totals import apply_scored_totals, scored_round_totals
 
-            if canonical_mode(self.db):
+            if canonical is None:
+                canonical = canonical_mode(self.db)
+            if canonical:
                 stats = profile_statistics(self.db, player_id).get(player_id)
                 return PlayerStatisticsResponse.model_validate(stats) if stats else None
 
             stored = self.db.query(PlayerStatistics).filter(PlayerStatistics.player_id == player_id).first()
-            totals = scored_round_totals(self.db, player_id)
+            totals = scored_round_totals(self.db, player_id, rounds=rounds, canonical=canonical)
             if stored is None and totals is None:
                 return None
             if stored is None:

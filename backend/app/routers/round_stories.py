@@ -17,7 +17,7 @@ from ..services.round_cutover import guard_writer
 from ..services.round_identity import course_name
 from ..services.round_lookup import course_keys, discussion_location, foursome_players, shown_location
 from ..services.round_social import _date_keys, _notify_site_of_comment
-from ..services.unified_data_service import get_unified_data_service
+from ..services.unified_data_service import get_unified_data_service, shown_rounds
 from ..utils.admin_auth import admin_role
 from ..utils.time import utc_now
 
@@ -84,13 +84,8 @@ def _round_players(date: str, group: str, location: str, db: Session) -> tuple[s
         is_iso_date = False
     # ISO links identify a year, including prior seasons. Display-date links
     # remain season-scoped for compatibility with the original shared URLs.
-    rounds = service.get_all_rounds() if is_iso_date else service.get_season_rounds()
-    if is_iso_date:
-        # Season reads already apply roster aliases. The all-years read does not.
-        # A MagicMock service returns a non-list; those fixtures stay as recorded.
-        aliased = service.display_rounds(rounds)
-        if isinstance(aliased, list):
-            rounds = aliased
+    # Both reads apply roster aliases. shown_rounds leaves a test double raw.
+    rounds = shown_rounds(service) if is_iso_date else service.get_season_rounds()
     wanted = _date_keys(date)
     candidates = [
         row

@@ -22,7 +22,7 @@ from ..services.livsow_service import get_livsow_leaderboard, get_livsow_team_ma
 from ..services.livsow_transactions import LIVSOW_SEASON, check_and_record_snapshot, describe_transaction
 from ..services.player_name_index import profile_id_for_member, profile_ids_by_member
 from ..services.spreadsheet_sync_service import PRIMARY_SHEET_ID, PRIMARY_SHEET_TAB_GID
-from ..services.unified_data_service import get_unified_data_service
+from ..services.unified_data_service import get_unified_data_service, shown_rounds
 from ..utils.admin_auth import admin_role, require_admin
 from ..utils.job_auth import require_admin_or_job_token
 from ..utils.time import utc_now
@@ -159,7 +159,7 @@ def get_unified_leaderboard(
 def _rounds_for_scope(service: Any, scope: Literal["all", "season"]) -> list[Any]:
     """Default is the current season. ``all`` is every scored round."""
     if scope == "all":
-        return service.display_rounds(service.get_all_rounds())
+        return shown_rounds(service)
     # Same set as standings, including the no-sheet fallback.
     return service._stats_rounds()
 
@@ -670,7 +670,7 @@ def get_unified_rounds(
     only one copy is returned.
     """
     service = get_unified_data_service(db=db)
-    rounds = service.get_all_rounds()
+    rounds = shown_rounds(service)
 
     return [
         UnifiedRoundResponse(

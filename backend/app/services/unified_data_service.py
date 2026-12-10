@@ -124,6 +124,19 @@ class UnifiedDataService:
     def __init__(self, db: Session | None = None):
         self.primary_sheet = SpreadsheetSyncService(PRIMARY_SHEET_ID)
         self._db = db
+        self._canonical: bool | None = None
+
+    def use_canonical(self, value: bool) -> None:
+        """Remember the mode resolved for this request so helpers do not read it again."""
+        self._canonical = bool(value)
+
+    def resolve_canonical(self) -> bool:
+        """Reader mode for this service. One lookup, then the stored answer."""
+        if self._canonical is None:
+            from .canonical_round_reads import canonical_mode
+
+            self._canonical = canonical_mode(self._get_db())
+        return self._canonical
 
     def _get_db(self) -> Session:
         """Get database session."""
@@ -245,10 +258,10 @@ class UnifiedDataService:
         Returns:
             List of unified rounds, sorted by date (most recent first).
         """
-        from .canonical_round_reads import accepted_rows, canonical_mode
+        from .canonical_round_reads import accepted_rows
 
         db = self._get_db()
-        if canonical_mode(db):
+        if self.resolve_canonical():
             rows, eligible = accepted_rows(db)
             return sorted(
                 [
@@ -379,9 +392,7 @@ class UnifiedDataService:
         as synced. Pass scope=all on the rounds and scores endpoints for every
         scored round.
         """
-        from .canonical_round_reads import canonical_mode
-
-        if canonical_mode(self._get_db()):
+        if self.resolve_canonical():
             entries = {}
             for row in self._stats_rounds():
                 if row.player_id is None:
@@ -419,53 +430,86 @@ class UnifiedDataService:
                 logger.warning("Skipping round with invalid date: %r", round_data.date_sortable)
         return dated
 
-    def get_season_rounds(self) -> list[UnifiedRound]:
-        """Current-season rounds, newest first. Empty when the season start is unknown."""
+    def _played_day(self, row: UnifiedRound, *, warn: bool = True) -> date | None:
+        try:
+            return date.fromisoformat(row.date_sortable)
+        except (TypeError, ValueError):
+            if warn:
+                logger.warning("Skipping round with invalid date: %r", row.date_sortable)
+            return None
+
+    def _season_slice(
+        self, rounds: list[UnifiedRound], *, canonical: bool, already_aliased: bool
+    ) -> list[UnifiedRound]:
+        """Current-season rows from a list already loaded for this request."""
         from ..schemas.round_identity import read_round_identity_config
-        from .canonical_round_reads import canonical_mode
         from .season_card import season_for_date
 
-        db = self._get_db()
-        config = read_round_identity_config(db)
-        # A writer pause is not a reader cutover. Legacy readers keep the sheet
-        # window; canonical readers, including a recovery pause, use the same
-        # July-to-June season as every other caller.
-        if canonical_mode(db):
+        if canonical:
+            # A writer pause is not a reader cutover. Canonical readers, including
+            # a recovery pause, use the same July-to-June season as every other caller.
+            config = read_round_identity_config(self._get_db())
             label = f"{config.season}-{config.season + 1}" if config.season is not None else None
             picked = []
-            for round_data in self.get_all_rounds():
-                if not round_data.date_sortable or label is None:
-                    continue
-                try:
-                    played = date.fromisoformat(round_data.date_sortable)
-                except (TypeError, ValueError):
+            for row in rounds:
+                played = self._played_day(row, warn=False)
+                if played is None or label is None:
                     continue
                 if season_for_date(played) == label:
-                    picked.append(round_data)
-            return self.display_rounds(picked)
-        dated = self._dated_rounds()
-        start = min((day for day, r in dated if r.source == "primary_sheet"), default=None)
-        if start is None:
-            return []
-        label = season_for_date(start)
-        # The open sheet starts on its first dated round, then runs to the next
-        # season. A July 19 row is the previous season when the sheet opens on
-        # July 20, including a later year whose season is derived from July 1.
-        season = [r for day, r in dated if day >= start and season_for_date(day) == label]
-        return self.display_rounds(sorted(season, key=lambda r: r.date_sortable, reverse=True))
+                    picked.append(row)
+        else:
+            dated = []
+            for row in rounds:
+                played = self._played_day(row)
+                if played is not None:
+                    dated.append((played, row))
+            start = min((day for day, row in dated if row.source == "primary_sheet"), default=None)
+            if start is None:
+                picked = []
+            else:
+                label = season_for_date(start)
+                # The open sheet starts on its first dated round, then runs to the next
+                # season. A July 19 row is the previous season when the sheet opens on
+                # July 20, including a later year whose season is derived from July 1.
+                picked = [row for day, row in dated if day >= start and season_for_date(day) == label]
+                picked = sorted(picked, key=lambda row: row.date_sortable or "", reverse=True)
+        if already_aliased:
+            return picked
+        return self.display_rounds(picked)
 
-    def _stats_rounds(self) -> list[UnifiedRound]:
+    def get_season_rounds(self) -> list[UnifiedRound]:
+        """Current-season rounds, newest first. Empty when the season start is unknown."""
+        return self._season_slice(self.get_all_rounds(), canonical=self.resolve_canonical(), already_aliased=False)
+
+    def _stats_rounds(
+        self,
+        rounds: list[UnifiedRound] | None = None,
+        *,
+        canonical: bool | None = None,
+        already_aliased: bool = False,
+    ) -> list[UnifiedRound]:
         """Current season, or every round when the legacy sheet has no start date."""
-        season = self.get_season_rounds()
-        if season or any(row.source == "primary_sheet" for _, row in self._dated_rounds()):
+        if rounds is None:
+            season = self.get_season_rounds()
+            if season or any(row.source == "primary_sheet" for _, row in self._dated_rounds()):
+                return season
+            if self.resolve_canonical():
+                return season
+            # The archive is not a stand-in for the live sheet. All scored rounds
+            # still reads it through get_all_rounds.
+            return self.display_rounds([row for row in self.get_all_rounds() if row.source != "historical_sheet"])
+        if canonical is None:
+            canonical = self.resolve_canonical()
+        season = self._season_slice(rounds, canonical=canonical, already_aliased=already_aliased)
+        dated_sheet = any(
+            row.source == "primary_sheet" and self._played_day(row, warn=False) is not None for row in rounds
+        )
+        if season or dated_sheet:
             return season
-        from .canonical_round_reads import canonical_mode
-
-        if canonical_mode(self._get_db()):
+        if canonical:
             return season
-        # The archive is not a stand-in for the live sheet. All scored rounds
-        # still reads it through get_all_rounds.
-        return self.display_rounds([row for row in self.get_all_rounds() if row.source != "historical_sheet"])
+        rest = [row for row in rounds if row.source != "historical_sheet"]
+        return rest if already_aliased else self.display_rounds(rest)
 
     def display_rounds(self, rounds: list[UnifiedRound]) -> list[UnifiedRound]:
         """Roster names for stats reads. Sheet sync uses ``get_all_rounds`` instead."""
@@ -481,6 +525,29 @@ class UnifiedDataService:
         """Current-season rounds for one profile. Never match on display name."""
         return [r for r in self._stats_rounds() if r.player_id == player_id]
 
+    def _rows_for_player(self, rounds: list[UnifiedRound], member_name: str, *, canonical: bool) -> list[UnifiedRound]:
+        """Rows in ``rounds`` that belong to this recorded name."""
+        from ..models import PlayerProfile
+        from .member_aliases import load_alias_index, resolve_recorded_name
+
+        index = load_alias_index(self._get_db()) or {}
+        canonical_name, profile_id = resolve_recorded_name(member_name, index)
+        if canonical:
+            if profile_id is not None:
+                return [row for row in rounds if row.player_id == profile_id]
+            profiles = [
+                profile
+                for profile in self._get_db().query(PlayerProfile).all()
+                if member_name.lower() in {(profile.name or "").lower(), (profile.legacy_name or "").lower()}
+            ]
+            return [row for row in rounds if row.player_id == profiles[0].id] if len(profiles) == 1 else []
+        wanted = canonical_name.casefold()
+        return [
+            row
+            for row in rounds
+            if (row.member or "").casefold() == wanted or (profile_id is not None and row.player_id == profile_id)
+        ]
+
     def get_player_history(self, member_name: str) -> list[UnifiedRound]:
         """Current-season rounds for a player.
 
@@ -492,34 +559,45 @@ class UnifiedDataService:
         Returns:
             List of rounds for the player, sorted by date (most recent first)
         """
-        from ..models import PlayerProfile
-        from .canonical_round_reads import canonical_mode
-        from .member_aliases import load_alias_index, resolve_recorded_name
+        return self._rows_for_player(self._stats_rounds(), member_name, canonical=self.resolve_canonical())
 
-        rounds = self._stats_rounds()
-        index = load_alias_index(self._get_db()) or {}
-        canonical_name, profile_id = resolve_recorded_name(member_name, index)
-        if canonical_mode(self._get_db()):
-            if profile_id is not None:
-                return [row for row in rounds if row.player_id == profile_id]
-            profiles = [
-                p
-                for p in self._get_db().query(PlayerProfile).all()
-                if member_name.lower() in {(p.name or "").lower(), (p.legacy_name or "").lower()}
-            ]
-            return [row for row in rounds if row.player_id == profiles[0].id] if len(profiles) == 1 else []
-        wanted = canonical_name.casefold()
-        return [
-            row
-            for row in rounds
-            if (row.member or "").casefold() == wanted or (profile_id is not None and row.player_id == profile_id)
-        ]
+    def history_from(
+        self,
+        rounds: list[UnifiedRound],
+        member_name: str,
+        player_id: int | None,
+        *,
+        canonical: bool,
+        match_name: bool,
+    ) -> list[UnifiedRound]:
+        """Current-season history from rounds already loaded and aliased for this request."""
+        season = self._stats_rounds(rounds, canonical=canonical, already_aliased=True)
+        if not match_name:
+            return [row for row in season if row.player_id == player_id]
+        return self._rows_for_player(season, member_name, canonical=False)
 
-    def player_season_card(self, member_name: str, player_id: int | None, *, match_name: bool = True) -> dict[str, Any]:
+    def player_season_card(
+        self,
+        member_name: str,
+        player_id: int | None,
+        *,
+        match_name: bool = True,
+        raw: list[UnifiedRound] | None = None,
+        shown: list[UnifiedRound] | None = None,
+        canonical: bool | None = None,
+    ) -> dict[str, Any]:
         """Season-by-season lines for one profile. The scoreboard stays the current season."""
         from .season_card import card_for_service
 
-        return card_for_service(self, member_name, player_id, match_name)
+        return card_for_service(
+            self,
+            member_name,
+            player_id,
+            match_name,
+            raw=raw,
+            shown=shown,
+            canonical=canonical,
+        )
 
     def season_champions(self) -> list[dict[str, Any]]:
         """Players who led a season in quarters, oldest title first."""
@@ -546,9 +624,7 @@ class UnifiedDataService:
         Returns:
             Status info for each source including record counts
         """
-        from .canonical_round_reads import canonical_mode
-
-        if canonical_mode(self._get_db()):
+        if self.resolve_canonical():
             rows = self.get_all_rounds()
             empty = {"available": False, "record_count": 0}
             return {
@@ -609,6 +685,15 @@ class UnifiedDataService:
 
 # Singleton instance
 _unified_service: UnifiedDataService | None = None
+
+
+def shown_rounds(service: Any) -> list:
+    """Roster names for a read. A double that only stubs ``get_all_rounds`` stays as recorded."""
+    rows = service.get_all_rounds()
+    if not isinstance(rows, list):
+        return rows
+    shown = service.display_rounds(rows)
+    return shown if isinstance(shown, list) else rows
 
 
 def get_unified_data_service(db: Session | None = None) -> UnifiedDataService:
