@@ -221,9 +221,8 @@ def get_public_player_profile(
             "games_played": stats.games_played if stats else 0,
             "known_participation_count": stats.known_participation_count if stats else 0,
             "incomplete_round_count": stats.incomplete_round_count if stats else 0,
-            "games_won": stats.games_won if stats else 0,
+            "games_won": stats.games_won if stats and stats.games_won is not None else 0,
             "total_earnings": stats.total_earnings if stats else 0.0,
-            "solo_wins": stats.solo_wins if stats else 0,
         },
     }
 

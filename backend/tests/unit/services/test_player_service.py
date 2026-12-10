@@ -290,9 +290,9 @@ class TestStatisticsManagement:
         result = player_service.get_player_statistics(test_player.id)
 
         assert result is not None
-        # No scored rounds exist, so the stored 10 / 100.0 is not what this read returns.
+        # No scored rounds exist, so the stored 10 / 4 / 100.0 is not what this read returns.
         assert result.games_played == 0
-        assert result.games_won == 4
+        assert result.games_won == 0
         assert result.total_earnings == 0.0
 
     def test_get_statistics_nonexistent_player(self, db, player_service):

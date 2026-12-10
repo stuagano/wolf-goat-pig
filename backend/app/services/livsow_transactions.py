@@ -35,7 +35,15 @@ from ..utils.time import utc_now
 
 logger = logging.getLogger(__name__)
 
-LIVSOW_SEASON = os.environ.get("LIVSOW_SEASON", "2026")
+
+def _default_livsow_season() -> str:
+    from .season_card import current_season_label
+
+    return current_season_label().split("-")[0]
+
+
+_livsow_season = os.environ.get("LIVSOW_SEASON")
+LIVSOW_SEASON = _livsow_season if _livsow_season else _default_livsow_season()
 
 MIN_CONFIRM_SECONDS = 30 * 60  # debounce window
 MAX_TXNS_PER_DIFF = 15  # circuit breaker (~1/3 of the league)

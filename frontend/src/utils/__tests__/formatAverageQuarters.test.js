@@ -24,7 +24,7 @@ describe('formatAverageQuarters', () => {
     expect(formatAverageQuarters(17.26086956521739)).toBe('+17');
     expect(formatAverageQuarters(17.5)).toBe('+18');
     expect(formatAverageQuarters(-17.5)).toBe('-18');
-    expect(formatAverageQuarters(0)).toBe('+0');
+    expect(formatAverageQuarters(0)).toBe('0');
     expect(formatAverageQuarters(null)).toBeNull();
   });
 });

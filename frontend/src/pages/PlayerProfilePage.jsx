@@ -7,7 +7,9 @@ import ChampionAvatar from '../components/profile/ChampionAvatar';
 import ProfileHandicap from '../components/profile/ProfileHandicap';
 import SeasonLines from '../components/profile/SeasonLines';
 import { profileTotals } from './playerProfileTotals';
+import { formatDay, formatMonthYear as formatMonthYearDate } from '../utils/dates';
 import { formatAverageQuarters } from '../utils/formatAverageQuarters';
+import { formatQuarters } from '../utils/quarters';
 import { useAccessToken } from '../hooks/useAccessToken';
 import { usePlayerProfile } from '../hooks/usePlayerProfile';
 import { useFeatureFlags } from '../hooks/useFeatureFlags';
@@ -19,25 +21,9 @@ const API_URL = apiConfig.baseUrl;
 const RARITY_ORDER = ['mythic', 'legendary', 'epic', 'rare', 'common'];
 const LOCKED_PREVIEW_COUNT = 3;
 
-const formatMonthYear = (iso) => {
-  if (!iso) return '—';
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-  const parsed = dateOnly
-    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
-    : new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-};
-
-const formatGameDate = (dateStr) => {
-  if (!dateStr) return '—';
-  // dateStr is "YYYY-MM-DD"; parse as local date to avoid UTC-midnight day-shift.
-  const [y, m, d] = dateStr.split('-').map(Number);
-  if (!y || !m || !d) return dateStr;
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-};
-
-const formatScore = (q) => q == null ? 'Not recorded' : `${q >= 0 ? '+' : ''}${q}`;
+const formatMonthYear = (iso) => formatMonthYearDate(iso) || '—';
+const formatGameDate = (dateStr) => formatDay(dateStr) || '—';
+const formatScore = (quarters) => formatQuarters(quarters);
 
 const PlayerProfilePage = () => {
   const features = useFeatureFlags();

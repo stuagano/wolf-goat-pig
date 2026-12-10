@@ -5,16 +5,16 @@ import { acquireAccessToken, apiTokenOptions } from '../../services/authToken';
 import { api } from '../../api/client';
 import { errorDetail } from '../../api/http';
 import { apiConfig } from '../../config/api.config';
-import { getNextSunday, localISODate } from '../../utils/dates';
+import { getNextSunday, localISODate, parseCalendarDate } from '../../utils/dates';
 
 function todayIso() {
   return localISODate();
 }
 
 function formatDate(isoDate) {
-  const [year, month, day] = isoDate.split('-').map(Number);
-  const d = new Date(year, month - 1, day);
-  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const parsed = parseCalendarDate(isoDate);
+  if (!parsed) return isoDate;
+  return parsed.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
 export default function WgpSignupSheet() {

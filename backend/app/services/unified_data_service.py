@@ -132,22 +132,26 @@ class UnifiedDataService:
         return next(get_db())
 
     def _parse_sheet_date(self, date_str: str) -> str:
-        """Convert DD-Mon format to YYYY-MM-DD for sorting.
+        """Convert a sheet date to YYYY-MM-DD for sorting.
 
-        Assumes current year for dates, adjusting for year boundary.
+        A year already on the cell is kept. A bare DD-Mon still assumes the
+        current year, and a date more than 30 days ahead moves back one year.
         """
+        text = (date_str or "").strip()
+        if not text:
+            return date_str
+        for fmt in ("%Y-%m-%d", "%d-%b-%Y", "%d-%B-%Y"):
+            try:
+                return datetime.strptime(text, fmt).strftime("%Y-%m-%d")
+            except ValueError:
+                continue
         try:
-            # Try parsing with current year
             current_year = utc_now().year
-            dt = datetime.strptime(f"{date_str}-{current_year}", "%d-%b-%Y")
-
-            # If date is in the future by more than a month, it's probably last year
+            dt = datetime.strptime(f"{text}-{current_year}", "%d-%b-%Y")
             if dt > utc_now() and (dt - utc_now()).days > 30:
                 dt = dt.replace(year=current_year - 1)
-
             return dt.strftime("%Y-%m-%d")
         except ValueError:
-            # If parsing fails, return original
             return date_str
 
     def _sheet_round_to_unified(self, r: RoundResult, source: str) -> UnifiedRound:
@@ -419,27 +423,35 @@ class UnifiedDataService:
         """Current-season rounds, newest first. Empty when the season start is unknown."""
         from ..schemas.round_identity import read_round_identity_config
         from .canonical_round_reads import canonical_mode
+        from .season_card import season_for_date
 
         db = self._get_db()
         config = read_round_identity_config(db)
         # A writer pause is not a reader cutover. Legacy readers keep the sheet
-        # window; canonical readers, including a recovery pause, use the year.
+        # window; canonical readers, including a recovery pause, use the same
+        # July-to-June season as every other caller.
         if canonical_mode(db):
-            return self.display_rounds(
-                [
-                    r
-                    for r in self.get_all_rounds()
-                    if r.date_sortable
-                    and config.season is not None
-                    and date.fromisoformat(r.date_sortable).year == config.season
-                ]
-            )
+            label = f"{config.season}-{config.season + 1}" if config.season is not None else None
+            picked = []
+            for round_data in self.get_all_rounds():
+                if not round_data.date_sortable or label is None:
+                    continue
+                try:
+                    played = date.fromisoformat(round_data.date_sortable)
+                except (TypeError, ValueError):
+                    continue
+                if season_for_date(played) == label:
+                    picked.append(round_data)
+            return self.display_rounds(picked)
         dated = self._dated_rounds()
         start = min((day for day, r in dated if r.source == "primary_sheet"), default=None)
         if start is None:
             return []
-        # get_all_rounds is newest-first, but callers may pass unsorted rows.
-        season = [r for day, r in dated if day >= start]
+        label = season_for_date(start)
+        # The open sheet starts on its first dated round, then runs to the next
+        # season. A July 19 row is the previous season when the sheet opens on
+        # July 20, including a later year whose season is derived from July 1.
+        season = [r for day, r in dated if day >= start and season_for_date(day) == label]
         return self.display_rounds(sorted(season, key=lambda r: r.date_sortable, reverse=True))
 
     def _stats_rounds(self) -> list[UnifiedRound]:

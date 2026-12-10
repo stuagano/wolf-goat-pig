@@ -844,8 +844,10 @@ class PlayerService:
         try:
             awarded_achievements: list[str] = []
 
-            # Get current stats
+            # Get current stats. The public games_won count is the season's
+            # quarter leaders. First Victory is the stored in-app counter.
             stats = self.get_player_statistics(player_id)
+            stored = self.db.query(PlayerStatistics).filter(PlayerStatistics.player_id == player_id).first()
             if not stats:
                 return awarded_achievements
 
@@ -855,7 +857,7 @@ class PlayerService:
                     "first_win",
                     "First Victory",
                     "Won your first game",
-                    lambda: stats.games_won == 1,
+                    lambda: stored is not None and int(stored.games_won or 0) == 1,
                 ),
                 (
                     "big_earner",

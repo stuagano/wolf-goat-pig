@@ -4,7 +4,7 @@
  * the panel shape (rounds, quarters, recent list).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchClubHistory, formatRoundDate, mapClubHistoryToStats } from '../AccountPage';
+import { fetchClubHistory, formatRoundDate, mapClubHistoryToStats, recentGameTime } from '../AccountPage';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -19,6 +19,8 @@ describe('round dates', () => {
       expect(formatRoundDate('2026-01-01')).toBe(new Date(2026, 0, 1).toLocaleDateString());
       const timestamp = '2026-08-30T01:00:00Z';
       expect(formatRoundDate(timestamp)).toBe(new Date(timestamp).toLocaleDateString());
+      expect(recentGameTime('2026-08-30')).toBe(new Date(2026, 7, 30).getTime());
+      expect(recentGameTime(timestamp)).toBe(new Date(timestamp).getTime());
     },
   );
 });

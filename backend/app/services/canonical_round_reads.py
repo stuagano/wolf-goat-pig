@@ -1,6 +1,6 @@
 """Accepted-result query boundary for UnifiedDataService, not a second round store.
 
-A configured season is the calendar year supplied to the source date parser.
+A configured season is the July-to-June label ``{year}-{year+1}`` from season_for_date.
 Unknown dates stay in history, never in date-dependent statistics. Paused mode
 keeps serving the last accepted canonical projection; it cannot revive caches.
 """
@@ -52,10 +52,13 @@ def accepted_rows(db: Session, *, eligible_only=False, season_only=False):
     if eligible_only:
         rows = [(record, result) for record, result in rows if record.id in valid and record.played_on is not None]
     if season_only:
+        from .season_card import season_for_date
+
+        label = f"{config.season}-{config.season + 1}" if config.season is not None else None
         rows = [
             (record, result)
             for record, result in rows
-            if config.season is not None and record.played_on is not None and record.played_on.year == config.season
+            if label is not None and record.played_on is not None and season_for_date(record.played_on) == label
         ]
     return rows, valid
 

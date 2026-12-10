@@ -9,6 +9,7 @@ import { apiConfig } from "../../config/api.config";
 import { useAuthenticatedFetch } from "../../hooks/useAuthenticatedFetch";
 import useRoundCard from "../../hooks/useRoundCard";
 import syncManager from "../../services/syncManager";
+import { formatQuarters } from "../../utils/quarters";
 
 const API_URL = apiConfig.baseUrl;
 
@@ -99,7 +100,7 @@ const CompletedRoundView = ({
         <p>{summary.played_on || summary.raw_date || 'Date not recorded'} · {summary.course_name || 'Course not recorded'}</p>
         <p>Revision {summary.revision} · {summary.detail_coverage?.replaceAll('_', ' ') || 'Detail not recorded'}</p>
         {!summary.score_eligible && <p>Incomplete or retracted results — not included in score standings.</p>}
-        <ul>{players.map(player => <li key={player.id}><span>{player.name || 'Unnamed participant'}</span>: {player.quarters == null ? 'Not recorded' : `${player.quarters > 0 ? '+' : ''}${player.quarters}`}</li>)}</ul>
+        <ul>{players.map(player => <li key={player.id}><span>{player.name || 'Unnamed participant'}</span>: {formatQuarters(player.quarters)}</li>)}</ul>
         {summary.score_eligible && <SettleUp players={players} note={['Wolf Goat Pig', summary.played_on || summary.raw_date, summary.course_name].filter(Boolean).join(' · ')} />}
         {summary.detail_coverage === 'partial' && <p>Partial recorded holes only; these do not imply a complete round.</p>}
         {holeHistory.length === 0 ? <p>Hole detail: Not recorded</p> : <table>

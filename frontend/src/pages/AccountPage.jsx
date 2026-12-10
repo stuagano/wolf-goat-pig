@@ -10,15 +10,25 @@ import EmailPreferences from '../components/signup/EmailPreferences';
 import MyMatches from '../components/signup/MyMatches';
 import { FORETEES_ENABLED } from '../config/features';
 import { playerDisplayName } from '../utils/playerDisplayName';
+import { parseCalendarDate } from '../utils/dates';
 import { formatAverageQuarters } from '../utils/formatAverageQuarters';
+import { formatQuarters } from '../utils/quarters';
 import ScorecardLink from '../components/game/leaderboard/ScorecardLink';
 
 const STORAGE_KEY = 'wgp_account_settings';
 
+export const recentGameTime = (value) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value || '')) {
+    const parsed = parseCalendarDate(value);
+    if (parsed) return parsed.getTime();
+  }
+  return new Date(value).getTime();
+};
+
 export const formatRoundDate = (value) => {
   // Calendar dates have no timezone; timestamps still display in local time.
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value;
-  return new Date(date).toLocaleDateString();
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? parseCalendarDate(value) : null;
+  return (parsed || new Date(value)).toLocaleDateString();
 };
 
 const loadSettings = () => {
@@ -110,7 +120,7 @@ const gatherStats = () => {
     }
 
     // Sort recent games by date, newest first
-    stats.recentGames.sort((a, b) => new Date(b.date) - new Date(a.date));
+    stats.recentGames.sort((a, b) => recentGameTime(b.date) - recentGameTime(a.date));
     stats.recentGames = stats.recentGames.slice(0, 5);
   } catch {
     // If anything fails, return defaults
@@ -477,8 +487,7 @@ function AccountPage() {
                   color: stats.totalEarnings == null ? theme.colors.textSecondary
                     : stats.totalEarnings >= 0 ? theme.colors.success : theme.colors.error,
                 }}>
-                  {stats.totalEarnings == null ? 'Unavailable'
-                    : `${stats.totalEarnings >= 0 ? '+' : ''}${stats.totalEarnings}`}
+                  {stats.totalEarnings == null ? 'Unavailable' : formatQuarters(stats.totalEarnings)}
                 </div>
                 <div style={statLabelStyle}>Quarters</div>
               </div>
@@ -506,8 +515,7 @@ function AccountPage() {
                   color: stats.bestScore == null ? theme.colors.textSecondary
                     : stats.bestScore >= 0 ? theme.colors.success : theme.colors.error,
                 }}>
-                  {stats.bestScore == null ? 'Unavailable'
-                    : `${stats.bestScore >= 0 ? '+' : ''}${stats.bestScore}`}
+                  {stats.bestScore == null ? 'Unavailable' : formatQuarters(stats.bestScore)}
                 </div>
                 <div style={statLabelStyle}>Best Round</div>
               </div>
@@ -553,7 +561,7 @@ function AccountPage() {
                           fontWeight: 600,
                           color: game.earnings >= 0 ? theme.colors.success : theme.colors.error,
                         }}>
-                          {game.earnings >= 0 ? '+' : ''}{game.earnings}
+                          {formatQuarters(game.earnings)}
                         </div>
                       )}
                     </div>

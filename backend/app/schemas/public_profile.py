@@ -75,14 +75,18 @@ class SeasonChampion(BaseModel):
 
 
 class PublicProfileStats(BaseModel):
-    """games_played and total_earnings match the current-season history_summary. Other fields are stored detail."""
+    """Current-season rounds: played, won, and quarters.
+
+    ``solo_wins`` is not here. Sheet and archive rows do not record a wolf-bet
+    solo, so the stored counter is not that number. The admin statistics
+    response still carries the hole-level field.
+    """
 
     games_played: int = 0
     known_participation_count: int = 0
     incomplete_round_count: int = 0
     games_won: int = 0
     total_earnings: float = 0.0
-    solo_wins: int | None = 0
 
 
 class PublicProfilePage(BaseModel):

@@ -1,3 +1,5 @@
+import { formatQuarters } from './quarters';
+
 /**
  * Display an average-quarters ratio as a whole number.
  *
@@ -19,7 +21,7 @@ export function roundAverageQuarters(value) {
 }
 
 /**
- * Signed whole-number average, matching the quarters total ("+17", "-3", "+0").
+ * Signed whole-number average, matching the quarters total ("+17", "-3", "0").
  *
  * @param {number|string|null|undefined} value
  * @returns {string|null}
@@ -27,5 +29,5 @@ export function roundAverageQuarters(value) {
 export function formatAverageQuarters(value) {
   const rounded = roundAverageQuarters(value);
   if (rounded == null) return null;
-  return `${rounded >= 0 ? '+' : ''}${rounded}`;
+  return formatQuarters(rounded);
 }

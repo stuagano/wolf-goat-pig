@@ -1,8 +1,9 @@
 import React from 'react';
 import { formatAverageQuarters } from '../../utils/formatAverageQuarters';
+import { formatQuarters as formatSignedQuarters } from '../../utils/quarters';
 import { shortSeason } from './championMark';
 
-const formatQuarters = (value) => (value == null ? '—' : `${value >= 0 ? '+' : ''}${value}`);
+const formatQuarters = (value) => (value == null ? '—' : formatSignedQuarters(value));
 
 const formatFinish = (line) => {
   if (line.finish == null) return '—';

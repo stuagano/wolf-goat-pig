@@ -107,7 +107,7 @@ test('standings default to rank ascending and each header re-sorts', async () =>
   await screen.findByText('Alice');
   expect(screen.getByText('+5')).toBeInTheDocument();
   expect(screen.getByText('+1')).toBeInTheDocument();
-  expect(screen.getByText('+0')).toBeInTheDocument();
+  expect(screen.getByText('0')).toBeInTheDocument();
   expect(names()[0]).toContain('Alice');
   expect(names()[2]).toContain('Bob');
 

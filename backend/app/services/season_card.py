@@ -41,7 +41,8 @@ SEASON_STARTS: tuple[tuple[str, date], ...] = (
     ("2025-2026", date(2025, 7, 21)),
     ("2026-2027", date(2026, 7, 20)),
 )
-CURRENT_SEASON = "2026-2027"
+# Last known workbook. Callers that mean "today" use current_season_label().
+CURRENT_SEASON = SEASON_STARTS[-1][0]
 CAREER = "Career"
 
 
@@ -57,15 +58,64 @@ class SeasonBounds:
     fallback_non_historical: bool = False
 
 
+def season_for_date(day: date) -> str:
+    """July-to-June season for one calendar day.
+
+    Known workbook starts stay in ``SEASON_STARTS``. After the last of those,
+    the open season runs until the next July 1, and each later season starts
+    on July 1. One function serves the card, the standings, and canonical reads.
+    """
+    chosen = SEASON_STARTS[0][0]
+    for label, start in SEASON_STARTS:
+        if day >= start:
+            chosen = label
+        else:
+            break
+    last_label, last_start = SEASON_STARTS[-1]
+    if chosen != last_label or day < _july_first_after(last_start):
+        return chosen
+    start_year = day.year if (day.month, day.day) >= (7, 1) else day.year - 1
+    return f"{start_year}-{start_year + 1}"
+
+
+def _july_first_after(start: date) -> date:
+    year = start.year + 1 if (start.month, start.day) >= (7, 1) else start.year
+    return date(year, 7, 1)
+
+
+def current_season_label(on: date | None = None) -> str:
+    return season_for_date(on or date.today())
+
+
+def next_season_start(label: str) -> date:
+    """First day that is no longer ``label``. Known workbooks keep their start."""
+    labels = [name for name, _start in SEASON_STARTS]
+    if label in labels:
+        index = labels.index(label)
+        if index + 1 < len(labels):
+            return SEASON_STARTS[index + 1][1]
+    return date(int(label.split("-")[1]), 7, 1)
+
+
+def _start_for_label(label: str) -> date:
+    for name, start in SEASON_STARTS:
+        if name == label:
+            return start
+    return date(int(label.split("-")[0]), 7, 1)
+
+
 def bounds_for(*, canonical: bool, canonical_year: int | None, primary_sheet_start: date | None) -> SeasonBounds:
-    """Current-season window. Canonical mode uses the configured calendar year."""
+    """Current-season window from ``season_for_date``."""
     if canonical:
         if canonical_year is None:
-            return SeasonBounds(None, None, CURRENT_SEASON)
-        return SeasonBounds(date(canonical_year, 1, 1), date(canonical_year + 1, 1, 1), str(canonical_year))
+            label = current_season_label()
+            return SeasonBounds(None, None, label)
+        label = f"{canonical_year}-{canonical_year + 1}"
+        return SeasonBounds(_start_for_label(label), next_season_start(label), label)
     if primary_sheet_start is None:
-        return SeasonBounds(None, None, CURRENT_SEASON, fallback_non_historical=True)
-    return SeasonBounds(primary_sheet_start, None, CURRENT_SEASON)
+        return SeasonBounds(None, None, current_season_label(), fallback_non_historical=True)
+    label = season_for_date(primary_sheet_start)
+    return SeasonBounds(primary_sheet_start, next_season_start(label), label)
 
 
 def _score_key(score: Any) -> int | float | None:
@@ -87,14 +137,8 @@ def _archive_index() -> dict[tuple[str, str, int | float], str]:
 
 
 def window_season(day: date) -> str:
-    """Workbook whose first date is the latest start on or before ``day``."""
-    chosen = SEASON_STARTS[0][0]
-    for label, start in SEASON_STARTS:
-        if day >= start:
-            chosen = label
-        else:
-            break
-    return chosen
+    """Season for a round the archive did not tag. Same rule as every other caller."""
+    return season_for_date(day)
 
 
 def _played_on(round_data: Any) -> date | None:

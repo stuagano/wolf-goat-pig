@@ -168,6 +168,33 @@ class TestParseSheetDate:
             parts = result.split("-")
             assert len(parts) == 3
 
+    def test_a_year_on_the_cell_is_not_guessed(self):
+        with patch("app.services.unified_data_service.utc_now", return_value=datetime(2026, 4, 7)):
+            assert self.svc._parse_sheet_date("06-Apr-2027") == "2027-04-06"
+            assert self.svc._parse_sheet_date("2027-04-06") == "2027-04-06"
+
+    def test_december_read_in_january_stays_on_the_round(self):
+        """25-Dec read on 5 Jan is last year, and that year is date_sortable."""
+        from app.services.spreadsheet_sync_service import RoundResult
+
+        with patch("app.services.unified_data_service.utc_now", return_value=datetime(2026, 1, 5)):
+            row = self.svc._sheet_round_to_unified(
+                RoundResult("25-Dec", "A", "Stuart", 4, "Wing Point"), "primary_sheet"
+            )
+        assert row.date_sortable == "2025-12-25"
+
+    def test_a_bare_date_more_than_30_days_ahead_names_the_round(self):
+        """15-May has no year. Read on 1 Apr it is last May. 15-May-2026 stays 2026."""
+        from app.services.spreadsheet_sync_service import RoundResult
+
+        with patch("app.services.unified_data_service.utc_now", return_value=datetime(2026, 4, 1)):
+            guessed = self.svc._sheet_round_to_unified(
+                RoundResult("15-May", "A", "Stuart", 4, "Wing Point"), "primary_sheet"
+            )
+            explicit = self.svc._parse_sheet_date("15-May-2026")
+        assert guessed.date_sortable == "2025-05-15"
+        assert explicit == "2026-05-15"
+
 
 # ── get_unified_leaderboard (mocked data sources) ────────────────────────────
 
@@ -264,7 +291,8 @@ class TestGetUnifiedLeaderboard:
             season = [(r.date_sortable, r.member) for r in svc.get_season_rounds()]
         assert season == [("2026-07-20", "Stuart")]
 
-    def test_recovery_pause_keeps_the_canonical_year(self):
+    def test_recovery_pause_uses_the_july_june_season(self):
+        """Season 2026 is 2026-2027: 20 Jul 2026 through the following June."""
         svc = make_service()
         row = MagicMock()
         row.value = {"mode": "paused", "reader_mode": "canonical", "season": 2026, "epoch": 3}
@@ -273,10 +301,23 @@ class TestGetUnifiedLeaderboard:
             UnifiedRound("20-Jul", "2026-07-20", "A", "Stuart", -27, "Wing Point", source="primary_sheet"),
             UnifiedRound("9-Apr", "2026-04-09", "A", "Stuart", -4, "Wing Point", source="database"),
             UnifiedRound("1-Jan", "2025-01-01", "A", "Stuart", 9, "Wing Point", source="database"),
+            UnifiedRound("15-Jan", "2027-01-15", "A", "Stuart", 3, "Wing Point", source="database"),
+            UnifiedRound("1-Aug", "2027-08-01", "A", "Stuart", 8, "Wing Point", source="database"),
         ]
         with patch.object(svc, "get_all_rounds", return_value=rows):
             season = sorted(r.date_sortable for r in svc.get_season_rounds())
-        assert season == ["2026-04-09", "2026-07-20"]
+        assert season == ["2026-07-20", "2027-01-15"]
+
+    def test_a_later_season_is_not_the_open_sheet(self):
+        svc = make_service()
+        rows = [
+            UnifiedRound("20-Jul", "2026-07-20", "A", "Stuart", -27, "Wing Point", source="primary_sheet"),
+            UnifiedRound("1-Aug", "2027-08-01", "A", "Stuart", 9, "Wing Point", source="primary_sheet"),
+            UnifiedRound("1-Feb", "2028-02-01", "A", "Stuart", 3, "Wing Point", source="database"),
+        ]
+        with patch.object(svc, "get_all_rounds", return_value=rows):
+            season = [r.date_sortable for r in svc.get_season_rounds()]
+        assert season == ["2026-07-20"]
 
     def test_season_rounds_empty_without_sheet_start(self):
         svc = make_service()
