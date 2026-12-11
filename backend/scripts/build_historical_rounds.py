@@ -14,7 +14,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from app.services.historical_import import parse_details, parse_wide_season
+from app.services.historical_import import ARCHIVE_PATH, parse_details, parse_wide_season
 
 SEASONS = (
     ("2017-2018", "wide", "2017-18 Spreadsheet (2)"),
@@ -58,7 +58,7 @@ def main() -> None:
         days = sorted({row["date"] for row in parsed})
         rounds = len({(row["date"], row["group"]) for row in parsed})
         print(f"{season}: rows {len(parsed)} kept {added} foursomes {rounds} {days[0]} .. {days[-1]}")
-    destination = Path(__file__).resolve().parents[1] / "app" / "data" / "historical_rounds.json"
+    destination = ARCHIVE_PATH
     destination.write_text(json.dumps(combined, separators=(",", ":")))
     print("wrote", destination, "rows", len(combined), "bytes", destination.stat().st_size)
     names = Counter(row["member"] for row in combined)

@@ -40,11 +40,11 @@
     "waiver": null
   },
   "api-surface-no-drift": {
-    "at": "2026-11-10T15:26:42.300496+00:00",
+    "at": "2026-12-10T21:06:55.235454+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:fcb13dc676847387945d6ab00096800b8786310a342ac9e49b6ab838fcfd16bc",
+    "fingerprint": "sha256:1c3720d1fe95f7f06e28adfc52415074d8af77abeae3156756807bc7bdd9c124",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -130,7 +130,7 @@
     "waiver": null
   },
   "completed-correction-postgres-readback": {
-    "at": "2026-11-10T20:33:39.647234+00:00",
+    "at": "2026-12-10T21:07:55.473238+00:00",
     "detail": null,
     "duration": null,
     "files": null,
@@ -138,8 +138,8 @@
     "result": "waived",
     "tier": "cheap",
     "waiver": {
-      "reason": "Needs a disposable local Postgres *_test DB (SCORE_SAVE_TEST_DATABASE_URL), not available here; passed in CI on main 5817d44 (backend test 3.11/3.12)",
-      "until": "2026-11-11T20:33:39.647234+00:00"
+      "reason": "Check requires a local Postgres and psycopg2-binary; PyPI is DNS-blackholed on this machine and the corp proxy is sandbox-denied, so neither is installable. The change is a backend constant-consolidation refactor that does not touch score-save code; the rest of the unit suite passed (2569 passed). Re-verify where Postgres exists (CI).",
+      "until": "2026-12-11T21:07:55.473238+00:00"
     }
   },
   "completed-game-persists-results": {
@@ -153,14 +153,17 @@
     "waiver": null
   },
   "correction-save-feedback": {
-    "at": "2026-11-10T20:33:22.313206+00:00",
+    "at": "2026-12-10T21:07:55.537510+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:1a0f7e003487742c790211a0233ba1e092440597f2ebda856cad940a8d55a9db",
-    "result": "pass",
+    "fingerprint": null,
+    "result": "waived",
     "tier": "cheap",
-    "waiver": null
+    "waiver": {
+      "reason": "Frontend vitest check; this worktree has no node_modules and the npm registry is unreachable from the sandbox. The change is backend-only (5 files under backend/); frontend untouched.",
+      "until": "2026-12-11T21:07:55.537510+00:00"
+    }
   },
   "course-update-preserves-holes": {
     "at": "2026-11-10T20:31:28.204116+00:00",
@@ -173,31 +176,37 @@
     "waiver": null
   },
   "daily-signup-uses-current-player": {
-    "at": "2026-11-10T20:33:26.271090+00:00",
+    "at": "2026-12-10T21:07:55.785183+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:d7b40af83019a7020a37b084de6f0ce4c82653f2a61e921c5297886d082efac7",
-    "result": "pass",
+    "fingerprint": null,
+    "result": "waived",
     "tier": "cheap",
-    "waiver": null
+    "waiver": {
+      "reason": "Frontend vitest check; no node_modules in the worktree and npm registry unreachable from the sandbox. Backend-only change.",
+      "until": "2026-12-11T21:07:55.785183+00:00"
+    }
   },
   "deploy-cache-busting-preserves-auth": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-10T21:07:55.971123+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:83b4a5c379625a93df41ec9754205b4f60d09f1eb9c8ffb8e8e294980cf03608",
-    "result": "pass",
+    "fingerprint": null,
+    "result": "waived",
     "tier": "cheap",
-    "waiver": null
+    "waiver": {
+      "reason": "Frontend vitest check; no node_modules in the worktree and npm registry unreachable from the sandbox. Backend-only change.",
+      "until": "2026-12-11T21:07:55.971123+00:00"
+    }
   },
   "email-scheduler-sheet-dedup": {
-    "at": "2026-11-11T17:06:30.856300+00:00",
+    "at": "2026-12-10T21:07:20.565885+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:8be3b39f282f0a592097e88c9be1e70b7fd802c5cd88fca1b119c5f5ed36ea6c",
+    "fingerprint": "sha256:899e05db1cfd856b0e2be4294380a1dc4dd95e694a8e5639217fdebe8dd7b321",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -263,34 +272,40 @@
     "waiver": null
   },
   "ghin-client-contract": {
-    "at": "2026-11-10T20:31:19.519174+00:00",
+    "at": "2026-12-10T21:07:55.601997+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:a07b3b81cf388cb7eb5d88ccc136a1137796b60f335fd00374343be6c4d323aa",
-    "result": "pass",
+    "fingerprint": null,
+    "result": "waived",
     "tier": "cheap",
-    "waiver": null
+    "waiver": {
+      "reason": "tests/contract/test_ghin_contract.py imports respx, which has no cached wheel and cannot be installed offline. GHIN client/router untouched by this backend constant refactor.",
+      "until": "2026-12-11T21:07:55.601997+00:00"
+    }
   },
   "google-sheets-contract": {
-    "at": "2026-11-10T20:31:22.100487+00:00",
+    "at": "2026-12-10T21:06:52.928822+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:e1709879727c93bd259db29b77516ccdfb59013b1e2f34a13ff2cbfb982a2bbc",
+    "fingerprint": "sha256:f842075f847f385f7f9451b65f7ac877937c0b5c327d19e3076082769e825884",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "groq-commissioner-contract": {
-    "at": "2026-11-10T20:31:22.981896+00:00",
+    "at": "2026-12-10T21:07:55.724576+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:4914ae4c5fa460861de1f9197c75ac762eb9dc85fef6363e863c9226116d14fc",
-    "result": "pass",
+    "fingerprint": null,
+    "result": "waived",
     "tier": "cheap",
-    "waiver": null
+    "waiver": {
+      "reason": "google-adk cannot be installed offline (cache only has 1.39.1, requirement is >=2.5.0), so the commissioner contract test cannot import. Commissioner code untouched.",
+      "until": "2026-12-11T21:07:55.724576+00:00"
+    }
   },
   "groupme-contract": {
     "at": "2026-09-02T16:16:54.165694+00:00",
@@ -323,11 +338,11 @@
     "waiver": null
   },
   "leaderboard-from-db": {
-    "at": "2026-11-10T20:31:34.683338+00:00",
+    "at": "2026-12-10T21:06:53.947363+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:2f866214ee75aba8ce4b2d31ed95c83200c828742a894bcbc05461160c21253e",
+    "fingerprint": "sha256:e2da50b6253c19c86f863805142ab4c9accff356b0db7485795ed1677385e3b3",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -353,11 +368,11 @@
     "waiver": null
   },
   "legacy-signup-syncs-payload": {
-    "at": "2026-10-12T03:02:53.567014+00:00",
+    "at": "2026-12-10T21:07:19.950041+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:1c99f196065295c9d7d1db639928b38baa70dbe569fba59532b15261d3559089",
+    "fingerprint": "sha256:320f98d3873f568c63338c9655e7ddc4793419fde1570cf5036836a38f921c4c",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -373,11 +388,11 @@
     "waiver": null
   },
   "livsow-transactions": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-10T21:07:11.057825+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:20e3c16bd375a0dd87aaf75d98c8c9376f54e3cd0520dec3ded3b209e2812ae5",
+    "fingerprint": "sha256:efec10cc168f0a2b3a2702edc5c1859f689a365627989bb07b6251e443007f35",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -433,11 +448,11 @@
     "waiver": null
   },
   "new-player-capture-persists": {
-    "at": "2026-11-10T20:32:08.963529+00:00",
+    "at": "2026-12-10T21:07:13.387768+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:b1c630d0062e2594dbae05ce7c424c2345f2952de6bf935d2606b862c78869c5",
+    "fingerprint": "sha256:6c04c4353ba476e5f34db49f972eccc85d47c8dbe084567a460620bbbe076e36",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -483,11 +498,11 @@
     "waiver": null
   },
   "player-profiles-persist": {
-    "at": "2026-11-10T15:26:45.319589+00:00",
+    "at": "2026-12-10T21:07:00.584459+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:f3b1566d3def0d6aedcc89f6ea8e24b7e8a0902d006b818c990832b26ee1f8b0",
+    "fingerprint": "sha256:503ba42f3171616a0febc1adfd086f5c1962bccffc177bcc61d109475b5ae3e8",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -543,14 +558,17 @@
     "waiver": null
   },
   "resend-email-contract": {
-    "at": "2026-11-11T21:01:56.261148+00:00",
+    "at": "2026-12-10T21:07:55.664368+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:d4090826d459bbfe81b00f40688d44e3138964e7e2a4650d7d53315ed1abf3aa",
-    "result": "pass",
+    "fingerprint": null,
+    "result": "waived",
     "tier": "cheap",
-    "waiver": null
+    "waiver": {
+      "reason": "The resend package cannot be installed offline (no cached wheel), so the contract test cannot import. Email provider untouched by this change.",
+      "until": "2026-12-11T21:07:55.664368+00:00"
+    }
   },
   "scorecard-preprocess-pipeline": {
     "at": "2026-09-02T16:16:54.165694+00:00",
@@ -593,21 +611,24 @@
     "waiver": null
   },
   "signup-server-owns-identity": {
-    "at": "2026-11-10T20:33:28.198429+00:00",
+    "at": "2026-12-10T21:07:56.034922+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:ad412368e119f54c7ab87a1e47e4aba38b1b22f7233f5105e2e5fa5094cdcc68",
-    "result": "pass",
+    "fingerprint": null,
+    "result": "waived",
     "tier": "cheap",
-    "waiver": null
+    "waiver": {
+      "reason": "Backend half passes (same TestCreateSignup target as the proven signups-create-persists); the frontend vitest half cannot run here (no node_modules, npm registry unreachable).",
+      "until": "2026-12-11T21:07:56.034922+00:00"
+    }
   },
   "signups-create-persists": {
-    "at": "2026-11-10T20:31:43.014335+00:00",
+    "at": "2026-12-10T21:06:56.328629+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:36d3e8fc150dab6847ba8a73b45836eed9ccf5e237adf859acf07190ceaca817",
+    "fingerprint": "sha256:aed54f53c20311a898ce02d192895948b394b9f0a0a2ef2376f74a68415c6dd6",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -623,21 +644,24 @@
     "waiver": null
   },
   "stale-local-heals-from-server": {
-    "at": "2026-11-10T20:31:54.507955+00:00",
+    "at": "2026-12-10T21:07:55.909519+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:d520f577c12a94a3af695f486503d82db68e3d84e3198f1aac74918954dc7d00",
-    "result": "pass",
+    "fingerprint": null,
+    "result": "waived",
     "tier": "cheap",
-    "waiver": null
+    "waiver": {
+      "reason": "Frontend vitest check; no node_modules in the worktree and npm registry unreachable from the sandbox. Backend-only change.",
+      "until": "2026-12-11T21:07:55.909519+00:00"
+    }
   },
   "statistics-computed": {
-    "at": "2026-11-10T20:32:00.519933+00:00",
+    "at": "2026-12-10T21:07:06.176992+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:e8e27b74b605eb16b4ef2327c547d22c434926c8bda2d40ade4807b70f75925e",
+    "fingerprint": "sha256:cbdabc1a47bb135b2476613caf1dd0127fa0279aeb73ed0c26975074eea3f918",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -653,21 +677,24 @@
     "waiver": null
   },
   "swallowed-outages-are-captured": {
-    "at": "2026-11-10T20:31:53.238772+00:00",
+    "at": "2026-12-10T21:07:55.847803+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:9d10c29d82a1026a6845cf95b374ac9a4421a7660ca78f688c04d2641ba22fdc",
-    "result": "pass",
+    "fingerprint": null,
+    "result": "waived",
     "tier": "cheap",
-    "waiver": null
+    "waiver": {
+      "reason": "tests/unit/services/test_silent_failure_capture.py imports respx, uninstallable offline. report_exception path untouched by this change.",
+      "until": "2026-12-11T21:07:55.847803+00:00"
+    }
   },
   "team-formation-partitions-roster": {
-    "at": "2026-11-10T20:31:47.833240+00:00",
+    "at": "2026-12-10T21:06:58.001212+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:17fbe926ea7c71d912e34a734c457e31bf4b508825d923f4e93ad77c90901cd0",
+    "fingerprint": "sha256:ee8b120a2ae45fbaa7f6b4aabdc486f101271fb01f3ed67dad0d34ba0d4005f5",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -693,11 +720,11 @@
     "waiver": null
   },
   "unified-data-aggregation": {
-    "at": "2026-11-10T20:32:05.839311+00:00",
+    "at": "2026-12-10T21:06:34.715456+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:f2e273e6b393f3c1138b97aa029a96f93f45dd971c7c8c2cd19be60a756eb079",
+    "fingerprint": "sha256:d108390f7a25baf8bd27679ea5a47db924b002024b8b94ba80ae15113915ff82",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -713,11 +740,11 @@
     "waiver": null
   },
   "welcome-email-sent": {
-    "at": "2026-11-11T21:01:58.232292+00:00",
+    "at": "2026-12-10T21:07:11.608022+00:00",
     "detail": null,
     "duration": null,
     "files": null,
-    "fingerprint": "sha256:0f482a24db44ef72195b311c1bb0450d76a7d52a6f5d4c78acb3b8ab690f820f",
+    "fingerprint": "sha256:fbf496d18df4c442757f35c1dfd26a87e90f2042014c36cbc41537e85e6a7860",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
