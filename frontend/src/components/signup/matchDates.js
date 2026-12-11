@@ -1,4 +1,4 @@
-import { localISODate, parseCalendarDate } from '../../utils/dates';
+import { localISODate, parseCalendarDate } from '../../utils/dates.js';
 
 /** Next occurrence of a day-of-week (0=Mon, 6=Sun) as a local calendar date. */
 export function getNextDateForDay(dayOfWeek, today = new Date()) {
