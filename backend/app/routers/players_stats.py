@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from .. import schemas
 from ..database import get_db
-from ..services.player_service import PlayerService
+from ..services.player_stats import PlayerService, StatisticsService
 from ..utils.api_helpers import ApiResponse, handle_api_errors, require_not_none
 from ..utils.time import utc_now
 
@@ -91,8 +91,6 @@ def get_player_profile_with_stats(player_id: int, db: Session = Depends(get_db))
 @handle_api_errors(operation_name="get advanced metrics")
 def get_player_advanced_metrics(player_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Get advanced performance metrics for a player."""
-    from ..services.statistics_service import StatisticsService
-
     stats_service = StatisticsService(db)
     metrics = stats_service.get_advanced_player_metrics(player_id)
 
@@ -110,8 +108,6 @@ def get_player_trends(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Get performance trends for a player."""
-    from ..services.statistics_service import StatisticsService
-
     stats_service = StatisticsService(db)
     trends = stats_service.get_performance_trends(player_id, days=days)
 
@@ -125,8 +121,6 @@ def get_player_trends(
 @handle_api_errors(operation_name="get player insights")
 def get_player_insights(player_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Get personalized insights and recommendations for a player."""
-    from ..services.statistics_service import StatisticsService
-
     stats_service = StatisticsService(db)
     insights = stats_service.get_player_insights(player_id)
 
@@ -143,8 +137,6 @@ def get_player_insights(player_id: int, db: Session = Depends(get_db)) -> dict[s
 @handle_api_errors(operation_name="get skill rating")
 def get_player_skill_rating(player_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Get skill rating for a player."""
-    from ..services.statistics_service import StatisticsService
-
     stats_service = StatisticsService(db)
     rating = stats_service.calculate_skill_rating(player_id)
 
@@ -158,8 +150,6 @@ def get_player_skill_rating(player_id: int, db: Session = Depends(get_db)) -> di
 @handle_api_errors(operation_name="get head-to-head")
 def get_head_to_head(player_id: int, opponent_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Get head-to-head record between two players."""
-    from ..services.statistics_service import StatisticsService
-
     stats_service = StatisticsService(db)
     h2h = stats_service.get_head_to_head(player_id, opponent_id)
 
@@ -173,8 +163,6 @@ def get_head_to_head(player_id: int, opponent_id: int, db: Session = Depends(get
 @handle_api_errors(operation_name="get all head-to-head records")
 def get_all_head_to_head(player_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Get head-to-head records against all opponents."""
-    from ..services.statistics_service import StatisticsService
-
     stats_service = StatisticsService(db)
     h2h_records = stats_service.get_all_head_to_head(player_id)
 
@@ -188,8 +176,6 @@ def get_all_head_to_head(player_id: int, db: Session = Depends(get_db)) -> dict[
 @handle_api_errors(operation_name="get streak analysis")
 def get_streak_analysis(player_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Get detailed streak analysis for a player."""
-    from ..services.statistics_service import StatisticsService
-
     stats_service = StatisticsService(db)
     streaks = stats_service.get_streak_analysis(player_id)
 
@@ -203,8 +189,6 @@ def get_streak_analysis(player_id: int, db: Session = Depends(get_db)) -> dict[s
 @handle_api_errors(operation_name="get special event analytics")
 def get_special_event_analytics(player_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Get analytics for special events (ping pong, invisible aardvark, etc.)."""
-    from ..services.statistics_service import StatisticsService
-
     stats_service = StatisticsService(db)
     special_events = stats_service.get_special_event_analytics(player_id)
 
@@ -218,8 +202,6 @@ def get_special_event_analytics(player_id: int, db: Session = Depends(get_db)) -
 @handle_api_errors(operation_name="get score performance analytics")
 def get_score_performance_analytics(player_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     """Get detailed score performance analytics (eagles, birdies, pars, etc.)."""
-    from ..services.statistics_service import StatisticsService
-
     stats_service = StatisticsService(db)
     score_performance = stats_service.get_score_performance_analytics(player_id)
 

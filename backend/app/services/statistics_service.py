@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from ..models import GamePlayerResult, GameRecord, PlayerProfile, PlayerStatistics
 from ..utils.time import utc_now
+from .player_stats import percentile_rank, recent_form_string
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +69,9 @@ class StatisticsService:
 
         self.canonical = canonical_mode(db)
         self.projections = profile_statistics(db) if self.canonical else {}
+        # Peers behind the last betting-accuracy percentile; 0 means a rank
+        # would be claimed on no evidence (issue #452).
+        self._betting_peer_count = 0
 
     def _result_query(self, *columns):
         """Accepted results from the current season, the same set as the profile card."""
@@ -102,7 +106,7 @@ class StatisticsService:
             # Win Rate Analysis
             win_rate = (float(player_stats.games_won) / max(1, int(player_stats.games_played))) * 100
             win_rates = [(float(s.games_won) / max(1, int(s.games_played))) * 100 for s in all_stats]
-            win_rate_percentile = self._calculate_percentile(win_rate, win_rates)
+            win_rate_percentile = percentile_rank(win_rate, win_rates)
             win_rate_trend = self._analyze_win_rate_trend(player_id)
 
             metrics["win_rate"] = PerformanceMetric(
@@ -117,7 +121,7 @@ class StatisticsService:
             # Earnings Efficiency
             earnings_per_game = float(player_stats.total_earnings) / max(1, int(player_stats.games_played))
             all_earnings_per_game = [float(s.total_earnings) / max(1, int(s.games_played)) for s in all_stats]
-            earnings_percentile = self._calculate_percentile(earnings_per_game, all_earnings_per_game)
+            earnings_percentile = percentile_rank(earnings_per_game, all_earnings_per_game)
             earnings_trend = self._analyze_earnings_trend(player_id)
 
             metrics["earnings_efficiency"] = PerformanceMetric(
@@ -137,7 +141,8 @@ class StatisticsService:
                     for s in all_stats
                     if s.total_bets is not None and s.total_bets > 0 and s.betting_success_rate is not None
                 ]
-                betting_percentile = self._calculate_percentile(betting_accuracy, all_betting_accuracy)
+                betting_percentile = percentile_rank(betting_accuracy, all_betting_accuracy)
+                self._betting_peer_count = len(all_betting_accuracy)
 
                 metrics["betting_accuracy"] = PerformanceMetric(
                     name="Betting Accuracy",
@@ -158,7 +163,7 @@ class StatisticsService:
                     and s.partnerships_formed > 0
                     and s.partnership_success_rate is not None
                 ]
-                partnership_percentile = self._calculate_percentile(partnership_success, all_partnership_success)
+                partnership_percentile = percentile_rank(partnership_success, all_partnership_success)
 
                 metrics["partnership_synergy"] = PerformanceMetric(
                     name="Partnership Synergy",
@@ -172,7 +177,7 @@ class StatisticsService:
             # Consistency Score (inverse of variance)
             consistency_score = self._calculate_consistency_score(int(player_stats.player_id))
             all_consistency = [self._calculate_consistency_score(int(s.player_id)) for s in all_stats]
-            consistency_percentile = self._calculate_percentile(consistency_score, all_consistency)
+            consistency_percentile = percentile_rank(consistency_score, all_consistency)
 
             metrics["consistency"] = PerformanceMetric(
                 name="Consistency",
@@ -304,8 +309,9 @@ class StatisticsService:
             if not player_stats:
                 return insights
 
-            # Betting Performance Insight
-            if "betting_accuracy" in metrics:
+            # Betting Performance Insight (skipped when no peers exist: a
+            # percentile of 0.0 there means "no comparison data", not "bottom")
+            if "betting_accuracy" in metrics and self._betting_peer_count:
                 betting_metric = metrics["betting_accuracy"]
                 if betting_metric.percentile < 25 and betting_metric.confidence > 0.5:
                     insights.append(
@@ -696,15 +702,6 @@ class StatisticsService:
         return [ranks[r.id] for _, r in sample if r.player_profile_id == player_id][:limit]
 
     # Helper methods
-    def _calculate_percentile(self, value: float, values: list[float]) -> float:
-        """Calculate percentile rank for a value."""
-        if not values:
-            return 50.0
-
-        sorted_values = sorted(values)
-        rank = sum(1 for v in sorted_values if v <= value)
-        return (rank / len(sorted_values)) * 100
-
     def _analyze_win_rate_trend(self, player_id: int) -> str:
         """Analyze win rate trend over recent games."""
         if self.canonical:
@@ -1060,26 +1057,12 @@ class StatisticsService:
                 "best_win_streak": best_win_streak,
                 "worst_loss_streak": worst_loss_streak,
                 "games_analyzed": len(results),
-                "recent_form": self._calculate_recent_form_string(results[:5]),
+                "recent_form": recent_form_string([result.final_position for result in results[:5]]),
             }
 
         except Exception as e:
             logger.error(f"Error getting streak analysis for player {player_id}: {e}")
             return {"status": "error", "message": str(e)}
-
-    def _calculate_recent_form_string(self, results: list[GamePlayerResult]) -> str:
-        """Generate a form string like 'WWLWL' for recent games."""
-        form = ""
-        for result in results:
-            if result.final_position == 1:
-                form += "W"
-            elif result.final_position == 2:
-                form += "2"
-            elif result.final_position == 3:
-                form += "3"
-            else:
-                form += "L"
-        return form
 
     def get_special_event_analytics(self, player_id: int) -> dict[str, Any]:
         """Get analytics for special events (ping pong, invisible aardvark, etc.)."""
