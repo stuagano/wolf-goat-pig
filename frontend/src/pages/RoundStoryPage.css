@@ -1,0 +1,182 @@
+/*
+  Page-specific pieces of the "Clubhouse Ledger" look for the round detail
+  page (a round with no saved game yet). Shared variables/classes — parchment
+  background, section cards, fonts, the win/loss palette — live in
+  ../styles/clubhouse-theme.css.
+*/
+
+.wgp-round-story__inner {
+  max-width: 640px;
+}
+
+.wgp-round-story__back {
+  margin: 0 0 14px;
+}
+
+.wgp-round-story__back a {
+  color: var(--wgp-green);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.wgp-round-story__back a:hover {
+  text-decoration: underline;
+}
+
+/* ---- Header ---- */
+
+.wgp-round-story__header {
+  margin: 0 0 18px;
+}
+
+.wgp-round-story__title {
+  font-family: 'Fraunces', Georgia, serif;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--wgp-ink);
+  letter-spacing: 0.2px;
+}
+
+.wgp-round-story__where {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--wgp-ink-soft);
+}
+
+/* ---- Ranked results ---- */
+
+.wgp-round-story__players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wgp-round-story__player {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--wgp-rule);
+}
+
+.wgp-round-story__player:last-child {
+  border-bottom: 0;
+}
+
+.wgp-round-story__rank {
+  width: 20px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--wgp-brass);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.wgp-round-story__name {
+  flex: 1;
+  color: var(--wgp-ink);
+}
+
+a.wgp-round-story__name {
+  color: var(--wgp-green);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.wgp-round-story__name:hover {
+  text-decoration: underline;
+}
+
+.wgp-round-story__quarters {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.wgp-round-story__quarters--win {
+  color: var(--wgp-green);
+}
+
+.wgp-round-story__quarters--loss {
+  color: var(--wgp-loss);
+}
+
+/* ---- Discussion ---- */
+
+.wgp-round-story__discussion h2 {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--wgp-green);
+  margin: 0 0 12px;
+}
+
+.wgp-round-story__discussion ul {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+
+.wgp-round-story__discussion li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--wgp-rule);
+}
+
+.wgp-round-story__discussion li:last-child {
+  border-bottom: 0;
+}
+
+.wgp-round-story__discussion li p {
+  margin: 4px 0;
+}
+
+.wgp-round-story__discussion time {
+  color: var(--wgp-ink-soft);
+  font-size: 12px;
+  margin-left: 6px;
+}
+
+.wgp-round-story__discussion form textarea {
+  width: 100%;
+  min-height: 72px;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--wgp-brass-soft);
+  border-radius: 8px;
+  background: var(--wgp-paper);
+  color: var(--wgp-ink);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.wgp-round-story__discussion form button,
+.wgp-round-story__discussion > button,
+.wgp-round-story__discussion li > button {
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--wgp-brass-soft);
+  border-radius: 8px;
+  background: var(--wgp-green-soft);
+  color: var(--wgp-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wgp-round-story__discussion form button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- Ambiguous link ---- */
+
+.wgp-round-story__games {
+  margin: 12px 0;
+  padding-left: 20px;
+}
+
+.wgp-round-story__games a {
+  color: var(--wgp-green);
+}

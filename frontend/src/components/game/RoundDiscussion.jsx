@@ -5,7 +5,11 @@ import { apiFetch } from '../../api/http';
 import { readRoundResponse } from '../../services/roundIdentity';
 import ReactionBar from './leaderboard/ReactionBar';
 
-export default function RoundDiscussion({ gameId }) {
+// One discussion feed, two round targets: a saved game (gameId, the UUID
+// endpoints) or a round with no saved game yet (round = {date, group,
+// location}, the date/group endpoints). Comment deletes and comment
+// reactions resolve from the comment itself, so those URLs are shared.
+export default function RoundDiscussion({ gameId, round }) {
   const { isAuthenticated, loginWithRedirect } = useAuth0();
   const authenticatedFetch = useAuthenticatedFetch();
   const [discussion, setDiscussion] = useState(null);
@@ -14,16 +18,21 @@ export default function RoundDiscussion({ gameId }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const base = '/data/rounds';
-  const path = `${base}/uuid/${encodeURIComponent(gameId)}`;
+  const path = gameId
+    ? `${base}/uuid/${encodeURIComponent(gameId)}`
+    : `${base}/${encodeURIComponent(round.date)}/${encodeURIComponent(round.group || '')}`;
+  const query = gameId ? '' : `?${new URLSearchParams({ location: round?.location || '' })}`;
   useEffect(() => {
     let cancelled = false;
-    apiFetch(`${path}/discussion`).then(readRoundResponse)
+    // The date/group story response carries comments and reactions alongside
+    // the scores; the discussion only reads those two fields.
+    apiFetch(gameId ? `${path}/discussion` : `${path}${query}`).then(readRoundResponse)
       .then(data => { if (!cancelled) setDiscussion(data); })
       .catch(err => { if (!cancelled) setError(err.message); });
     if (isAuthenticated) authenticatedFetch('/players/me').then(readRoundResponse)
       .then(data => { if (!cancelled) setMe(data); }).catch(() => {});
     return () => { cancelled = true; };
-  }, [path, isAuthenticated, authenticatedFetch]);
+  }, [path, query, gameId, isAuthenticated, authenticatedFetch]);
   async function mutate(url, method, body) {
     setError('');
     return readRoundResponse(await authenticatedFetch(url, { method,
@@ -33,7 +42,7 @@ export default function RoundDiscussion({ gameId }) {
     if (busy) return;
     setBusy(true);
     try {
-      const reactions = await mutate(id == null ? `${path}/reactions` : `${base}/comments/${id}/reactions`, 'POST', { emoji });
+      const reactions = await mutate(id == null ? `${path}/reactions${query}` : `${base}/comments/${id}/reactions`, 'POST', { emoji });
       setDiscussion(current => id == null ? { ...current, reactions } : { ...current,
         comments: current.comments.map(c => c.id === id ? { ...c, reactions } : c) });
     } catch (err) { setError(err.message); } finally { setBusy(false); }
@@ -43,7 +52,7 @@ export default function RoundDiscussion({ gameId }) {
     if (busy || !draft.trim()) return;
     setBusy(true);
     try {
-      const comment = await mutate(`${path}/comments`, 'POST', { body: draft.trim() });
+      const comment = await mutate(`${path}/comments${query}`, 'POST', { body: draft.trim() });
       setDiscussion(current => ({ ...current, comments: [...current.comments, comment] }));
       setDraft('');
     } catch (err) { setError(err.message); } finally { setBusy(false); }
