@@ -16,11 +16,14 @@ export const normalizeMinus = (value) => value.replace(/[−–—]/g, "-");
 
 // Wolf Goat Pig is played in groups of 4, 5, or 6: you plus up to 5 others.
 export const MAX_OTHER_PLAYERS = 5;
+// Admins posting on behalf of a group select the whole group: 2-6 players.
+export const MAX_GROUP_PLAYERS = 6;
 
-export const GroupPicker = ({ players, currentName, selectedNames, onChange }) => {
+export const GroupPicker = ({ players, currentName, selectedNames, onChange, wholeGroup = false }) => {
+  const maxSelect = wholeGroup ? MAX_GROUP_PLAYERS : MAX_OTHER_PLAYERS;
   const availablePlayers = useMemo(
-    () => players.filter((name) => name && name !== currentName),
-    [players, currentName],
+    () => players.filter((name) => name && (wholeGroup || name !== currentName)),
+    [players, currentName, wholeGroup],
   );
 
   const togglePlayer = (name) => {
@@ -29,7 +32,7 @@ export const GroupPicker = ({ players, currentName, selectedNames, onChange }) =
       return;
     }
 
-    if (selectedNames.length < MAX_OTHER_PLAYERS) {
+    if (selectedNames.length < maxSelect) {
       onChange([...selectedNames, name]);
     }
   };
@@ -44,7 +47,11 @@ export const GroupPicker = ({ players, currentName, selectedNames, onChange }) =
             </button>
           ))
         ) : (
-          <span className="pr-muted">Select 1-5 other members who played with you.</span>
+          <span className="pr-muted">
+            {wholeGroup
+              ? "Select the 2-6 members who played."
+              : "Select 1-5 other members who played with you."}
+          </span>
         )}
       </div>
       <div className="pr-player-grid" role="group" aria-label="Group members">
@@ -56,7 +63,7 @@ export const GroupPicker = ({ players, currentName, selectedNames, onChange }) =
               key={name}
               className={selected ? "selected" : ""}
               onClick={() => togglePlayer(name)}
-              disabled={!selected && selectedNames.length >= MAX_OTHER_PLAYERS}
+              disabled={!selected && selectedNames.length >= maxSelect}
             >
               {name}
             </button>
@@ -86,6 +93,7 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
     loading: profileLoading,
     error: profileError,
     updateLegacyName,
+    isAdmin,
   } = usePlayerProfile();
   const { players, loading: rosterLoading, error: rosterError } = useLegacyPlayers();
 
@@ -105,6 +113,7 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
     needsReauth: false,
   });
   const [showLinkFlow, setShowLinkFlow] = useState(false);
+  const [onBehalf, setOnBehalf] = useState(false);
   const request = useRef(null);
   const [roundLink, setRoundLink] = useState('');
 
@@ -114,14 +123,29 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
 
+  const toggleOnBehalf = (checked) => {
+    setOnBehalf(checked);
+    // Back in normal mode the admin's own name is implied, not picked.
+    if (!checked && legacyName) {
+      setForm((current) => ({
+        ...current,
+        foursome: current.foursome.filter((name) => name !== legacyName),
+      }));
+    }
+  };
+
   const submitRound = useCallback(async () => {
     setSubmitState({ loading: true, error: "", success: "", canRetry: false, needsReauth: false });
     setShowLinkFlow(false);
 
-    if (form.foursome.length < 1 || form.foursome.length > MAX_OTHER_PLAYERS) {
+    const minGroup = onBehalf ? 2 : 1;
+    const maxGroup = onBehalf ? MAX_GROUP_PLAYERS : MAX_OTHER_PLAYERS;
+    if (form.foursome.length < minGroup || form.foursome.length > maxGroup) {
       setSubmitState({
         loading: false,
-        error: "Select 1-5 other members who played with you.",
+        error: onBehalf
+          ? "Select the 2-6 members who played."
+          : "Select 1-5 other members who played with you.",
         success: "",
         canRetry: false,
         needsReauth: false,
@@ -129,13 +153,13 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
       return;
     }
 
-    const members = [legacyName, ...form.foursome];
+    const members = onBehalf ? form.foursome : [legacyName, ...form.foursome];
     const missingOrInvalidScore = members.some(name => (
       form.scores[name] == null || String(form.scores[name]).trim() === "" ||
       !/^[+-]?\d+$/.test(String(form.scores[name]).trim()) ||
       Number(form.scores[name]) < -2147483648 || Number(form.scores[name]) > 2147483647
     ));
-    if (!legacyName || missingOrInvalidScore) {
+    if ((!onBehalf && !legacyName) || missingOrInvalidScore) {
       setSubmitState({
         loading: false,
         error: "Enter whole quarters won/lost for every player, including zero.",
@@ -202,7 +226,7 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
         setShowLinkFlow(true);
       }
     }
-  }, [form, legacyName, getToken, isRecoverableAuthError, onPosted]);
+  }, [form, legacyName, onBehalf, getToken, isRecoverableAuthError, onPosted]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -228,12 +252,12 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
     <div className={`pr-form-root ${compact ? "compact" : ""}`}>
       {profileLoading && <p className="pr-muted">Loading profile...</p>}
       {profileError && <div className="pr-alert error">{profileError}</div>}
-      {legacyName && (
+      {legacyName && !onBehalf && (
         <p className="pr-linked-name">
           Posting as <strong>{legacyName}</strong>
         </p>
       )}
-      {!legacyName && !profileLoading && (
+      {!legacyName && !profileLoading && !onBehalf && (
         <div className="pr-alert warning">Link your roster name before posting a round.</div>
       )}
 
@@ -284,6 +308,17 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
           </div>
         )}
 
+        {isAdmin === true && (
+          <label className="pr-admin-toggle">
+            <input
+              type="checkbox"
+              checked={onBehalf}
+              onChange={(event) => toggleOnBehalf(event.target.checked)}
+            />
+            Post on behalf of a group I didn't play in
+          </label>
+        )}
+
         <div>
           <label className="pr-standalone-label">Group members</label>
           {rosterLoading ? (
@@ -296,13 +331,14 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
               currentName={legacyName}
               selectedNames={form.foursome}
               onChange={(foursome) => updateForm("foursome", foursome)}
+              wholeGroup={onBehalf}
             />
           )}
         </div>
 
         <fieldset className="pr-field-row" disabled={submitState.loading}>
           <legend>Everyone's quarters won/lost</legend>
-          {[legacyName, ...form.foursome].filter(Boolean).map(name => (
+          {(onBehalf ? form.foursome : [legacyName, ...form.foursome]).filter(Boolean).map(name => (
             <label key={name}>
               {name} — quarters won/lost
               <input type="text" inputMode="text"
@@ -338,12 +374,12 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
             <button type="button" onClick={() => navigator.clipboard.writeText(`${window.location.origin}${roundLink}`)}>Copy link</button></>}
         </div>}
 
-        <button type="submit" className="pr-submit" disabled={submitState.loading || rosterLoading || !legacyName}>
+        <button type="submit" className="pr-submit" disabled={submitState.loading || rosterLoading || (!legacyName && !onBehalf)}>
           {submitState.loading ? "Posting..." : "Post foursome results"}
         </button>
       </form>
 
-      {(showLinkFlow || (!legacyName && !profileLoading)) && (
+      {(showLinkFlow || (!legacyName && !profileLoading && !onBehalf)) && (
         <div className="pr-link-flow">
           <LegacyNameSelector
             currentName={legacyName}
@@ -427,6 +463,16 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
 
         .pr-linked-name {
           color: #4b5563;
+        }
+
+        .pr-form label.pr-admin-toggle {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .pr-form label.pr-admin-toggle input {
+          width: auto;
         }
 
         .pr-muted {
