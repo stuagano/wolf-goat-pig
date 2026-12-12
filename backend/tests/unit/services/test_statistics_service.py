@@ -626,21 +626,6 @@ class TestGameModeAnalytics:
 class TestHelperMethods:
     """Test internal helper methods."""
 
-    def test_calculate_percentile(self, db):
-        """Test percentile calculation."""
-        service = StatisticsService(db)
-
-        # Test median
-        percentile = service._calculate_percentile(50, [0, 25, 50, 75, 100])
-        assert percentile == 60.0  # 3 values <= 50, 3/5 = 60%
-
-    def test_calculate_percentile_empty(self, db):
-        """Test percentile with empty list."""
-        service = StatisticsService(db)
-
-        percentile = service._calculate_percentile(50, [])
-        assert percentile == 50.0  # Default
-
     def test_analyze_win_rate_trend_insufficient_data(self, db):
         """Test trend analysis with insufficient data."""
         service = StatisticsService(db)

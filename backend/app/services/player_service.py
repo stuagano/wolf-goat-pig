@@ -26,6 +26,7 @@ from ..schemas import (
     PlayerStatisticsResponse,
 )
 from ..utils.time import utc_now
+from .player_stats import percentile_rank, recent_form_label
 
 logger = logging.getLogger(__name__)
 
@@ -667,12 +668,7 @@ class PlayerService:
         if canonical_mode(self.db):
             stats = profile_statistics(self.db, player_id).get(player_id)
             positions = [r["position"] for r in stats.performance_trends[-games:]] if stats else []
-            if not positions:
-                return "No recent games"
-            average = sum(positions) / len(positions)
-            return (
-                "Excellent" if average <= 1.5 else "Good" if average <= 2 else "Average" if average <= 2.5 else "Poor"
-            )
+            return recent_form_label(positions)
         results = (
             self._result_query(GamePlayerResult.final_position)
             .filter(GamePlayerResult.player_profile_id == player_id)
@@ -681,19 +677,7 @@ class PlayerService:
             .all()
         )
 
-        if not results:
-            return "No recent games"
-
-        positions = [result.final_position for result in results]
-        avg_position = sum(positions) / len(positions)
-
-        if avg_position <= 1.5:
-            return "Excellent"
-        if avg_position <= 2.0:
-            return "Good"
-        if avg_position <= 2.5:
-            return "Average"
-        return "Poor"
+        return recent_form_label([result.final_position for result in results])
 
     def _analyze_performance_trends(self, trends: list[dict[str, Any]]) -> dict[str, Any]:
         """Analyze performance trends over time."""
@@ -809,9 +793,9 @@ class PlayerService:
             earnings_values = sorted([float(s.total_earnings) for s in all_stats])
             win_rates = sorted([float(s.games_won) / max(1, int(s.games_played)) for s in all_stats])
 
-            player_earnings_percentile = self._calculate_percentile(float(stats.total_earnings), earnings_values)
+            player_earnings_percentile = percentile_rank(float(stats.total_earnings), earnings_values)
             player_win_rate = float(stats.games_won) / max(1, int(stats.games_played))
-            player_win_rate_percentile = self._calculate_percentile(player_win_rate, win_rates)
+            player_win_rate_percentile = percentile_rank(player_win_rate, win_rates)
 
             return {
                 "status": "available",
@@ -824,14 +808,6 @@ class PlayerService:
         except Exception as e:
             logger.error(f"Error in comparative analysis: {e}")
             return {"status": "error"}
-
-    def _calculate_percentile(self, value: float, sorted_values: list[float]) -> float:
-        """Calculate percentile rank for a value in a sorted list."""
-        if not sorted_values:
-            return 0.0
-
-        rank = sum(1 for v in sorted_values if v <= value)
-        return (rank / len(sorted_values)) * 100
 
     def _get_ranking_summary(self, earnings_percentile: float, win_rate_percentile: float) -> str:
         """Generate a ranking summary based on percentiles."""
