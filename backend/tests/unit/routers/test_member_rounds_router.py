@@ -90,12 +90,17 @@ def client(db_session, monkeypatch):
     app.dependency_overrides.pop(get_current_user, None)
 
 
-def _login(player_id: int, legacy_name: str | None):
+def _login(player_id: int, legacy_name: str | None, *, admin: bool = False):
     """Override get_current_user with a minimal profile."""
     user = MagicMock(spec=PlayerProfile)
     user.id = player_id
     user.legacy_name = legacy_name
     user.name = legacy_name
+    # Explicit non-admin defaults: on a spec mock, unset attributes are truthy
+    # MagicMocks, which is_admin_profile would read as an in-app admin grant.
+    user.email = f"member{player_id}@example.com"
+    user.admin_granted = 1 if admin else 0
+    user.is_active = 1
     app.dependency_overrides[get_current_user] = lambda: user
     return user
 
@@ -171,6 +176,52 @@ def test_missing_score_or_unlinked_submitter_rejected(client):
     payload = group_payload()
     del payload["results"][1]["score"]
     assert client.post("/players/me/round", json=payload).status_code == 422
+
+
+# ── Admin on-behalf posting ──────────────────────────────────────────────────
+
+
+def test_admin_posts_group_they_did_not_play_in(client, db_session):
+    from app.models import LegacyRound
+
+    _login(STUART, "Stuart Gano", admin=True)
+    payload = group_payload(["Jeff Smith", "Bob Jones", "Alice Park"], [3, -2, -1])
+    response = client.post("/players/me/round", json=payload)
+    assert response.status_code == 201, response.text
+    rows = db_session[0].query(LegacyRound).all()
+    assert {r.member for r in rows} == {"Jeff Smith", "Bob Jones", "Alice Park"}
+    assert all(r.submitted_by_profile_id == STUART for r in rows)
+
+
+def test_non_admin_must_include_own_result(client, db_session):
+    from app.models import LegacyRound
+
+    _login(STUART, "Stuart Gano")
+    response = client.post("/players/me/round", json=group_payload(["Jeff Smith", "Bob Jones"], [3, -3]))
+    assert response.status_code == 400
+    assert "Include your own result" in response.json()["detail"]
+    assert db_session[0].query(LegacyRound).count() == 0
+
+
+def test_admin_without_legacy_name_posts_on_behalf(client, db_session):
+    from app.models import LegacyRound
+
+    _login(STUART, None, admin=True)
+    response = client.post("/players/me/round", json=group_payload(["Jeff Smith", "Bob Jones"], [3, -3]))
+    assert response.status_code == 201, response.text
+    rows = db_session[0].query(LegacyRound).all()
+    assert len(rows) == 2
+    assert all(r.submitted_by_profile_id == STUART for r in rows)
+
+
+def test_admin_non_roster_name_still_rejected(client, db_session):
+    from app.models import LegacyRound
+
+    _login(STUART, None, admin=True)
+    response = client.post("/players/me/round", json=group_payload(["Jeff Smith", "Unknown Person"], [1, -1]))
+    assert response.status_code == 400
+    assert "not a valid roster name" in response.json()["detail"]
+    assert db_session[0].query(LegacyRound).count() == 0
 
 
 def test_duplicate_from_any_partner_rejects_entire_group(client, db_session):

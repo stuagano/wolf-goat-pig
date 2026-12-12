@@ -22,6 +22,7 @@ from ..models import LegacyRound, PlayerProfile
 from ..services.auth_service import get_current_user
 from ..services.legacy_player_service import get_canonical_name
 from ..services.unified_data_service import get_unified_data_service
+from ..utils.admin_auth import is_admin_profile
 from ..utils.time import utc_now
 
 logger = logging.getLogger(__name__)
@@ -132,7 +133,8 @@ def post_my_round(
     from ..services.round_writes import create_observation, writer_mode
 
     mode = writer_mode(db)
-    if not current_user.legacy_name:
+    is_admin = is_admin_profile(current_user)
+    if not current_user.legacy_name and not is_admin:
         raise HTTPException(status_code=400, detail="Link your roster name before posting results")
     try:
         parsed_date = datetime.strptime(body.date, "%Y-%m-%d")
@@ -149,7 +151,7 @@ def post_my_round(
         if canonical in results:
             raise HTTPException(status_code=400, detail="Each player must appear exactly once")
         results[canonical] = result.score
-    if current_user.legacy_name.lower() not in {name.lower() for name in results}:
+    if not is_admin and (current_user.legacy_name or "").lower() not in {name.lower() for name in results}:
         raise HTTPException(status_code=400, detail="Include your own result when posting for the group")
 
     existing = (
