@@ -176,7 +176,7 @@ def test_archive_links_the_unambiguous_names_and_leaves_the_rest(db):
         ("2020-08-01", "Bill A", 5, "historical_sheet"),
         ("2020-08-01", "Steve S", 9, "historical_sheet"),
         ("2017-06-21", "Tyson", 2, "historical_sheet"),
-        ("2017-06-21", "Pigeons", 1, "historical_sheet"),
+        ("2017-06-21", "Jerry Jones", 1, "historical_sheet"),
         ("2026-07-20", "Terry", 7, "primary_sheet"),
         ("2026-04-09", "Jeff", -132, "database"),
     ):
@@ -192,7 +192,7 @@ def test_archive_links_the_unambiguous_names_and_leaves_the_rest(db):
     assert ("historical_sheet", "Bill Ackerley") in linked
     assert ("historical_sheet", "Steve Sutorius") in linked
     assert ("historical_sheet", "Tyson") in linked
-    assert ("historical_sheet", "Pigeons") in linked
+    assert ("historical_sheet", "Jerry Jones") in linked
     assert ("primary_sheet", "Terry") in linked
     assert ("primary_sheet", "Terry Fuerst") not in linked
     terry_rows = [row for row in shown if row.member == "Terry Fuerst"]

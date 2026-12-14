@@ -304,3 +304,103 @@ def test_checked_in_archive_stops_before_the_live_sheet():
     assert counts == LEDGER_GAMES
     members = {row["member"] for row in rows}
     assert "Jeff" in members and "Jeff Green" in members
+
+
+def test_wide_matrix_skips_the_pigeons_subtotal_column():
+    rows = parse_wide_season(
+        [
+            ("Totals Avg Date", "Jeff", "Pigeons", "Greg"),
+            ("Totals", 10, 20, 30),
+            ("2018-06-17", 8, 54, -4),
+        ],
+        season="2017-2018",
+    )
+    assert [(row["date"], row["member"], row["score"]) for row in rows] == [
+        ("2018-06-17", "Jeff", 8),
+        ("2018-06-17", "Greg", -4),
+    ]
+
+
+def test_details_skips_a_pigeons_row():
+    rows = parse_details(
+        [
+            ("Date", "Group", "Member", "Score", "Location"),
+            ("2020-08-01", "B", "Jeff G", 10, "Wing Point"),
+            ("2020-08-01", "B", "Pigeons", -10, "Wing Point"),
+        ],
+        season="2020-2021",
+    )
+    assert [row["member"] for row in rows] == ["Jeff G"]
+
+
+def test_checked_in_archive_has_no_pigeons_member():
+    rows = json.loads(historical_import.ARCHIVE_PATH.read_text())
+    assert rows
+    assert all(row["member"].strip().casefold() != "pigeons" for row in rows)
+
+
+# Games whose scores do not sum to zero once the Pigeons subtotal rows are out.
+# 2017-06-25, 2017-11-25, 2018-01-14 A, 2018-02-11, 2018-02-24, 2018-03-04, and
+# 2018-06-17 B were already unbalanced with Pigeons included. On 2018-01-14 B
+# and 2018-06-10 B the guest's points exist only under "Pigeons", so those
+# foursomes no longer balance by design; the day of 2018-01-14 still nets zero
+# across its two groups.
+UNBALANCED_GAMES = {
+    ("2017-06-25", "A", ""): 1,
+    ("2017-11-25", "A", ""): 94,
+    ("2018-01-14", "A", ""): 72,
+    ("2018-01-14", "B", ""): -72,
+    ("2018-02-11", "A", ""): 20,
+    ("2018-02-24", "A", ""): 24,
+    ("2018-03-04", "A", ""): -24,
+    ("2018-06-10", "B", ""): 88,
+    ("2018-06-17", "B", ""): -2,
+}
+
+
+def test_checked_in_archive_games_sum_to_zero_without_pigeons():
+    rows = json.loads(historical_import.ARCHIVE_PATH.read_text())
+    totals: dict[tuple, int] = {}
+    for row in rows:
+        key = (row["date"], row["group"], row["location"])
+        totals[key] = totals.get(key, 0) + row["score"]
+    unbalanced = {key: total for key, total in totals.items() if total != 0}
+    assert unbalanced == UNBALANCED_GAMES
+    games_2019 = {(row["date"], row["group"]) for row in rows if row["season"] == "2019-2020"}
+    assert len(games_2019) == 134
+
+
+def test_loader_scrubs_stored_pigeons_rows_idempotently(db):
+    assert historical_import.ensure_historical_rounds(db) == {"status": "loaded", "rows": 2}
+    # Rows stored by an older import, behind a marker that already matches.
+    for member, source, day in (
+        ("Pigeons", "historical_sheet", "2019-08-01"),
+        (" pigeons", "historical_sheet", "2019-08-01"),
+        ("Pigeons", "primary_sheet", "2026-07-21"),
+    ):
+        db.add(
+            models.LegacyRound(
+                date=day,
+                group="A",
+                member=member,
+                score=-88,
+                location="",
+                source=source,
+                status="attested",
+                synced_at="2026-07-20T00:00:00",
+                created_at="2026-07-20T00:00:00",
+            )
+        )
+    db.commit()
+    assert historical_import.ensure_historical_rounds(db)["status"] == "unchanged"
+    assert historical_import.ensure_historical_rounds(db)["status"] == "unchanged"
+    db.expire_all()
+    stored = db.query(models.LegacyRound).filter(models.LegacyRound.source == "historical_sheet").all()
+    assert all(row.member.strip().casefold() != "pigeons" for row in stored)
+    assert {(row.date, row.member, row.score) for row in stored} == {
+        ("2018-06-17", "Jeff", 8),
+        ("2026-04-09", "Stuart Gano", -118),
+    }
+    # The subtotal name on another source is not the importer's to delete.
+    live = db.query(models.LegacyRound).filter(models.LegacyRound.source == "primary_sheet").all()
+    assert {(row.member, row.score) for row in live} == {("Allen Avery", -45), ("Pigeons", -88)}
