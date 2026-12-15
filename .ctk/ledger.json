@@ -60,14 +60,17 @@
     "waiver": null
   },
   "auth-rejects-junk-token": {
-    "at": "2026-11-10T20:30:38.869981+00:00",
+    "at": "2026-12-15T19:25:15.878388+00:00",
     "detail": null,
     "duration": null,
     "files": null,
     "fingerprint": null,
-    "result": "pass",
+    "result": "waived",
     "tier": "live",
-    "waiver": null
+    "waiver": {
+      "reason": "Sandbox denies outbound to the Cloud Run API host; junk-token 401 check unverifiable from here",
+      "until": "2026-12-17T19:25:15.878388+00:00"
+    }
   },
   "auth0-contract": {
     "at": "2026-11-10T20:31:24.500534+00:00",
@@ -242,14 +245,17 @@
     "waiver": null
   },
   "frontend-live-production": {
-    "at": "2026-11-10T20:30:39.259051+00:00",
+    "at": "2026-12-15T19:25:15.942233+00:00",
     "detail": null,
     "duration": null,
     "files": null,
     "fingerprint": null,
-    "result": "pass",
+    "result": "waived",
     "tier": "live",
-    "waiver": null
+    "waiver": {
+      "reason": "Sandbox denies outbound to Firebase Hosting; live frontend check unverifiable from here",
+      "until": "2026-12-17T19:25:15.942233+00:00"
+    }
   },
   "game-lifecycle-status-transitions": {
     "at": "2026-09-02T16:16:54.165694+00:00",
@@ -318,14 +324,17 @@
     "waiver": null
   },
   "health-live-production": {
-    "at": "2026-11-10T20:30:38.469972+00:00",
+    "at": "2026-12-15T19:25:15.816745+00:00",
     "detail": null,
     "duration": null,
     "files": null,
     "fingerprint": null,
-    "result": "pass",
+    "result": "waived",
     "tier": "live",
-    "waiver": null
+    "waiver": {
+      "reason": "Sandbox denies outbound to the Cloud Run API host; health endpoint unverifiable from here",
+      "until": "2026-12-17T19:25:15.816745+00:00"
+    }
   },
   "hole-completion-distinct-18": {
     "at": "2026-11-10T20:31:14.150449+00:00",
