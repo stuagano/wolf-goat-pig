@@ -14,6 +14,7 @@ import os
 from datetime import date, datetime
 from pathlib import Path
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..models import AppConfig, GamePlayerResult, GameRecord, GameStateModel, LegacyRound
@@ -23,6 +24,9 @@ logger = logging.getLogger(__name__)
 
 HISTORICAL_SOURCE = "historical_sheet"
 ARCHIVE_PATH = Path(__file__).resolve().parents[1] / "data" / "historical_rounds.json"
+# "Pigeons" is the old workbooks' running subtotal of the guest columns, never
+# a player. It is skipped at parse time and scrubbed from stored rows.
+SUBTOTAL_COLUMNS = {"pigeons"}
 # Recorded app names that already map to a roster profile. Used only to avoid
 # storing the same April 2026 result twice. Not applied to the archive itself.
 _RECORDED_ALIASES = {
@@ -99,7 +103,7 @@ def parse_wide_season(rows: list[tuple], *, season: str) -> list[dict]:
         group = _group_letter(seen_on_day.get(day, 0))
         seen_on_day[day] = seen_on_day.get(day, 0) + 1
         for offset, name in enumerate(names):
-            if not name:
+            if not name or name.casefold() in SUBTOTAL_COLUMNS:
                 continue
             score = whole_score(row[offset + 1] if offset + 1 < len(row) else None)
             if score is None:
@@ -132,7 +136,7 @@ def parse_details(rows: list[tuple], *, season: str) -> list[dict]:
         played = played_on(row[columns["date"]] if columns["date"] < len(row) else None)
         score = whole_score(row[columns["score"]] if columns["score"] < len(row) else None)
         member = _clean(row[columns["member"]] if columns["member"] < len(row) else "")
-        if played is None or score is None or not member:
+        if played is None or score is None or not member or member.casefold() in SUBTOTAL_COLUMNS:
             continue
         group = _clean(row[columns["group"]] if columns["group"] < len(row) else "") or "A"
         location = ""
@@ -263,8 +267,16 @@ def ensure_historical_rounds(db: Session) -> dict:
         incoming = [
             row
             for row in load_archive()
-            if (season_start is None or row["date"] < season_start) and not _duplicate(row, occupied)
+            if row["member"].strip().casefold() not in SUBTOTAL_COLUMNS
+            and (season_start is None or row["date"] < season_start)
+            and not _duplicate(row, occupied)
         ]
+        # Scrub Pigeons rows stored by older imports. Only the archive source;
+        # every other source is left alone. Idempotent.
+        tx.query(LegacyRound).filter(
+            LegacyRound.source == HISTORICAL_SOURCE,
+            func.lower(func.trim(LegacyRound.member)) == "pigeons",
+        ).delete(synchronize_session=False)
         payload = _payload_hash(incoming)
         if stored.get("payload_sha256") == payload:
             return {"status": "unchanged", "rows": int(stored.get("rows") or 0)}
