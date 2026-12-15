@@ -156,6 +156,52 @@ def get_unified_leaderboard(
     ]
 
 
+class AllTimeBestSeason(BaseModel):
+    """A player's highest single-season total."""
+
+    season: str
+    quarters: float
+
+
+class AllTimeEntry(BaseModel):
+    """One player's all-time line across every archived season plus the current one."""
+
+    rank: int
+    member: str
+    player_id: int | None = None
+    total_quarters: float
+    games_played: int
+    average_per_game: float
+    seasons_played: int
+    titles: list[str]
+    best_season: AllTimeBestSeason | None = None
+
+
+class AllTimeLeaderboardResponse(BaseModel):
+    min_games: int
+    hidden_count: int
+    current_season: str
+    seasons_covered: list[str]
+    players: list[AllTimeEntry]
+
+
+@router.get("/leaderboard/all-time", response_model=AllTimeLeaderboardResponse)
+def get_all_time_leaderboard(
+    min_games: int = Query(10, ge=0, description="Hide players with fewer scored games; 0 shows everyone"),
+    db: Session = Depends(get_db),
+) -> Any:
+    """All-time standings over the nine archived seasons plus current-season results.
+
+    Archive nicknames roll up through the same aliases as a player profile.
+    Completed seasons award titles (a tie shares the title); the in-progress
+    season never does. Read-only; the current-season /data/leaderboard is unchanged.
+    """
+    from ..services.all_time_leaderboard import all_time_leaderboard
+
+    service = get_unified_data_service(db=db)
+    return all_time_leaderboard(service, min_games=min_games)
+
+
 def _rounds_for_scope(service: Any, scope: Literal["all", "season"]) -> list[Any]:
     """Default is the current season. ``all`` is every scored round."""
     if scope == "all":
