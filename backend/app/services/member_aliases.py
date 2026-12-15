@@ -8,10 +8,21 @@ rewritten, so the sheet sync keeps the cell it read.
 The prior-season archive uses a separate map. A short name is linked only when
 the workbooks never record a different person with that name, and the roster
 has one matching profile. Bare Jeff stays Jeff: 2017 has Jeff, Jeff Green, and
-Jeff D'Amico as different columns. Bare Bill, Paul, Bob, Scott, Mike, Tyson,
-Greg, and Kyle stay as written for the same reason. Initials from the
-2020-2021 workbook (Jeff G, Bill A, Paul R, Terry F, Steve S) match one last
-name, so those do link.
+Jeff D'Amico as different columns. Bare Bill, Paul, Bob, Scott, Mike, X, Greg,
+and Kyle stay as written for the same reason. Initials from the 2020-2021
+workbook (Jeff G, Bill A, Paul R, Terry F, Steve S) match one last name, so
+those do link.
+
+The 2026-12 pass linked the remaining nicknames that survive the same check:
+no two spellings of one person ever appear in the same game (date, group, and
+location), each initial matches one roster last name, and the short form hands
+off to the full name across season boundaries. Goldy is Mike Goldsberry, not
+Katy: on 2018-01-14 Katy played group A while Goldy played group B, and Mike G
+shares nine games with Mike M, so the two Mikes are different people. The
+workbooks record only one Tyson, so bare Tyson links. Killegrew/Killigrew and
+Pendleton/Pendelton are spelling drift; the roster keeps one of each. Bob S
+hands off to Bob Silver, who has no roster profile yet, so that link activates
+only when one exists.
 
 A recorded name that is already its own profile, or an alias whose target is
 missing or claimed by two profiles, stays as recorded. A row that already
@@ -48,6 +59,38 @@ ARCHIVE_NAME_ALIASES = {
     "bill a": "Bill Ackerley",
     "paul r": "Paul Robinson",
     "jeff g": "Jeff Green",
+    # Nicknames with one roster match, verified against the workbooks: the
+    # short and full forms never share a game, and their date ranges hand off.
+    "goldy": "Mike Goldsberry",
+    "mike g": "Mike Goldsberry",
+    "mike m": "Mike Morgan",
+    "tyson": "Tyson Thielman",
+    "tyson t": "Tyson Thielman",
+    "dan anderson": "Daniel Anderson",
+    # 2020-2021 workbook initials; each matches one roster last name.
+    "kevin g": "Kevin Gent",
+    "george j": "George Jage",
+    "brian r": "Brian Rice",
+    "doug m": "Doug McCombs",
+    "tom c": "Tom Crowley",
+    "allen a": "Allen Avery",
+    "scott s": "Scott Stover",
+    "tim m": "Tim Mcfadden",
+    "greg l": "Greg Lockett",
+    "dave g": "Dave Gruber",
+    "bruce n": "Bruce Nitsche",
+    "chip h": "Chip Halbert",
+    "patrick h": "Patrick Hopp",
+    "pete r": "Pete Raustein",
+    "aaron j": "Aaron Jones",
+    "andy p": "Andy Pendelton",
+    "brian m": "Brian Moore",
+    # Spelling drift; the roster keeps one spelling of each.
+    "mike killegrew": "Mike Killigrew",
+    "andy pendleton": "Andy Pendelton",
+    "pete raustien": "Pete Raustein",
+    # Hands off to Bob Silver, who is not on the roster yet; inert until then.
+    "bob s": "Bob Silver",
 }
 
 # The writable copy of the sheet is retired. Old rows keep this source and
