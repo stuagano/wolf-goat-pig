@@ -27,7 +27,7 @@ from app.services.season_card import (
     window_season,
     workbook_rounds_missing_from,
 )
-from app.services.unified_data_service import UnifiedDataService
+from app.services.unified_data_service import UnifiedDataService, UnifiedRound
 
 SHEET_START = date(2026, 7, 20)
 BOUNDS = SeasonBounds(SHEET_START, None, CURRENT_SEASON)
@@ -355,3 +355,132 @@ def test_canonical_career_adds_workbook_rows_without_repeating_a_canonical_round
     finally:
         canonical_round_reads.canonical_mode = original
     assert [row.date_sortable for row in rows] == ["2026-08-01", "2018-06-23"]
+
+
+NEW_ARCHIVE_LINKS = {
+    "Goldy": "Mike Goldsberry",
+    "Mike G": "Mike Goldsberry",
+    "Mike M": "Mike Morgan",
+    "Tyson": "Tyson Thielman",
+    "Tyson T": "Tyson Thielman",
+    "Dan Anderson": "Daniel Anderson",
+    "Kevin G": "Kevin Gent",
+    "George J": "George Jage",
+    "Brian R": "Brian Rice",
+    "Doug M": "Doug McCombs",
+    "Tom C": "Tom Crowley",
+    "Allen A": "Allen Avery",
+    "Scott S": "Scott Stover",
+    "Tim M": "Tim Mcfadden",
+    "Greg L": "Greg Lockett",
+    "Dave G": "Dave Gruber",
+    "Bruce N": "Bruce Nitsche",
+    "Chip H": "Chip Halbert",
+    "Patrick H": "Patrick Hopp",
+    "Pete R": "Pete Raustein",
+    "Aaron J": "Aaron Jones",
+    "Andy P": "Andy Pendelton",
+    "Brian M": "Brian Moore",
+    "Mike Killegrew": "Mike Killigrew",
+    "Andy Pendleton": "Andy Pendelton",
+    "Pete Raustien": "Pete Raustein",
+    "Bob S": "Bob Silver",
+}
+
+
+def test_new_archive_aliases_resolve_to_one_profile(db):
+    """Every linked nickname rewrites to its roster name and attaches that profile."""
+    profiles = {target: _profile(db, target) for target in set(NEW_ARCHIVE_LINKS.values())}
+    db.commit()
+
+    def row(day: str, member: str) -> UnifiedRound:
+        return UnifiedRound(
+            date="1-Aug",
+            date_sortable=day,
+            group="A",
+            member=member,
+            score=4,
+            location="",
+            source="historical_sheet",
+        )
+
+    shown = apply_recorded_aliases([row("2020-08-01", alias) for alias in NEW_ARCHIVE_LINKS], db)
+    assert len(shown) == len(NEW_ARCHIVE_LINKS)
+    for before, after in zip([row("2020-08-01", alias) for alias in NEW_ARCHIVE_LINKS], shown, strict=True):
+        target = NEW_ARCHIVE_LINKS[before.member]
+        assert after.member == target
+        assert after.player_id == profiles[target].id
+
+
+def test_merged_names_never_share_a_game_in_the_archive():
+    """Two spellings of one person in one game would mean they are different people."""
+    forms: dict[str, set[str]] = {}
+    for alias, target in ARCHIVE_NAME_ALIASES.items():
+        forms.setdefault(target.casefold(), set()).update({alias, target.casefold()})
+
+    games: dict[tuple, set[str]] = {}
+    for row in json.loads(ARCHIVE_PATH.read_text()):
+        key = (row["date"], row["group"], row["location"])
+        games.setdefault(key, set()).add(" ".join(row["member"].split()).casefold())
+
+    for target, names in forms.items():
+        for game, present in games.items():
+            clash = present & names
+            assert len(clash) <= 1, f"{target} appears as {sorted(clash)} in {game}"
+
+
+def test_bare_ambiguous_names_stay_unlinked(db):
+    """Bill, Paul, Bob, Jeff, Scott, and X name more than one person; they stay as written."""
+    _profile(db, "Terry Fuerst")
+    _profile(db, "Jeff Green")
+    db.commit()
+
+    def row(member: str) -> UnifiedRound:
+        return UnifiedRound(
+            date="21-Jun",
+            date_sortable="2017-06-21",
+            group="A",
+            member=member,
+            score=4,
+            location="",
+            source="historical_sheet",
+        )
+
+    bare = ["Bill", "Paul", "Bob", "Jeff", "Scott", "X"]
+    shown = apply_recorded_aliases([row(member) for member in bare], db)
+    assert [(item.member, item.player_id) for item in shown] == [(member, None) for member in bare]
+
+
+def test_pigeons_is_never_aliased_to_a_player(db):
+    """Pigeons is the workbooks' guest subtotal, not a person."""
+    assert "pigeons" not in ARCHIVE_NAME_ALIASES
+    _profile(db, "Terry Fuerst")
+    db.commit()
+    pigeons = UnifiedRound(
+        date="21-Jun",
+        date_sortable="2017-06-21",
+        group="A",
+        member="Pigeons",
+        score=4,
+        location="",
+        source="historical_sheet",
+    )
+    (shown,) = apply_recorded_aliases([pigeons], db)
+    assert shown.member == "Pigeons"
+    assert shown.player_id is None
+
+
+def test_a_merged_player_card_combines_every_spelling():
+    """Goldy, Mike G, and Mike Goldsberry rows roll up to one career."""
+    labeled = [
+        ("2019-2020", _round("2020-01-05", "Goldy", 10, player_id=7)),
+        ("2020-2021", _round("2020-08-04", "Mike G", 20, player_id=7)),
+        ("2021-2022", _round("2021-08-01", "Mike Goldsberry", 30, player_id=7)),
+    ]
+    card = build_player_card(labeled, "Mike Goldsberry", 7, CURRENT_SEASON)
+    by_season = {line["season"]: line for line in card["season_lines"]}
+    assert by_season["Career"]["rounds"] == 3
+    assert by_season["Career"]["quarters"] == 60
+    assert by_season["2019-2020"]["quarters"] == 10
+    assert by_season["2020-2021"]["quarters"] == 20
+    assert by_season["2021-2022"]["quarters"] == 30
