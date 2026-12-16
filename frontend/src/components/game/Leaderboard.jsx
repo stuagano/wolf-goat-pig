@@ -6,6 +6,7 @@ import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import StandingsTable from './leaderboard/StandingsTable';
 import ExtremeScores from './leaderboard/ExtremeScores';
 import RoundsDetail from './leaderboard/RoundsDetail';
+import AllTime from './leaderboard/AllTime';
 import { banquetEligible, sortStandings } from './leaderboard/standings';
 
 const TABS = [
@@ -13,6 +14,7 @@ const TABS = [
   { id: 'best', label: 'Best scores' },
   { id: 'worst', label: 'Worst scores' },
   { id: 'rounds', label: 'Rounds' },
+  { id: 'alltime', label: 'All-time' },
 ];
 
 const Leaderboard = () => {
@@ -204,6 +206,7 @@ const Leaderboard = () => {
               />
             )
           )}
+          {tab === 'alltime' && <AllTime />}
         </Card>
 
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">

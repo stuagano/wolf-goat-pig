@@ -1508,6 +1508,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/data/leaderboard/all-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get All Time Leaderboard
+         * @description All-time standings over the nine archived seasons plus current-season results.
+         *
+         *     Archive nicknames roll up through the same aliases as a player profile.
+         *     Completed seasons award titles (a tie shares the title); the in-progress
+         *     season never does. Read-only; the current-season /data/leaderboard is unchanged.
+         */
+        get: operations["get_all_time_leaderboard_data_leaderboard_all_time_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/leaderboard/rounds": {
         parameters: {
             query?: never;
@@ -5641,6 +5665,52 @@ export interface components {
             };
             /** Test Email */
             test_email: string;
+        };
+        /**
+         * AllTimeBestSeason
+         * @description A player's highest single-season total.
+         */
+        AllTimeBestSeason: {
+            /** Quarters */
+            quarters: number;
+            /** Season */
+            season: string;
+        };
+        /**
+         * AllTimeEntry
+         * @description One player's all-time line across every archived season plus the current one.
+         */
+        AllTimeEntry: {
+            /** Average Per Game */
+            average_per_game: number;
+            best_season?: components["schemas"]["AllTimeBestSeason"] | null;
+            /** Games Played */
+            games_played: number;
+            /** Member */
+            member: string;
+            /** Player Id */
+            player_id?: number | null;
+            /** Rank */
+            rank: number;
+            /** Seasons Played */
+            seasons_played: number;
+            /** Titles */
+            titles: string[];
+            /** Total Quarters */
+            total_quarters: number;
+        };
+        /** AllTimeLeaderboardResponse */
+        AllTimeLeaderboardResponse: {
+            /** Current Season */
+            current_season: string;
+            /** Hidden Count */
+            hidden_count: number;
+            /** Min Games */
+            min_games: number;
+            /** Players */
+            players: components["schemas"]["AllTimeEntry"][];
+            /** Seasons Covered */
+            seasons_covered: string[];
         };
         /** BadgeLeaderboardEntry */
         BadgeLeaderboardEntry: {
@@ -10265,6 +10335,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_all_time_leaderboard_data_leaderboard_all_time_get: {
+        parameters: {
+            query?: {
+                /** @description Hide players with fewer scored games; 0 shows everyone */
+                min_games?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllTimeLeaderboardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

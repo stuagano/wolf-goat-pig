@@ -156,6 +156,132 @@
         "title": "AdminTestEmailRequest",
         "type": "object"
       },
+      "AllTimeBestSeason": {
+        "description": "A player's highest single-season total.",
+        "properties": {
+          "quarters": {
+            "title": "Quarters",
+            "type": "number"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          }
+        },
+        "required": [
+          "season",
+          "quarters"
+        ],
+        "title": "AllTimeBestSeason",
+        "type": "object"
+      },
+      "AllTimeEntry": {
+        "description": "One player's all-time line across every archived season plus the current one.",
+        "properties": {
+          "average_per_game": {
+            "title": "Average Per Game",
+            "type": "number"
+          },
+          "best_season": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AllTimeBestSeason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "games_played": {
+            "title": "Games Played",
+            "type": "integer"
+          },
+          "member": {
+            "title": "Member",
+            "type": "string"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "seasons_played": {
+            "title": "Seasons Played",
+            "type": "integer"
+          },
+          "titles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Titles",
+            "type": "array"
+          },
+          "total_quarters": {
+            "title": "Total Quarters",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rank",
+          "member",
+          "total_quarters",
+          "games_played",
+          "average_per_game",
+          "seasons_played",
+          "titles"
+        ],
+        "title": "AllTimeEntry",
+        "type": "object"
+      },
+      "AllTimeLeaderboardResponse": {
+        "properties": {
+          "current_season": {
+            "title": "Current Season",
+            "type": "string"
+          },
+          "hidden_count": {
+            "title": "Hidden Count",
+            "type": "integer"
+          },
+          "min_games": {
+            "title": "Min Games",
+            "type": "integer"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/AllTimeEntry"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "seasons_covered": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Seasons Covered",
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_games",
+          "hidden_count",
+          "current_season",
+          "seasons_covered",
+          "players"
+        ],
+        "title": "AllTimeLeaderboardResponse",
+        "type": "object"
+      },
       "BadgeLeaderboardEntry": {
         "properties": {
           "earned_at": {
@@ -10013,6 +10139,53 @@
           }
         },
         "summary": "Get Leaderboard Config",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/leaderboard/all-time": {
+      "get": {
+        "description": "All-time standings over the nine archived seasons plus current-season results.\n\nArchive nicknames roll up through the same aliases as a player profile.\nCompleted seasons award titles (a tie shares the title); the in-progress\nseason never does. Read-only; the current-season /data/leaderboard is unchanged.",
+        "operationId": "get_all_time_leaderboard_data_leaderboard_all_time_get",
+        "parameters": [
+          {
+            "description": "Hide players with fewer scored games; 0 shows everyone",
+            "in": "query",
+            "name": "min_games",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "description": "Hide players with fewer scored games; 0 shows everyone",
+              "minimum": 0,
+              "title": "Min Games",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AllTimeLeaderboardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get All Time Leaderboard",
         "tags": [
           "data"
         ]
