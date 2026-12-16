@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { flipSign, parseQuarter, computeHoleDeltas, formatQuarters } from '../../utils/quarters';
+import { buildZeroSumFlags, runningTotalsFromValues } from '../../utils/zeroSumFlags';
 import { localISODate } from '../../utils/dates';
 import ScorecardPhotoZoom from './ScorecardPhotoZoom';
 
@@ -131,6 +132,41 @@ const ScorecardReview = ({ extraction, players, onConfirm, onCancel, mode = 'att
   const unbalancedHoles = Object.entries(holeBalance)
     .filter(([, sum]) => sum !== 0)
     .map(([h]) => Number(h));
+
+  // Recompute diagnostic flags from the edited grid (never auto-applied).
+  const zeroSumFlags = useMemo(() => {
+    const totals = runningTotalsFromValues(values, extractedPlayers.length);
+    return buildZeroSumFlags(extractedPlayers, totals);
+  }, [values, extractedPlayers]);
+
+  const primaryFlags = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const flag of zeroSumFlags) {
+      if (seen.has(flag.hole)) continue;
+      seen.add(flag.hole);
+      out.push(flag);
+    }
+    return out;
+  }, [zeroSumFlags]);
+
+  const flaggedCellKeys = useMemo(() => {
+    const keys = new Set();
+    for (const flag of primaryFlags) {
+      if (flag.player_index != null && flag.hole != null) {
+        keys.add(`${flag.player_index}-${flag.hole}`);
+      }
+    }
+    return keys;
+  }, [primaryFlags]);
+
+  const applySuggestion = useCallback((flag) => {
+    if (flag.player_index == null || flag.hole == null || flag.suggested_value == null) return;
+    setValues((prev) => ({
+      ...prev,
+      [`${flag.player_index}-${flag.hole}`]: flag.suggested_value,
+    }));
+  }, []);
 
   const allFilled = useMemo(() => {
     for (let pi = 0; pi < extractedPlayers.length; pi++) {
@@ -339,6 +375,33 @@ const ScorecardReview = ({ extraction, players, onConfirm, onCancel, mode = 'att
         </div>
       )}
 
+      {showGrid && primaryFlags.length > 0 && (
+        <div
+          data-testid="zero-sum-flags"
+          className={isNewRound
+            ? "bg-amber-50 border border-amber-300 rounded-lg p-3 text-sm text-amber-900 space-y-2"
+            : "bg-red-50 border border-red-300 rounded-lg p-3 text-sm text-red-800 space-y-2"}
+        >
+          <div className="font-semibold">Check these holes before saving:</div>
+          <ul className="space-y-2">
+            {primaryFlags.map((flag) => (
+              <li key={`${flag.hole}-${flag.kind}-${flag.player_index}`} className="flex flex-wrap items-start gap-2">
+                <span>{flag.message}</span>
+                {flag.suggested_value != null && flag.player_index != null && (
+                  <button
+                    type="button"
+                    className="text-xs underline shrink-0"
+                    onClick={() => applySuggestion(flag)}
+                  >
+                    Use suggested value ({formatQuarters(flag.suggested_value)})
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {showGrid && (
       <div className="overflow-x-auto">
         <table className="text-sm border-collapse min-w-full">
@@ -368,14 +431,18 @@ const ScorecardReview = ({ extraction, players, onConfirm, onCancel, mode = 'att
                       const key = `${pi}-${h}`;
                       const conf = confidenceMap[key];
                       const val = values[key];
+                      const isFlagged = flaggedCellKeys.has(key);
                       return (
                         <td key={h} className="px-1 py-1">
                           <input
                             type="number"
                             value={val ?? ''}
                             aria-label={`${playerName} hole ${h} running total`}
+                            data-flagged={isFlagged ? 'true' : undefined}
                             onChange={e => handleChange(pi, h, e.target.value)}
-                            className={`w-10 text-center text-sm border rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-blue-400 ${CONFIDENCE_STYLE(conf)}`}
+                            className={`w-10 text-center text-sm border rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-blue-400 ${
+                              isFlagged ? 'border-red-500 bg-red-50 ring-1 ring-red-300' : CONFIDENCE_STYLE(conf)
+                            }`}
                             placeholder="—"
                           />
                         </td>

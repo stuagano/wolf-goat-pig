@@ -1,0 +1,319 @@
+{
+ "_notes": "DRAFT back-nine answer key (H10-H18) for example_001, read by hand from the photo, NOT from scanner output. Pending Stuart's confirmation. Same conventions as example_001_ground_truth.json: value = absolute running total, is_circled = negative, slash/blank = carry-over recorded as the carried value. Stylized 6 looks like U ('1U'=16, '17U'=176, '1UU'=160). Every hole zero-sums and every hole's deltas are clean (+/-8, 16, 24, 40, 48).",
+ "_status": "DRAFT - H10-H18 pending Stuart's review",
+ "source_image": "scorecard-agent/app/data/scorecard_examples/example_001.jpeg",
+ "holes_covered": [
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18
+ ],
+ "players": [
+  {
+   "name": "Jeff Green",
+   "confidence": 1.0
+  },
+  {
+   "name": "Stuart Gano",
+   "confidence": 1.0
+  },
+  {
+   "name": "Gregg Colburn",
+   "confidence": 1.0
+  },
+  {
+   "name": "Allen Avery",
+   "confidence": 1.0
+  }
+ ],
+ "running_totals": [
+  {
+   "player_index": 0,
+   "hole": 10,
+   "value": 120,
+   "is_circled": true,
+   "confidence": 1.0,
+   "_note": "slash carry-over from H9"
+  },
+  {
+   "player_index": 0,
+   "hole": 11,
+   "value": 144,
+   "is_circled": true,
+   "confidence": 0.9,
+   "_note": "written digits look like '149'/'144'; 144 forced by zero-sum and the -24 delta"
+  },
+  {
+   "player_index": 0,
+   "hole": 12,
+   "value": 144,
+   "is_circled": true,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 0,
+   "hole": 13,
+   "value": 144,
+   "is_circled": true,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 0,
+   "hole": 14,
+   "value": 104,
+   "is_circled": true,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 0,
+   "hole": 15,
+   "value": 112,
+   "is_circled": true,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 0,
+   "hole": 16,
+   "value": 112,
+   "is_circled": true,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 0,
+   "hole": 17,
+   "value": 160,
+   "is_circled": true,
+   "confidence": 0.9,
+   "_note": "written '1UU'/'16C' = 160 (stylized 6, 0)"
+  },
+  {
+   "player_index": 0,
+   "hole": 18,
+   "value": 176,
+   "is_circled": true,
+   "confidence": 0.9,
+   "_note": "written '17U' = 176"
+  },
+  {
+   "player_index": 1,
+   "hole": 10,
+   "value": 88,
+   "is_circled": false,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 1,
+   "hole": 11,
+   "value": 64,
+   "is_circled": false,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 1,
+   "hole": 12,
+   "value": 64,
+   "is_circled": false,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 1,
+   "hole": 13,
+   "value": 64,
+   "is_circled": false,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 1,
+   "hole": 14,
+   "value": 24,
+   "is_circled": false,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 1,
+   "hole": 15,
+   "value": 16,
+   "is_circled": false,
+   "confidence": 0.9,
+   "_note": "written '1U' (stylized 6) = 16, not 116; 16 forced by zero-sum"
+  },
+  {
+   "player_index": 1,
+   "hole": 16,
+   "value": 16,
+   "is_circled": false,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 1,
+   "hole": 17,
+   "value": 32,
+   "is_circled": true,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 1,
+   "hole": 18,
+   "value": 16,
+   "is_circled": true,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 2,
+   "hole": 10,
+   "value": 36,
+   "is_circled": true,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 2,
+   "hole": 11,
+   "value": 8,
+   "is_circled": true,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 2,
+   "hole": 12,
+   "value": 8,
+   "is_circled": true,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 2,
+   "hole": 13,
+   "value": 8,
+   "is_circled": true,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 2,
+   "hole": 14,
+   "value": 48,
+   "is_circled": true,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 2,
+   "hole": 15,
+   "value": 40,
+   "is_circled": true,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 2,
+   "hole": 16,
+   "value": 40,
+   "is_circled": true,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 2,
+   "hole": 17,
+   "value": 8,
+   "is_circled": false,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 2,
+   "hole": 18,
+   "value": 8,
+   "is_circled": true,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 3,
+   "hole": 10,
+   "value": 68,
+   "is_circled": false,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 3,
+   "hole": 11,
+   "value": 88,
+   "is_circled": false,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 3,
+   "hole": 12,
+   "value": 88,
+   "is_circled": false,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 3,
+   "hole": 13,
+   "value": 88,
+   "is_circled": false,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 3,
+   "hole": 14,
+   "value": 128,
+   "is_circled": false,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 3,
+   "hole": 15,
+   "value": 136,
+   "is_circled": false,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 3,
+   "hole": 16,
+   "value": 136,
+   "is_circled": false,
+   "confidence": 1.0,
+   "_note": "slash carry-over"
+  },
+  {
+   "player_index": 3,
+   "hole": 17,
+   "value": 184,
+   "is_circled": false,
+   "confidence": 1.0
+  },
+  {
+   "player_index": 3,
+   "hole": 18,
+   "value": 200,
+   "is_circled": false,
+   "confidence": 1.0
+  }
+ ],
+ "_hole_sums": {
+  "10": 0,
+  "11": 0,
+  "12": 0,
+  "13": 0,
+  "14": 0,
+  "15": 0,
+  "16": 0,
+  "17": 0,
+  "18": 0
+ }
+}
