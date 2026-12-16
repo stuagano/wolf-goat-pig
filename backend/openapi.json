@@ -4464,6 +4464,17 @@
             ],
             "title": "Group"
           },
+          "image_base64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Base64"
+          },
           "location": {
             "anyOf": [
               {
