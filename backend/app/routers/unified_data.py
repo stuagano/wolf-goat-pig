@@ -293,6 +293,76 @@ def get_player_rivals(
     return result
 
 
+class CareerSeasonRow(BaseModel):
+    """One season on the career page, in season order with a running total."""
+
+    season: str
+    games: int
+    quarters: float
+    average: float
+    rank: int
+    tied: bool
+    field_size: int
+    title: bool
+    cumulative_quarters: float
+
+
+class CareerStreaks(BaseModel):
+    """Win/loss runs over single games; an even game ends both kinds of run."""
+
+    longest_win: int
+    longest_losing: int
+    current_type: Literal["win", "loss"] | None = None
+    current_length: int
+
+
+class CareerGame(BaseModel):
+    """The player's best or worst single game."""
+
+    quarters: float
+    date: str | None = None
+    season: str
+
+
+class CareerResponse(BaseModel):
+    member: str
+    player_id: int | None = None
+    total_quarters: float
+    games_played: int
+    average_per_game: float
+    seasons_played: int
+    titles: list[str]
+    best_season: AllTimeBestSeason | None = None
+    current_season: str
+    seasons: list[CareerSeasonRow]
+    streaks: CareerStreaks
+    best_game: CareerGame | None = None
+    worst_game: CareerGame | None = None
+
+
+@router.get("/careers/{player}", response_model=CareerResponse)
+def get_player_career(
+    player: str,
+    db: Session = Depends(get_db),
+) -> Any:
+    """One player's career across every archived season plus the current one.
+
+    Names resolve the same way as the all-time leaderboard, so roster profiles
+    and archive-only players both work. Totals, titles, and best season match
+    the all-time leaderboard. Streaks count consecutive games finished
+    positive (win) or negative (loss) in date order; an even game ends both
+    runs, and season boundaries do not break a run. Read-only; the per-id
+    players_stats endpoints are unchanged.
+    """
+    from ..services.career import career
+
+    service = get_unified_data_service(db=db)
+    result = career(service, player)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Unknown player")
+    return result
+
+
 def _rounds_for_scope(service: Any, scope: Literal["all", "season"]) -> list[Any]:
     """Default is the current season. ``all`` is every scored round."""
     if scope == "all":

@@ -55,7 +55,8 @@ test('renders the all-time rows with profile links and formatted quarters', asyn
   expect(screen.getByText('1 🏆 (2025-2026)')).toBeTruthy();
   expect(screen.getByText('2018-2019 (+1452)')).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Steve Sutorius' }).getAttribute('href')).toBe('/players/25');
-  expect(screen.queryByRole('link', { name: 'Terry Fuerst' })).toBeNull();
+  // Archive-only players have no profile; their rows open the name-keyed career page.
+  expect(screen.getByRole('link', { name: 'Terry Fuerst' }).getAttribute('href')).toBe('/career/Terry%20Fuerst');
   expect(api.GET).toHaveBeenCalledWith('/data/leaderboard/all-time', { params: { query: { min_games: 10 } } });
 });
 

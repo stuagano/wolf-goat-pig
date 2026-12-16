@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../../api/client';
 import PlayerName from './PlayerName';
+import { careerPath } from '../../../pages/CareerPage';
 import { formatQuarters } from '../../../utils/quarters';
 import { formatAverageQuarters } from '../../../utils/formatAverageQuarters';
 
@@ -134,7 +136,14 @@ export default function AllTime() {
               <tr key={`${entry.member}-${entry.rank}`} className="hover:bg-gray-50">
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{entry.rank}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                  <PlayerName name={entry.member} playerId={entry.player_id} />
+                  {entry.player_id ? (
+                    <PlayerName name={entry.member} playerId={entry.player_id} />
+                  ) : (
+                    // Archive-only players have no profile; their career page is name-keyed.
+                    <Link to={careerPath(entry.member)} className="hover:text-blue-600 hover:underline">
+                      {entry.member}
+                    </Link>
+                  )}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{formatQuarters(entry.total_quarters)}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{entry.games_played}</td>

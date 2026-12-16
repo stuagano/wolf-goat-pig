@@ -621,6 +621,228 @@
         "title": "CancelTeeTimeRequest",
         "type": "object"
       },
+      "CareerGame": {
+        "description": "The player's best or worst single game.",
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "quarters": {
+            "title": "Quarters",
+            "type": "number"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quarters",
+          "season"
+        ],
+        "title": "CareerGame",
+        "type": "object"
+      },
+      "CareerResponse": {
+        "properties": {
+          "average_per_game": {
+            "title": "Average Per Game",
+            "type": "number"
+          },
+          "best_game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CareerGame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_season": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AllTimeBestSeason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_season": {
+            "title": "Current Season",
+            "type": "string"
+          },
+          "games_played": {
+            "title": "Games Played",
+            "type": "integer"
+          },
+          "member": {
+            "title": "Member",
+            "type": "string"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/CareerSeasonRow"
+            },
+            "title": "Seasons",
+            "type": "array"
+          },
+          "seasons_played": {
+            "title": "Seasons Played",
+            "type": "integer"
+          },
+          "streaks": {
+            "$ref": "#/components/schemas/CareerStreaks"
+          },
+          "titles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Titles",
+            "type": "array"
+          },
+          "total_quarters": {
+            "title": "Total Quarters",
+            "type": "number"
+          },
+          "worst_game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CareerGame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "member",
+          "total_quarters",
+          "games_played",
+          "average_per_game",
+          "seasons_played",
+          "titles",
+          "current_season",
+          "seasons",
+          "streaks"
+        ],
+        "title": "CareerResponse",
+        "type": "object"
+      },
+      "CareerSeasonRow": {
+        "description": "One season on the career page, in season order with a running total.",
+        "properties": {
+          "average": {
+            "title": "Average",
+            "type": "number"
+          },
+          "cumulative_quarters": {
+            "title": "Cumulative Quarters",
+            "type": "number"
+          },
+          "field_size": {
+            "title": "Field Size",
+            "type": "integer"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "quarters": {
+            "title": "Quarters",
+            "type": "number"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "tied": {
+            "title": "Tied",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "season",
+          "games",
+          "quarters",
+          "average",
+          "rank",
+          "tied",
+          "field_size",
+          "title",
+          "cumulative_quarters"
+        ],
+        "title": "CareerSeasonRow",
+        "type": "object"
+      },
+      "CareerStreaks": {
+        "description": "Win/loss runs over single games; an even game ends both kinds of run.",
+        "properties": {
+          "current_length": {
+            "title": "Current Length",
+            "type": "integer"
+          },
+          "current_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "win",
+                  "loss"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Type"
+          },
+          "longest_losing": {
+            "title": "Longest Losing",
+            "type": "integer"
+          },
+          "longest_win": {
+            "title": "Longest Win",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "longest_win",
+          "longest_losing",
+          "current_length"
+        ],
+        "title": "CareerStreaks",
+        "type": "object"
+      },
       "ChatRequest": {
         "properties": {
           "game_state": {
@@ -10306,6 +10528,49 @@
         "summary": "Update Course",
         "tags": [
           "courses"
+        ]
+      }
+    },
+    "/data/careers/{player}": {
+      "get": {
+        "description": "One player's career across every archived season plus the current one.\n\nNames resolve the same way as the all-time leaderboard, so roster profiles\nand archive-only players both work. Totals, titles, and best season match\nthe all-time leaderboard. Streaks count consecutive games finished\npositive (win) or negative (loss) in date order; an even game ends both\nruns, and season boundaries do not break a run. Read-only; the per-id\nplayers_stats endpoints are unchanged.",
+        "operationId": "get_player_career_data_careers__player__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player",
+            "required": true,
+            "schema": {
+              "title": "Player",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Player Career",
+        "tags": [
+          "data"
         ]
       }
     },
