@@ -702,16 +702,23 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
         }
 
         .pr-photo {
+          position: relative;
           display: grid;
           gap: 10px;
         }
 
-        .pr-photo-input {
+        /* Beat .pr-form input { width: 100% } so the hidden file input cannot
+           widen the page on narrow phones (iOS layout e2e). */
+        .pr-form input.pr-photo-input {
           position: absolute;
           width: 1px;
           height: 1px;
+          padding: 0;
+          margin: -1px;
+          border: 0;
           opacity: 0;
           overflow: hidden;
+          clip: rect(0, 0, 0, 0);
         }
 
         .pr-photo-button,
