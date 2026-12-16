@@ -56,7 +56,11 @@ async def scan_scorecard(
             continue
 
         result = shape_extraction(raw)
-        validation = validate_zero_sum(result["per_hole_quarters"])
+        validation = validate_zero_sum(
+            result["per_hole_quarters"],
+            players=result.get("players"),
+            running_totals=result.get("running_totals"),
+        )
         if validation["valid"]:
             result["validation"] = validation
             result["preprocessing"] = preprocessing_diag

@@ -1,0 +1,310 @@
+{
+  "_notes": "DRAFT back-nine key (H10-H18) for the clear 4-man card, read by hand from the photo. The rows match TF/KG/SS/AA, the same order as the final-total labels. H14 and H18 columns are blank. H18 = the final totals in the TOT column (-76/-48/+84/+40, which Stuart confirmed). Every hole zero-sums with the readings below. The front nine is not keyed here: its H9 reads 62/-20/-58/12(?), which sums to -4, and H10 64/-24/-64/24 does not follow cleanly from it.",
+  "_status": "DRAFT - H10-H18 pending Stuart's review",
+  "source_image": "backend/tests/live/data/scorecard_4man_002.jpeg",
+  "holes_covered": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "players": [
+    {
+      "name": "TF",
+      "confidence": 1.0
+    },
+    {
+      "name": "KG",
+      "confidence": 1.0
+    },
+    {
+      "name": "SS",
+      "confidence": 1.0
+    },
+    {
+      "name": "AA",
+      "confidence": 1.0
+    }
+  ],
+  "running_totals": [
+    {
+      "player_index": 0,
+      "hole": 10,
+      "value": 64,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 0,
+      "hole": 11,
+      "value": 72,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 0,
+      "hole": 12,
+      "value": 68,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 0,
+      "hole": 13,
+      "value": 68,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 0,
+      "hole": 14,
+      "value": 68,
+      "is_circled": false,
+      "confidence": 1.0,
+      "_note": "blank, carry-over from H13"
+    },
+    {
+      "player_index": 0,
+      "hole": 15,
+      "value": 36,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 0,
+      "hole": 16,
+      "value": 20,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 0,
+      "hole": 17,
+      "value": 12,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 0,
+      "hole": 18,
+      "value": 76,
+      "is_circled": true,
+      "confidence": 0.9,
+      "_note": "H18 column left blank; value is the final total written in the TOT column. It equals H17 +/-64 (TF -64, KG -64, SS +64, AA +64), which zero-sums"
+    },
+    {
+      "player_index": 1,
+      "hole": 10,
+      "value": 24,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 1,
+      "hole": 11,
+      "value": 32,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 1,
+      "hole": 12,
+      "value": 36,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 1,
+      "hole": 13,
+      "value": 32,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 1,
+      "hole": 14,
+      "value": 32,
+      "is_circled": true,
+      "confidence": 1.0,
+      "_note": "blank, carry-over from H13"
+    },
+    {
+      "player_index": 1,
+      "hole": 15,
+      "value": 0,
+      "is_circled": false,
+      "confidence": 0.8,
+      "_note": "written as a dash '-'. Read as 0 (even), because a carry of -32 breaks zero-sum and 0 makes the deltas a clean +/-32"
+    },
+    {
+      "player_index": 1,
+      "hole": 16,
+      "value": 16,
+      "is_circled": true,
+      "confidence": 0.8,
+      "_note": "circled '1L': the 6 is cramped like in '36' on H15. 16 balances the hole (12 leaves +4) and gives clean +/-16 / +/-32 deltas on H16-H17"
+    },
+    {
+      "player_index": 1,
+      "hole": 17,
+      "value": 16,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 1,
+      "hole": 18,
+      "value": 48,
+      "is_circled": true,
+      "confidence": 0.9,
+      "_note": "from TOT column (see TF H18)"
+    },
+    {
+      "player_index": 2,
+      "hole": 10,
+      "value": 64,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 2,
+      "hole": 11,
+      "value": 56,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 2,
+      "hole": 12,
+      "value": 60,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 2,
+      "hole": 13,
+      "value": 60,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 2,
+      "hole": 14,
+      "value": 60,
+      "is_circled": true,
+      "confidence": 1.0,
+      "_note": "blank, carry-over from H13"
+    },
+    {
+      "player_index": 2,
+      "hole": 15,
+      "value": 28,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 2,
+      "hole": 16,
+      "value": 12,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 2,
+      "hole": 17,
+      "value": 20,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 2,
+      "hole": 18,
+      "value": 84,
+      "is_circled": false,
+      "confidence": 0.9,
+      "_note": "from TOT column"
+    },
+    {
+      "player_index": 3,
+      "hole": 10,
+      "value": 24,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 3,
+      "hole": 11,
+      "value": 16,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 3,
+      "hole": 12,
+      "value": 28,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 3,
+      "hole": 13,
+      "value": 24,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 3,
+      "hole": 14,
+      "value": 24,
+      "is_circled": false,
+      "confidence": 1.0,
+      "_note": "blank, carry-over from H13"
+    },
+    {
+      "player_index": 3,
+      "hole": 15,
+      "value": 8,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 3,
+      "hole": 16,
+      "value": 8,
+      "is_circled": false,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 3,
+      "hole": 17,
+      "value": 24,
+      "is_circled": true,
+      "confidence": 1.0
+    },
+    {
+      "player_index": 3,
+      "hole": 18,
+      "value": 40,
+      "is_circled": false,
+      "confidence": 0.9,
+      "_note": "from TOT column"
+    }
+  ],
+  "_hole_sums": {
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0,
+    "17": 0,
+    "18": 0
+  },
+  "_hole_18_note": "Hole 18 column left blank; the hole-18 change was written directly into the TOT column (confirmed by Stuart Gano, Dec 16 2026). Hole 18 values = TOT."
+}

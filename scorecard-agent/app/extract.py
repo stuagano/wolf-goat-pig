@@ -157,13 +157,25 @@ def compute_per_hole_deltas(running_totals_for_player: list[dict], num_holes: in
     return deltas
 
 
-def validate_zero_sum(per_hole_quarters: list[dict]) -> dict[str, Any]:
+def validate_zero_sum(
+    per_hole_quarters: list[dict],
+    *,
+    players: list[dict] | None = None,
+    running_totals: list[dict] | None = None,
+) -> dict[str, Any]:
+    from .zero_sum_flags import build_zero_sum_flags
+
     by_hole: dict[int, float] = {}
     for entry in per_hole_quarters:
         h = entry["hole"]
         by_hole[h] = by_hole.get(h, 0) + entry["quarters"]
     bad_holes = {h: s for h, s in by_hole.items() if abs(s) > 0.5}
-    return {"valid": not bad_holes, "bad_holes": bad_holes}
+    flags = (
+        build_zero_sum_flags(players or [], running_totals or [])
+        if players is not None and running_totals is not None
+        else []
+    )
+    return {"valid": not bad_holes, "bad_holes": bad_holes, "flags": flags}
 
 
 def shape_extraction(extracted: dict[str, Any]) -> dict[str, Any]:

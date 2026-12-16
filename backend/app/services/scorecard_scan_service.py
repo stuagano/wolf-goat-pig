@@ -142,15 +142,27 @@ CRITICAL OUTPUT RULE — your previous response either failed to parse as JSON o
 """
 
 
-def _validate_zero_sum(per_hole_quarters: list[dict]) -> dict[str, Any]:
-    """Per-hole deltas must sum to zero across players. Returns {valid, bad_holes}."""
+def _validate_zero_sum(
+    per_hole_quarters: list[dict],
+    *,
+    players: list[dict] | None = None,
+    running_totals: list[dict] | None = None,
+) -> dict[str, Any]:
+    """Per-hole deltas must sum to zero across players. Returns {valid, bad_holes, flags}."""
+    from .zero_sum_flags import build_zero_sum_flags
+
     by_hole: dict[int, float] = {}
     for entry in per_hole_quarters:
         h = entry["hole"]
         by_hole[h] = by_hole.get(h, 0) + entry["quarters"]
     # Allow small rounding noise (we store ints, so anything non-zero is real).
     bad_holes = {h: s for h, s in by_hole.items() if abs(s) > 0.5}
-    return {"valid": not bad_holes, "bad_holes": bad_holes}
+    flags = (
+        build_zero_sum_flags(players or [], running_totals or [])
+        if players is not None and running_totals is not None
+        else []
+    )
+    return {"valid": not bad_holes, "bad_holes": bad_holes, "flags": flags}
 
 
 # Groq Vision caps a request at ~4MB. We spend that budget across the (small)
@@ -380,7 +392,11 @@ async def scan_scorecard(
             raise ValueError(f"Failed to parse vision response: {e}")
 
     result = _shape_extraction(raw)
-    result["validation"] = _validate_zero_sum(result["per_hole_quarters"])
+    result["validation"] = _validate_zero_sum(
+        result["per_hole_quarters"],
+        players=result.get("players"),
+        running_totals=result.get("running_totals"),
+    )
     result["preprocessing"] = preprocessing_diag
     result["method"] = "single"
     return result
