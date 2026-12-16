@@ -6,6 +6,7 @@ import { apiFetch, apiUrl, readApiError } from '../api/http';
 import ChampionAvatar from '../components/profile/ChampionAvatar';
 import ProfileHandicap from '../components/profile/ProfileHandicap';
 import SeasonLines from '../components/profile/SeasonLines';
+import RivalsSection from '../components/profile/RivalsSection';
 import { profileTotals } from './playerProfileTotals';
 import { formatDay, formatMonthYear as formatMonthYearDate } from '../utils/dates';
 import { formatAverageQuarters } from '../utils/formatAverageQuarters';
@@ -318,6 +319,8 @@ const PlayerProfilePage = () => {
         </div>
 
         <SeasonLines lines={seasonLines} championships={championships} />
+
+        <RivalsSection name={name} />
 
         {/* Bio */}
         {description && (

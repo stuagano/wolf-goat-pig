@@ -1835,6 +1835,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/data/rivalries/{player}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Player Rivals
+         * @description A player's top rivals by games together, with the record against each.
+         */
+        get: operations["get_player_rivals_data_rivalries__player__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data/rivalries/{player}/head-to-head/{opponent}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Archive Head To Head
+         * @description Head-to-head record between two players across every season.
+         *
+         *     Names resolve the same way as the all-time leaderboard, so roster profiles
+         *     and archive-only players both work. The higher score wins a shared game;
+         *     equal scores are a tie. Read-only; the per-id players_stats endpoints are
+         *     unchanged.
+         */
+        get: operations["get_archive_head_to_head_data_rivalries__player__head_to_head__opponent__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/rounds": {
         parameters: {
             query?: never;
@@ -6343,6 +6388,70 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HeadToHeadGame */
+        HeadToHeadGame: {
+            /** Date */
+            date?: string | null;
+            /** Player A Score */
+            player_a_score: number;
+            /** Player B Score */
+            player_b_score: number;
+            /** Season */
+            season: string;
+            /**
+             * Winner
+             * @enum {string}
+             */
+            winner: "a" | "b" | "tie";
+        };
+        /**
+         * HeadToHeadPlayer
+         * @description One side of a rivalry: display name and profile id when linked.
+         */
+        HeadToHeadPlayer: {
+            /** Member */
+            member: string;
+            /** Player Id */
+            player_id?: number | null;
+        };
+        /** HeadToHeadRecord */
+        HeadToHeadRecord: {
+            /** Losses */
+            losses: number;
+            /** Ties */
+            ties: number;
+            /** Wins */
+            wins: number;
+        };
+        /** HeadToHeadResponse */
+        HeadToHeadResponse: {
+            /** Games Together */
+            games_together: number;
+            /** Net Quarters */
+            net_quarters: number;
+            player_a: components["schemas"]["HeadToHeadPlayer"];
+            player_b: components["schemas"]["HeadToHeadPlayer"];
+            /** Recent Games */
+            recent_games: components["schemas"]["HeadToHeadGame"][];
+            record: components["schemas"]["HeadToHeadRecord"];
+            /** Seasons */
+            seasons: components["schemas"]["HeadToHeadSeason"][];
+        };
+        /** HeadToHeadSeason */
+        HeadToHeadSeason: {
+            /** Games */
+            games: number;
+            /** Losses */
+            losses: number;
+            /** Net Quarters */
+            net_quarters: number;
+            /** Season */
+            season: string;
+            /** Ties */
+            ties: number;
+            /** Wins */
+            wins: number;
+        };
         /** HoleEventPatch */
         HoleEventPatch: {
             /** Expected Revision */
@@ -7340,6 +7449,26 @@ export interface components {
             target_game_id?: string | null;
             /** Value */
             value?: unknown | null;
+        };
+        /** RivalEntry */
+        RivalEntry: {
+            /** Games Together */
+            games_together: number;
+            /** Member */
+            member: string;
+            /** Net Quarters */
+            net_quarters: number;
+            /** Player Id */
+            player_id?: number | null;
+            record: components["schemas"]["HeadToHeadRecord"];
+        };
+        /** RivalsResponse */
+        RivalsResponse: {
+            /** Min Games */
+            min_games: number;
+            player: components["schemas"]["HeadToHeadPlayer"];
+            /** Rivals */
+            rivals: components["schemas"]["RivalEntry"][];
         };
         /** RoundAliasResult */
         RoundAliasResult: {
@@ -10777,6 +10906,76 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_player_rivals_data_rivalries__player__get: {
+        parameters: {
+            query?: {
+                /** @description Only rivals with at least this many shared games */
+                min_games?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                player: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RivalsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_archive_head_to_head_data_rivalries__player__head_to_head__opponent__get: {
+        parameters: {
+            query?: {
+                /** @description Recent shared games to return */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                player: string;
+                opponent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadToHeadResponse"];
                 };
             };
             /** @description Validation Error */

@@ -2011,6 +2011,182 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HeadToHeadGame": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "player_a_score": {
+            "title": "Player A Score",
+            "type": "number"
+          },
+          "player_b_score": {
+            "title": "Player B Score",
+            "type": "number"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "winner": {
+            "enum": [
+              "a",
+              "b",
+              "tie"
+            ],
+            "title": "Winner",
+            "type": "string"
+          }
+        },
+        "required": [
+          "season",
+          "player_a_score",
+          "player_b_score",
+          "winner"
+        ],
+        "title": "HeadToHeadGame",
+        "type": "object"
+      },
+      "HeadToHeadPlayer": {
+        "description": "One side of a rivalry: display name and profile id when linked.",
+        "properties": {
+          "member": {
+            "title": "Member",
+            "type": "string"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          }
+        },
+        "required": [
+          "member"
+        ],
+        "title": "HeadToHeadPlayer",
+        "type": "object"
+      },
+      "HeadToHeadRecord": {
+        "properties": {
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "ties": {
+            "title": "Ties",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "wins",
+          "losses",
+          "ties"
+        ],
+        "title": "HeadToHeadRecord",
+        "type": "object"
+      },
+      "HeadToHeadResponse": {
+        "properties": {
+          "games_together": {
+            "title": "Games Together",
+            "type": "integer"
+          },
+          "net_quarters": {
+            "title": "Net Quarters",
+            "type": "number"
+          },
+          "player_a": {
+            "$ref": "#/components/schemas/HeadToHeadPlayer"
+          },
+          "player_b": {
+            "$ref": "#/components/schemas/HeadToHeadPlayer"
+          },
+          "recent_games": {
+            "items": {
+              "$ref": "#/components/schemas/HeadToHeadGame"
+            },
+            "title": "Recent Games",
+            "type": "array"
+          },
+          "record": {
+            "$ref": "#/components/schemas/HeadToHeadRecord"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/HeadToHeadSeason"
+            },
+            "title": "Seasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "player_a",
+          "player_b",
+          "record",
+          "games_together",
+          "net_quarters",
+          "seasons",
+          "recent_games"
+        ],
+        "title": "HeadToHeadResponse",
+        "type": "object"
+      },
+      "HeadToHeadSeason": {
+        "properties": {
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "net_quarters": {
+            "title": "Net Quarters",
+            "type": "number"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "ties": {
+            "title": "Ties",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "wins",
+          "losses",
+          "ties",
+          "season",
+          "games",
+          "net_quarters"
+        ],
+        "title": "HeadToHeadSeason",
+        "type": "object"
+      },
       "HoleEventPatch": {
         "properties": {
           "expected_revision": {
@@ -4906,6 +5082,69 @@
           "expected_head_revision"
         ],
         "title": "ResolutionDecision",
+        "type": "object"
+      },
+      "RivalEntry": {
+        "properties": {
+          "games_together": {
+            "title": "Games Together",
+            "type": "integer"
+          },
+          "member": {
+            "title": "Member",
+            "type": "string"
+          },
+          "net_quarters": {
+            "title": "Net Quarters",
+            "type": "number"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "record": {
+            "$ref": "#/components/schemas/HeadToHeadRecord"
+          }
+        },
+        "required": [
+          "member",
+          "record",
+          "games_together",
+          "net_quarters"
+        ],
+        "title": "RivalEntry",
+        "type": "object"
+      },
+      "RivalsResponse": {
+        "properties": {
+          "min_games": {
+            "title": "Min Games",
+            "type": "integer"
+          },
+          "player": {
+            "$ref": "#/components/schemas/HeadToHeadPlayer"
+          },
+          "rivals": {
+            "items": {
+              "$ref": "#/components/schemas/RivalEntry"
+            },
+            "title": "Rivals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "player",
+          "min_games",
+          "rivals"
+        ],
+        "title": "RivalsResponse",
         "type": "object"
       },
       "RoundAliasResult": {
@@ -10902,6 +11141,140 @@
           }
         },
         "summary": "Get Player Stats",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/rivalries/{player}": {
+      "get": {
+        "description": "A player's top rivals by games together, with the record against each.",
+        "operationId": "get_player_rivals_data_rivalries__player__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player",
+            "required": true,
+            "schema": {
+              "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rivals with at least this many shared games",
+            "in": "query",
+            "name": "min_games",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "description": "Only rivals with at least this many shared games",
+              "minimum": 0,
+              "title": "Min Games",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 0,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RivalsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Player Rivals",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data/rivalries/{player}/head-to-head/{opponent}": {
+      "get": {
+        "description": "Head-to-head record between two players across every season.\n\nNames resolve the same way as the all-time leaderboard, so roster profiles\nand archive-only players both work. The higher score wins a shared game;\nequal scores are a tie. Read-only; the per-id players_stats endpoints are\nunchanged.",
+        "operationId": "get_archive_head_to_head_data_rivalries__player__head_to_head__opponent__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player",
+            "required": true,
+            "schema": {
+              "title": "Player",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "opponent",
+            "required": true,
+            "schema": {
+              "title": "Opponent",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recent shared games to return",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "description": "Recent shared games to return",
+              "maximum": 200,
+              "minimum": 0,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeadToHeadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Archive Head To Head",
         "tags": [
           "data"
         ]
