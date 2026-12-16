@@ -202,6 +202,97 @@ def get_all_time_leaderboard(
     return all_time_leaderboard(service, min_games=min_games)
 
 
+class HeadToHeadPlayer(BaseModel):
+    """One side of a rivalry: display name and profile id when linked."""
+
+    member: str
+    player_id: int | None = None
+
+
+class HeadToHeadRecord(BaseModel):
+    wins: int
+    losses: int
+    ties: int
+
+
+class HeadToHeadSeason(HeadToHeadRecord):
+    season: str
+    games: int
+    net_quarters: float
+
+
+class HeadToHeadGame(BaseModel):
+    date: str | None = None
+    season: str
+    player_a_score: float
+    player_b_score: float
+    winner: Literal["a", "b", "tie"]
+
+
+class HeadToHeadResponse(BaseModel):
+    player_a: HeadToHeadPlayer
+    player_b: HeadToHeadPlayer
+    record: HeadToHeadRecord
+    games_together: int
+    net_quarters: float
+    seasons: list[HeadToHeadSeason]
+    recent_games: list[HeadToHeadGame]
+
+
+class RivalEntry(BaseModel):
+    member: str
+    player_id: int | None = None
+    record: HeadToHeadRecord
+    games_together: int
+    net_quarters: float
+
+
+class RivalsResponse(BaseModel):
+    player: HeadToHeadPlayer
+    min_games: int
+    rivals: list[RivalEntry]
+
+
+@router.get("/rivalries/{player}/head-to-head/{opponent}", response_model=HeadToHeadResponse)
+def get_archive_head_to_head(
+    player: str,
+    opponent: str,
+    limit: int = Query(10, ge=0, le=200, description="Recent shared games to return"),
+    db: Session = Depends(get_db),
+) -> Any:
+    """Head-to-head record between two players across every season.
+
+    Names resolve the same way as the all-time leaderboard, so roster profiles
+    and archive-only players both work. The higher score wins a shared game;
+    equal scores are a tie. Read-only; the per-id players_stats endpoints are
+    unchanged.
+    """
+    from ..services.head_to_head import head_to_head
+
+    service = get_unified_data_service(db=db)
+    result = head_to_head(service, player, opponent, limit=limit)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Unknown player or pairing")
+    return result
+
+
+@router.get("/rivalries/{player}", response_model=RivalsResponse)
+def get_player_rivals(
+    player: str,
+    min_games: int = Query(5, ge=0, description="Only rivals with at least this many shared games"),
+    limit: int = Query(10, ge=0, le=100),
+    db: Session = Depends(get_db),
+) -> Any:
+    """A player's top rivals by games together, with the record against each."""
+    from ..services.head_to_head import rivals
+
+    service = get_unified_data_service(db=db)
+    result = rivals(service, player, min_games=min_games, limit=limit)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Unknown player")
+    return result
+
+
 def _rounds_for_scope(service: Any, scope: Literal["all", "season"]) -> list[Any]:
     """Default is the current season. ``all`` is every scored round."""
     if scope == "all":
