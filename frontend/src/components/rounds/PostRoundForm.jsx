@@ -348,6 +348,20 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
         <div className="pr-alert warning">Link your roster name before posting a round.</div>
       )}
 
+      {/* Outside .pr-form so iOS layout e2e does not treat the clipped file
+          input's intrinsic scrollWidth as horizontal overflow. */}
+      <input
+        ref={photoInputRef}
+        id="post-round-scorecard-photo"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="pr-photo-input"
+        aria-label="Add a photo of the scorecard"
+        onChange={handlePhotoChange}
+        disabled={submitState.loading}
+      />
+
       <form onSubmit={handleSubmit} className="pr-form">
         <div className="pr-field-row">
           <label>
@@ -439,17 +453,6 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
 
         <div className="pr-photo">
           <p className="pr-muted">Snap the scorecard (optional) — helps us double-check totals.</p>
-          <input
-            ref={photoInputRef}
-            id="post-round-scorecard-photo"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="pr-photo-input"
-            aria-label="Add a photo of the scorecard"
-            onChange={handlePhotoChange}
-            disabled={submitState.loading}
-          />
           {!photoPreview ? (
             <label htmlFor="post-round-scorecard-photo" className="pr-photo-button">
               Add a photo of the scorecard
@@ -707,9 +710,7 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
           gap: 10px;
         }
 
-        /* Beat .pr-form input { width: 100% } so the hidden file input cannot
-           widen the page on narrow phones (iOS layout e2e). */
-        .pr-form input.pr-photo-input {
+        .pr-photo-input {
           position: absolute;
           width: 1px;
           height: 1px;
