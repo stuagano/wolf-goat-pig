@@ -1,11 +1,15 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import LegacyNameSelector from "../auth/LegacyNameSelector";
 import { useLegacyPlayers } from "../../hooks/useLegacyPlayers";
 import { usePlayerProfile } from "../../hooks/usePlayerProfile";
 import { useAccessToken } from "../../hooks/useAccessToken";
+import { useFeatureFlags } from "../../hooks/useFeatureFlags";
+import { apiFetch, readApiError } from "../../api/http";
 import { postMyRound } from "../../services/rounds";
 import { localISODate } from "../../utils/dates";
+import { downscaleToBase64, preprocessScorecardImage } from "../../utils/scorecardImage";
+import { buildScanWarning } from "../../utils/postRoundScanCheck";
 
 const todayLocalDate = () => localISODate();
 
@@ -96,6 +100,7 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
     isAdmin,
   } = usePlayerProfile();
   const { players, loading: rosterLoading, error: rosterError } = useLegacyPlayers();
+  const features = useFeatureFlags();
 
   const [form, setForm] = useState({
     date: todayLocalDate(),
@@ -116,8 +121,83 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
   const [onBehalf, setOnBehalf] = useState(false);
   const request = useRef(null);
   const [roundLink, setRoundLink] = useState('');
+  const photoInputRef = useRef(null);
+  const photoPreviewRef = useRef(null);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [photoBase64, setPhotoBase64] = useState(null);
+  const [scanWarning, setScanWarning] = useState(null);
+  const [scanWarningDismissed, setScanWarningDismissed] = useState(false);
+  const [scanStatus, setScanStatus] = useState(""); // '', 'checking', 'done', 'failed'
 
   const legacyName = profile?.legacy_name || "";
+
+  const clearPhoto = useCallback(() => {
+    if (photoPreviewRef.current) {
+      URL.revokeObjectURL(photoPreviewRef.current);
+      photoPreviewRef.current = null;
+    }
+    setPhotoFile(null);
+    setPhotoPreview("");
+    setPhotoBase64(null);
+    setScanWarning(null);
+    setScanWarningDismissed(false);
+    setScanStatus("");
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  }, []);
+
+  useEffect(() => () => {
+    if (photoPreviewRef.current) URL.revokeObjectURL(photoPreviewRef.current);
+  }, []);
+
+  const runScanCheck = useCallback(async (file, typedScores) => {
+    if (!features.scorecard_scan) {
+      setScanStatus("");
+      return;
+    }
+    setScanStatus("checking");
+    setScanWarning(null);
+    setScanWarningDismissed(false);
+    try {
+      const prepped = await preprocessScorecardImage(file);
+      const formData = new FormData();
+      formData.append("file", prepped);
+      const names = Object.keys(typedScores || {}).filter(Boolean);
+      if (names.length) formData.append("players", JSON.stringify(names));
+      const res = await apiFetch("/scorecard/scan", { method: "POST", body: formData });
+      if (!res.ok) {
+        const parsed = await readApiError(res, `Scan failed (${res.status})`);
+        throw new Error(parsed.message);
+      }
+      const data = await res.json();
+      const warning = buildScanWarning(typedScores, data);
+      if (warning.lines.length) setScanWarning(warning);
+      setScanStatus("done");
+    } catch {
+      // Non-blocking: user can still submit with the photo.
+      setScanStatus("failed");
+      setScanWarning(null);
+    }
+  }, [features.scorecard_scan]);
+
+  const handlePhotoChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (photoPreviewRef.current) URL.revokeObjectURL(photoPreviewRef.current);
+    const url = URL.createObjectURL(file);
+    photoPreviewRef.current = url;
+    setPhotoFile(file);
+    setPhotoPreview(url);
+    setPhotoBase64(null);
+    setScanWarning(null);
+    setScanWarningDismissed(false);
+    downscaleToBase64(file, 1200).then((b64) => setPhotoBase64(b64)).catch(() => setPhotoBase64(null));
+    const members = onBehalf ? form.foursome : [legacyName, ...form.foursome];
+    const typed = Object.fromEntries(
+      members.filter(Boolean).map((name) => [name, form.scores[name]]),
+    );
+    runScanCheck(file, typed);
+  };
 
   const updateForm = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -178,6 +258,12 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
         group: form.group.trim() || undefined,
         duration: form.duration.trim() || undefined,
       };
+      let image = photoBase64;
+      if (photoFile && !image) {
+        image = await downscaleToBase64(photoFile, 1200);
+        if (image) setPhotoBase64(image);
+      }
+      if (image) payload.image_base64 = image;
       const fingerprint = JSON.stringify(payload);
       if (!request.current || request.current.fingerprint !== fingerprint) {
         request.current = { fingerprint, key: crypto.randomUUID() };
@@ -201,6 +287,7 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
         duration: "",
         foursome: [],
       }));
+      clearPhoto();
       if (onPosted) onPosted();
     } catch (error) {
       if (isRecoverableAuthError(error)) {
@@ -226,7 +313,7 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
         setShowLinkFlow(true);
       }
     }
-  }, [form, legacyName, onBehalf, getToken, isRecoverableAuthError, onPosted]);
+  }, [form, legacyName, onBehalf, getToken, isRecoverableAuthError, onPosted, photoBase64, photoFile, clearPhoto]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -349,6 +436,60 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
           ))}
         </fieldset>
         <p className="pr-muted">One person posts for the group. Results count immediately on the honor system.</p>
+
+        <div className="pr-photo">
+          <p className="pr-muted">Snap the scorecard (optional) — helps us double-check totals.</p>
+          <input
+            ref={photoInputRef}
+            id="post-round-scorecard-photo"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="pr-photo-input"
+            aria-label="Add a photo of the scorecard"
+            onChange={handlePhotoChange}
+            disabled={submitState.loading}
+          />
+          {!photoPreview ? (
+            <label htmlFor="post-round-scorecard-photo" className="pr-photo-button">
+              Add a photo of the scorecard
+            </label>
+          ) : (
+            <div className="pr-photo-preview">
+              <img src={photoPreview} alt="Scorecard preview" />
+              <div className="pr-photo-actions">
+                <label htmlFor="post-round-scorecard-photo" className="pr-photo-replace">
+                  Replace photo
+                </label>
+                <button type="button" className="secondary" onClick={clearPhoto}>
+                  Remove photo
+                </button>
+              </div>
+              {scanStatus === "checking" && (
+                <p className="pr-muted">Checking photo against totals…</p>
+              )}
+              {scanStatus === "failed" && (
+                <p className="pr-muted">Couldn’t check the photo — you can still post.</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {scanWarning && !scanWarningDismissed && (
+          <div className="pr-alert warning" role="status">
+            <p>Your typed totals look different from the photo (you can still post):</p>
+            <ul className="pr-scan-lines">
+              {scanWarning.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <div className="pr-alert-actions">
+              <button type="button" className="secondary" onClick={() => setScanWarningDismissed(true)}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
 
         {submitState.error && (
           <div className="pr-alert error">
@@ -558,6 +699,59 @@ const PostRoundForm = ({ onPosted, compact = false }) => {
           margin-top: 20px;
           border-top: 1px solid #e5e7eb;
           padding-top: 20px;
+        }
+
+        .pr-photo {
+          display: grid;
+          gap: 10px;
+        }
+
+        .pr-photo-input {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          opacity: 0;
+          overflow: hidden;
+        }
+
+        .pr-photo-button,
+        .pr-photo-replace {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px dashed #2d5a27;
+          border-radius: 10px;
+          padding: 12px 14px;
+          color: #2d5a27;
+          background: #f3faf1;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .pr-photo-preview {
+          display: grid;
+          gap: 10px;
+        }
+
+        .pr-photo-preview img {
+          width: 100%;
+          max-height: 220px;
+          object-fit: contain;
+          border-radius: 10px;
+          border: 1px solid #d1d5db;
+          background: #f9fafb;
+        }
+
+        .pr-photo-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          align-items: center;
+        }
+
+        .pr-scan-lines {
+          margin: 8px 0 0;
+          padding-left: 18px;
         }
       `}</style>
     </div>
