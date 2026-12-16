@@ -7,6 +7,7 @@ import ChampionAvatar from '../components/profile/ChampionAvatar';
 import ProfileHandicap from '../components/profile/ProfileHandicap';
 import SeasonLines from '../components/profile/SeasonLines';
 import RivalsSection from '../components/profile/RivalsSection';
+import { careerPath } from './CareerPage';
 import { profileTotals } from './playerProfileTotals';
 import { formatDay, formatMonthYear as formatMonthYearDate } from '../utils/dates';
 import { formatAverageQuarters } from '../utils/formatAverageQuarters';
@@ -296,6 +297,7 @@ const PlayerProfilePage = () => {
                   </span>
                 )}
                 {last_played && <span>Last played <strong>{formatMonthYear(last_played)}</strong></span>}
+                <span><Link to={careerPath(name)} className="hover:underline">Career history →</Link></span>
               </div>
               {uploadError && <div className="wgp-profile__upload-error">{uploadError}</div>}
             </div>

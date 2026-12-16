@@ -1458,6 +1458,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/data/careers/{player}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Player Career
+         * @description One player's career across every archived season plus the current one.
+         *
+         *     Names resolve the same way as the all-time leaderboard, so roster profiles
+         *     and archive-only players both work. Totals, titles, and best season match
+         *     the all-time leaderboard. Streaks count consecutive games finished
+         *     positive (win) or negative (loss) in date order; an even game ends both
+         *     runs, and season boundaries do not break a run. Read-only; the per-id
+         *     players_stats endpoints are unchanged.
+         */
+        get: operations["get_player_career_data_careers__player__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/data/leaderboard": {
         parameters: {
             query?: never;
@@ -5863,6 +5890,81 @@ export interface components {
             time: string;
             /** Ttdata */
             ttdata?: string | null;
+        };
+        /**
+         * CareerGame
+         * @description The player's best or worst single game.
+         */
+        CareerGame: {
+            /** Date */
+            date?: string | null;
+            /** Quarters */
+            quarters: number;
+            /** Season */
+            season: string;
+        };
+        /** CareerResponse */
+        CareerResponse: {
+            /** Average Per Game */
+            average_per_game: number;
+            best_game?: components["schemas"]["CareerGame"] | null;
+            best_season?: components["schemas"]["AllTimeBestSeason"] | null;
+            /** Current Season */
+            current_season: string;
+            /** Games Played */
+            games_played: number;
+            /** Member */
+            member: string;
+            /** Player Id */
+            player_id?: number | null;
+            /** Seasons */
+            seasons: components["schemas"]["CareerSeasonRow"][];
+            /** Seasons Played */
+            seasons_played: number;
+            streaks: components["schemas"]["CareerStreaks"];
+            /** Titles */
+            titles: string[];
+            /** Total Quarters */
+            total_quarters: number;
+            worst_game?: components["schemas"]["CareerGame"] | null;
+        };
+        /**
+         * CareerSeasonRow
+         * @description One season on the career page, in season order with a running total.
+         */
+        CareerSeasonRow: {
+            /** Average */
+            average: number;
+            /** Cumulative Quarters */
+            cumulative_quarters: number;
+            /** Field Size */
+            field_size: number;
+            /** Games */
+            games: number;
+            /** Quarters */
+            quarters: number;
+            /** Rank */
+            rank: number;
+            /** Season */
+            season: string;
+            /** Tied */
+            tied: boolean;
+            /** Title */
+            title: boolean;
+        };
+        /**
+         * CareerStreaks
+         * @description Win/loss runs over single games; an even game ends both kinds of run.
+         */
+        CareerStreaks: {
+            /** Current Length */
+            current_length: number;
+            /** Current Type */
+            current_type?: ("win" | "loss") | null;
+            /** Longest Losing */
+            longest_losing: number;
+            /** Longest Win */
+            longest_win: number;
         };
         /** ChatRequest */
         ChatRequest: {
@@ -10403,6 +10505,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_player_career_data_careers__player__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerResponse"];
                 };
             };
             /** @description Validation Error */

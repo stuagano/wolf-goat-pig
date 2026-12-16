@@ -57,6 +57,7 @@ const AskPage = React.lazy(() => import("./pages/AskPage"));
 const FindAGamePage = React.lazy(() => import("./pages/FindAGamePage"));
 const PlayerProfilePage = React.lazy(() => import("./pages/PlayerProfilePage"));
 const HeadToHeadPage = React.lazy(() => import("./pages/HeadToHeadPage"));
+const CareerPage = React.lazy(() => import("./pages/CareerPage"));
 const RoundStoryPage = React.lazy(() => import("./pages/RoundStoryPage"));
 const RoundReconciliationPage = React.lazy(() => import("./pages/RoundReconciliationPage"));
 const PlayersRosterPage = React.lazy(() => import("./pages/PlayersRosterPage"));
@@ -443,6 +444,7 @@ function App() {
               <Route path="/players" element={<PlayersRosterPage />} />
               <Route path="/players/:playerId" element={<PlayerProfilePage />} />
               <Route path="/head-to-head/:playerA/:playerB" element={<HeadToHeadPage />} />
+              <Route path="/career/:name" element={<CareerPage />} />
               <Route path="/rounds/reconciliation" element={<LegacyReviewRedirect />} />
               <Route path="/rounds/:date/:group" element={<RoundStoryPage />} />
               <Route path="/round-reconciliation" element={<RoundReconciliationPage />} />
