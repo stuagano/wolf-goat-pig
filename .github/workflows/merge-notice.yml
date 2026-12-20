@@ -9,6 +9,7 @@ on:
 
 permissions:
   pull-requests: write
+  issues: read
 
 jobs:
   notice:
@@ -23,23 +24,29 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          # GraphQL keeps autoMergeRequest after the merge; REST auto_merge is null once merged.
+          # Decide from the PR timeline, not autoMergeRequest: autoMergeRequest only describes a
+          # pending auto-merge and is cleared once the PR merges, so it cannot tell afterwards.
+          # The timeline keeps auto_merge_enabled / auto_merge_disabled events. The PR counts as
+          # auto-merged when the last such event is auto_merge_enabled.
+          timeline=$(gh api "repos/$REPO/issues/$PR/timeline" --paginate --jq '.[]')
+          last_auto=$(jq -rs '[.[] | select(.event == "auto_merge_enabled" or .event == "auto_merge_disabled")] | last // empty' <<<"$timeline")
+          if [ -z "$last_auto" ]; then last_auto='{}'; fi
+          last_event=$(jq -r '.event // empty' <<<"$last_auto")
+          enabled_by=$(jq -r '.actor.login // "unknown"' <<<"$last_auto")
           info=$(gh api graphql -F owner="${REPO%/*}" -F name="${REPO#*/}" -F pr="$PR" -f query='
             query($owner:String!, $name:String!, $pr:Int!) {
               repository(owner:$owner, name:$name) {
                 pullRequest(number:$pr) {
-                  autoMergeRequest { enabledBy { login } }
                   mergedBy { login }
                   mergeCommit { abbreviatedOid }
                 }
               }
             }')
-          enabled_by=$(jq -r '.data.repository.pullRequest.autoMergeRequest.enabledBy.login // empty' <<<"$info")
           merged_by=$(jq -r '.data.repository.pullRequest.mergedBy.login // "unknown"' <<<"$info")
           sha=$(jq -r '.data.repository.pullRequest.mergeCommit.abbreviatedOid // "unknown"' <<<"$info")
-          if [ -n "$enabled_by" ]; then
+          if [ "$last_event" = "auto_merge_enabled" ]; then
             body="Auto-merged by GitHub after the required checks passed (auto-merge enabled by @$enabled_by, merge commit $sha)."
           else
-            body="Merged by @$merged_by (merge commit $sha)."
+            body="Merged by @$merged_by, not by auto-merge (merge commit $sha)."
           fi
           gh pr comment "$PR" --repo "$REPO" --body "$body"
