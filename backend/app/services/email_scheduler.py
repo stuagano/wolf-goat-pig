@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 import schedule
 
 from ..database import SessionLocal
-from . import story_prompts, sunday_reminder, weekly_highlights
+from . import recap_commentary_prompt, story_prompts, sunday_reminder, weekly_highlights
 from .email_service import get_email_service
 from .pairing_scheduler_service import PairingSchedulerService
 
@@ -38,6 +38,7 @@ class EmailScheduler:
         "ghin-sync": "_sync_ghin_handicaps",
         "round-deliveries": "_dispatch_round_deliveries",
         "story-prompts": "_send_story_prompts",
+        "weekly-recap-commentary-prompt": "_send_recap_commentary_prompt",
     }
 
     def __init__(self):
@@ -47,8 +48,9 @@ class EmailScheduler:
 
     def _setup_schedules(self):
         """Set up the email scheduling jobs"""
-        # The Thursday Sunday-game nudge and Monday league highlights are driven only by
-        # GitHub Actions crons (.github/workflows/sunday-reminder.yml, weekly-highlights.yml).
+        # The Thursday Sunday-game nudge, Sunday commentary prompt, and Monday league
+        # highlights are driven only by GitHub Actions crons (sunday-reminder.yml,
+        # weekly-recap-commentary-prompt.yml, weekly-highlights.yml).
 
         # Schedule Saturday afternoon pairing generation for Sunday games
         # Runs at 2:00 PM every Saturday to generate pairings and notify players
@@ -109,6 +111,14 @@ class EmailScheduler:
         finally:
             db.close()
 
+    def _send_recap_commentary_prompt(self, dry_run: bool = False) -> dict[str, Any]:
+        """Sunday email asking commissioners to add recap commentary. Errors propagate so the cron fails loudly."""
+        db = self._get_db()
+        try:
+            return recap_commentary_prompt.run(db, dry_run=dry_run)
+        finally:
+            db.close()
+
     def _run_scheduler(self):
         """Run the scheduler in a loop"""
         while self.is_running:
@@ -133,7 +143,7 @@ class EmailScheduler:
             logger.info("Email scheduler stopped")
 
     # Jobs whose method accepts dry_run=True (compute + report, send nothing).
-    DRY_RUN_JOBS = {"weekly-summaries", "sunday-reminder", "story-prompts"}
+    DRY_RUN_JOBS = {"weekly-summaries", "sunday-reminder", "story-prompts", "weekly-recap-commentary-prompt"}
 
     def run_job(self, job_name: str, dry_run: bool = False) -> dict:
         """Run a single scheduled job once, by its registry key.

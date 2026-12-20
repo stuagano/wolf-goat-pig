@@ -298,3 +298,66 @@ class TestEmailService:
         _, _, html_body, text_body = mock_provider.send_email.call_args.args
         assert "Quiet week. Suspicious." in html_body
         assert "Hi Al,\n\nQuiet week. Suspicious.\n\n" in text_body
+
+    @patch.dict(
+        "os.environ",
+        {"SMTP_USER": "test@test.com", "SMTP_PASSWORD": "password123", "FRONTEND_URL": "https://example.test"},
+    )
+    @patch("app.services.email_service.SMTPEmailProvider")
+    def test_weekly_highlights_without_commentary_matches_plain_recap(self, mock_smtp_provider):
+        mock_provider = Mock()
+        mock_provider.is_configured.return_value = True
+        mock_provider.send_email.return_value = True
+        mock_smtp_provider.return_value = mock_provider
+        highlights = {
+            "rounds": 1,
+            "courses": ["Wing Point"],
+            "players": ["Bob"],
+            "biggest_round": None,
+            "top_earner": None,
+            "biggest_hole": None,
+            "ironman": None,
+            "intro": "Quiet week. Suspicious.",
+        }
+        EmailService().send_weekly_highlights("a@x.com", "Al", highlights)
+        plain = mock_provider.send_email.call_args.args
+        EmailService().send_weekly_highlights("a@x.com", "Al", {**highlights, "commissioner_commentary": []})
+        empty = mock_provider.send_email.call_args.args
+        assert empty == plain
+        assert "From the Commissioner" not in plain[2]
+
+    @patch.dict(
+        "os.environ",
+        {"SMTP_USER": "test@test.com", "SMTP_PASSWORD": "password123", "FRONTEND_URL": "https://example.test"},
+    )
+    @patch("app.services.email_service.SMTPEmailProvider")
+    def test_weekly_highlights_inserts_escaped_commissioner_commentary_after_intro(self, mock_smtp_provider):
+        mock_provider = Mock()
+        mock_provider.is_configured.return_value = True
+        mock_provider.send_email.return_value = True
+        mock_smtp_provider.return_value = mock_provider
+        highlights = {
+            "rounds": 1,
+            "courses": ["Wing Point"],
+            "players": ["Bob"],
+            "biggest_round": None,
+            "top_earner": None,
+            "biggest_hole": None,
+            "ironman": None,
+            "intro": "Quiet week. Suspicious.",
+            "commissioner_commentary": [
+                {"author": "Pat <script>", "text": "Nice <b>Sunday</b>."},
+                {"author": "Sam", "text": "See you next week."},
+            ],
+        }
+        EmailService().send_weekly_highlights("a@x.com", "Al", highlights)
+        _, _, html_body, text_body = mock_provider.send_email.call_args.args
+        intro_at = html_body.index("Quiet week. Suspicious.")
+        section_at = html_body.index("From the Commissioner")
+        stats_at = html_body.index("1 round at Wing Point")
+        assert intro_at < section_at < stats_at
+        assert "Nice &lt;b&gt;Sunday&lt;/b&gt;." in html_body
+        assert "Pat &lt;script&gt;" in html_body
+        assert "<script>" not in html_body
+        assert "From the Commissioner:" in text_body
+        assert text_body.index("Quiet week. Suspicious.") < text_body.index("From the Commissioner:")

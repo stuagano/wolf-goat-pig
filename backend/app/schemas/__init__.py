@@ -59,6 +59,12 @@ from .public_profile import (
     SeasonChampion,
     SeasonLine,
 )
+from .recap_commentary import (
+    RecapCommentaryEntry,
+    RecapCommentaryPreview,
+    RecapCommentarySave,
+    RecapCommentarySaved,
+)
 from .signups import (
     DailyMessageCreate,
     DailyMessageResponse,
@@ -158,6 +164,10 @@ __all__ = [
     "RecentlyDroppedPlayer",
     "WeeklySignupView",
     "WeeklySignupWithMessagesView",
+    "RecapCommentaryEntry",
+    "RecapCommentaryPreview",
+    "RecapCommentarySave",
+    "RecapCommentarySaved",
     # betting
     "GameSetupRequest",
     "OddsCalculationRequest",

@@ -617,6 +617,34 @@ class WeeklyHighlightSend(Base):
     sent_at = Column(String)  # ISO timestamp
 
 
+class WeeklyRecapCommentary(Base):
+    """Commissioner commentary for a weekly recap: one row per author per week."""
+
+    __tablename__ = "weekly_recap_commentary"
+    __table_args__ = (
+        UniqueConstraint("week_start", "author_profile_id", name="uq_weekly_recap_commentary_week_author"),
+    )
+    id = Column(Integer, primary_key=True, index=True)
+    week_start = Column(String, index=True)  # YYYY-MM-DD (Monday, Pacific) of the week covered
+    author_profile_id = Column(Integer)  # References PlayerProfile.id
+    body = Column("text", Text)  # Commentary shown in Monday's recap email
+    created_at = Column(String)  # ISO timestamp
+    updated_at = Column(String)  # ISO timestamp
+
+
+class WeeklyRecapCommentaryPromptSend(Base):
+    """Dedup log for the Sunday commentary prompt: one row per commissioner per week."""
+
+    __tablename__ = "weekly_recap_commentary_prompt_sends"
+    __table_args__ = (
+        UniqueConstraint("week_start", "player_profile_id", name="uq_weekly_recap_commentary_prompt_week_player"),
+    )
+    id = Column(Integer, primary_key=True, index=True)
+    week_start = Column(String, index=True)  # YYYY-MM-DD (Monday, Pacific) of the week covered
+    player_profile_id = Column(Integer)  # References PlayerProfile.id
+    sent_at = Column(String)  # ISO timestamp
+
+
 class SignupReminderSend(Base):
     """Dedup log for the Thursday "Sunday's game" signup nudge: one row per player
     per game date, written after a successful send, so reruns never double-email."""

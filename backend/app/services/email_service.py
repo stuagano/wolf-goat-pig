@@ -318,10 +318,26 @@ class EmailService:
             if stories
             else ""
         )
+        commentary = highlights.get("commissioner_commentary") or []
+        commentary_html = (
+            "<h3>From the Commissioner</h3>"
+            + "".join(
+                f"<p>{esc(item['text'])}<br>"
+                f'<span style="color: #6b7280; font-size: 13px;">— {esc(item["author"])}</span></p>'
+                for item in commentary
+            )
+            if commentary
+            else ""
+        )
+        commentary_text = (
+            "From the Commissioner:\n" + "".join(f"{item['text']}\n— {item['author']}\n" for item in commentary) + "\n"
+            if commentary
+            else ""
+        )
         content = f"""
         <h2>&#9971; This week in Wolf Goat Pig</h2>
         <p>Hi {esc(player_name)},</p>
-        {self._intro_html(highlights.get("intro"))}
+        {self._intro_html(highlights.get("intro"))}{commentary_html}
         <p>{intro}</p>
         <ul>{items}</ul>
         {stories_html}
@@ -331,6 +347,7 @@ class EmailService:
         text_body = (
             f"This week in Wolf Goat Pig\n\nHi {player_name},\n\n"
             + (f"{highlights['intro']}\n\n" if highlights.get("intro") else "")
+            + commentary_text
             + f"{html.unescape(intro)}\n\n"
             + "".join(f"- {html.unescape(line)}\n" for line in lines)
             + (f"\n{stories_text}" if stories_text else "")
@@ -343,6 +360,31 @@ class EmailService:
             html_body=html_body,
             text_body=text_body,
         )
+
+    def send_recap_commentary_prompt(self, to_email: str, player_name: str, week_start: str) -> bool:
+        """Sunday note asking a commissioner to add commentary before Monday's recap."""
+        site = os.getenv("FRONTEND_URL", "https://seventh-country-232522.web.app").rstrip("/")
+        link = f"{site}/commissioner/recap/{week_start}"
+        subject = "Add commentary before Monday's recap"
+        content = f"""
+        <p>Hi {html.escape(player_name)},</p>
+        <p>Monday's weekly recap is coming up. Add a short note if you want it included.</p>
+        <p style="margin: 24px 0;">
+            <a href="{html.escape(link, quote=True)}"
+               style="background: #047857; color: #fff; padding: 12px 24px; border-radius: 8px;
+                      text-decoration: none; font-weight: 600; display: inline-block;">
+                Add commentary
+            </a>
+        </p>
+        """
+        html_body = Template(self._get_base_template()).render(subject=subject, content=content)
+        text_body = (
+            f"Hi {player_name},\n\n"
+            "Monday's weekly recap is coming up. Add a short note if you want it included.\n\n"
+            f"Add commentary: {link}\n\n"
+            f"Manage your email preferences: {self._preferences_url()}\n"
+        )
+        return self._send_email(to_email=to_email, subject=subject, html_body=html_body, text_body=text_body)
 
     def send_signup_confirmation(self, to_email: str, player_name: str, signup_date: str) -> bool:
         """Sends a signup confirmation email."""

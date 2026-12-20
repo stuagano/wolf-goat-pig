@@ -45,6 +45,8 @@ gc run services add-iam-policy-binding "${RUN_SERVICE}" --region="${GCP_REGION}"
 # (.github/workflows/weekly-highlights.yml, sunday-reminder.yml); the old
 # wgp-weekly-summaries / wgp-daily-reminders jobs are paused — delete them.
 # story-prompts is likewise GitHub Actions only (.github/workflows/story-prompts.yml).
+# weekly-recap-commentary-prompt is GitHub Actions only
+# (.github/workflows/weekly-recap-commentary-prompt.yml).
 JOBS=(
   "wgp-saturday-pairings|0 14 * * 6|saturday-pairings"
   "wgp-legacy-rounds-sync|0 */2 * * *|legacy-rounds-sync"
