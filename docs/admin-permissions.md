@@ -29,6 +29,15 @@ Rules:
 - Removing someone from `SUPER_ADMIN_EMAILS` does not remove an in-app grant on
   their profile. Remove that in the Admins tab too.
 
+## Commissioner
+
+Commissioner is a separate stored role, meant later for communications out to
+the player base. Admins can grant or remove it on the **Admins** tab. The grant
+uses the same eligibility rules as in-app admin (active, linked, unique login).
+Admins outrank commissioners: someone who is both still has the admin role.
+Commissioners have **no powers yet**. They cannot use admin pages, grant roles,
+or do anything an admin can do.
+
 ## What admins can do
 
 ### Accounts & profiles
@@ -36,12 +45,14 @@ Rules:
 | Action | Where | Notes |
 |---|---|---|
 | Search accounts and their Auth0 links | **Account links** tab (`GET /players/admin/account-links`) | |
-| Relink a login to a different profile | **Account links** tab (`POST /players/admin/relink-auth0`) | Relinking a profile to a different login removes its admin access; re-grant it in the Admins tab. |
+| Relink a login to a different profile | **Account links** tab (`POST /players/admin/relink-auth0`) | Relinking a profile to a different login removes its admin and commissioner access; re-grant them in the Admins tab. |
 | Read any profile | `GET /players/{id}` | Includes email and Auth0 ID. |
 | Edit any profile | `PUT /players/{id}` | |
-| ⚠️ Retire a profile | `DELETE /players/{id}` | Deactivates it and clears its email, Auth0 link, GHIN ID, and admin access. |
+| ⚠️ Retire a profile | `DELETE /players/{id}` | Deactivates it and clears its email, Auth0 link, GHIN ID, admin access, and commissioner access. |
 | See who is an admin | **Admins** tab (`GET /players/admin/admins`) | |
 | Grant or remove in-app admin | **Admins** tab (`POST` / `DELETE /players/admin/admins/{id}`) | See rules above. |
+| See who is a commissioner | **Admins** tab (`GET /players/admin/commissioners`) | Sibling list, so `GET /players/admin/admins` stays unchanged. |
+| Grant or remove commissioner | **Admins** tab (`POST` / `DELETE /players/admin/commissioners/{id}`) | Same eligibility as admin grants. Commissioners cannot grant either role. |
 
 ### Roster & signups
 

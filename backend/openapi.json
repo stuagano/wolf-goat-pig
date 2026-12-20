@@ -3701,6 +3701,11 @@
             "title": "Is Ai",
             "type": "boolean"
           },
+          "is_commissioner": {
+            "default": false,
+            "title": "Is Commissioner",
+            "type": "boolean"
+          },
           "is_super_admin": {
             "default": false,
             "title": "Is Super Admin",
@@ -3780,6 +3785,7 @@
             "default": "normal",
             "enum": [
               "normal",
+              "commissioner",
               "admin",
               "super_admin"
             ],
@@ -4597,6 +4603,11 @@
             "title": "Is Ai",
             "type": "boolean"
           },
+          "is_commissioner": {
+            "default": false,
+            "title": "Is Commissioner",
+            "type": "boolean"
+          },
           "is_super_admin": {
             "default": false,
             "title": "Is Super Admin",
@@ -4664,6 +4675,7 @@
             "default": "normal",
             "enum": [
               "normal",
+              "commissioner",
               "admin",
               "super_admin"
             ],
@@ -16914,6 +16926,133 @@
           }
         ],
         "summary": "Dismiss Claim",
+        "tags": [
+          "players",
+          "players"
+        ]
+      }
+    },
+    "/players/admin/commissioners": {
+      "get": {
+        "operationId": "list_commissioners_players_admin_commissioners_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Commissioners Players Admin Commissioners Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Commissioners",
+        "tags": [
+          "players",
+          "players"
+        ]
+      }
+    },
+    "/players/admin/commissioners/{player_id}": {
+      "delete": {
+        "operationId": "revoke_commissioner_players_admin_commissioners__player_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Revoke Commissioner Players Admin Commissioners  Player Id  Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Commissioner",
+        "tags": [
+          "players",
+          "players"
+        ]
+      },
+      "post": {
+        "operationId": "grant_commissioner_players_admin_commissioners__player_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Grant Commissioner Players Admin Commissioners  Player Id  Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Grant Commissioner",
         "tags": [
           "players",
           "players"

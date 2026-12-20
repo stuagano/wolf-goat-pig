@@ -44,6 +44,9 @@ def release_identity_and_retire(player: PlayerProfile) -> None:
     player.admin_granted = 0
     player.admin_granted_by = None
     player.admin_granted_at = None
+    player.commissioner_granted = 0
+    player.commissioner_granted_by = None
+    player.commissioner_granted_at = None
 
 
 class PlayerService:

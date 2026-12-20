@@ -20,7 +20,7 @@ from ..services.legacy_player_service import (
     get_canonical_name,
     link_profile_to_canonical_name,
 )
-from ..utils.admin_auth import admin_role
+from ..utils.admin_auth import admin_role, is_admin_role, is_commissioner_profile
 from ..utils.api_helpers import handle_api_errors
 from ..utils.time import utc_now
 from .players_avatar import (
@@ -67,7 +67,8 @@ async def get_my_profile(
 
     profile.role = admin_role(db, auth0_user)
     profile.is_super_admin = profile.role == "super_admin"
-    profile.is_admin = profile.role != "normal"
+    profile.is_admin = is_admin_role(profile.role)
+    profile.is_commissioner = is_commissioner_profile(db, auth0_user.get("sub"))
     claim = account_claim_service.pending_claim_for(db, cast("int", current_user.id))
     profile.pending_claim = (
         schemas.PendingClaimInfo(canonical_name=claim.canonical_name, created_at=claim.created_at) if claim else None

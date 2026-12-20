@@ -23,7 +23,7 @@ from ..services.livsow_transactions import LIVSOW_SEASON, check_and_record_snaps
 from ..services.player_name_index import profile_id_for_member, profile_ids_by_member
 from ..services.spreadsheet_sync_service import PRIMARY_SHEET_ID, PRIMARY_SHEET_TAB_GID
 from ..services.unified_data_service import get_unified_data_service, shown_rounds
-from ..utils.admin_auth import admin_role, require_admin
+from ..utils.admin_auth import admin_role, is_admin_role, require_admin
 from ..utils.job_auth import require_admin_or_job_token
 from ..utils.time import utc_now
 
@@ -684,7 +684,7 @@ def can_edit_livsow_team(
             db,
             slug,
             current_user,
-            is_super_admin=admin_role(db, auth0_user) != "normal",
+            is_super_admin=is_admin_role(admin_role(db, auth0_user)),
         )
     }
 
@@ -702,7 +702,7 @@ def update_livsow_team_content(
         db,
         slug,
         current_user,
-        is_super_admin=admin_role(db, auth0_user) != "normal",
+        is_super_admin=is_admin_role(admin_role(db, auth0_user)),
     ):
         raise HTTPException(status_code=403, detail="Only this team's captain can edit its page")
 

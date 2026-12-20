@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..services import auth_service as auth_module
-from .admin_auth import admin_role
+from .admin_auth import admin_role, is_admin_role
 
 _optional_bearer = HTTPBearer(auto_error=False)
 
@@ -50,6 +50,6 @@ def require_admin_or_job_token(
     if credentials is None:
         raise HTTPException(status_code=401, detail="Authentication required")
     auth0_user = auth_module.get_current_auth0_user(credentials)
-    if admin_role(db, auth0_user) == "normal":
+    if not is_admin_role(admin_role(db, auth0_user)):
         raise HTTPException(status_code=403, detail="Admin access required")
     return auth0_user
