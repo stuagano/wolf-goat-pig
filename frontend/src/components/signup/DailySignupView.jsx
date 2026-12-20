@@ -9,6 +9,7 @@ import { errorDetail } from '../../api/http';
 import AdminAddSignup from './AdminAddSignup';
 import AdminEditSignupTime from './AdminEditSignupTime';
 import DayTeeTimes from './DayTeeTimes';
+import RecentlyDropped from './RecentlyDropped';
 import { apiConfig } from '../../config/api.config';
 import { localISODate } from '../../utils/dates';
 
@@ -519,6 +520,7 @@ const DailySignupView = ({ selectedDate: initialDate, onBack }) => {
 
       {/* Day Content */}
       <div style={{ padding: '16px' }}>
+        <RecentlyDropped players={getDayData()?.recently_dropped} />
         {/* Day Header with Sign Up button */}
         <div style={{
           display: 'flex',

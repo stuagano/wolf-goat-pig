@@ -6156,6 +6156,11 @@ export interface components {
             message_count: number;
             /** Messages */
             messages: components["schemas"]["DailyMessageResponse"][];
+            /**
+             * Recently Dropped
+             * @default []
+             */
+            recently_dropped: components["schemas"]["RecentlyDroppedPlayer"][];
             /** Signups */
             signups: components["schemas"]["DailySignupResponse"][];
             /** Total Count */
@@ -7507,6 +7512,16 @@ export interface components {
              * @default 0
              */
             total_earnings: number;
+        };
+        /**
+         * RecentlyDroppedPlayer
+         * @description Public drop notice: name and time only.
+         */
+        RecentlyDroppedPlayer: {
+            /** Dropped At */
+            dropped_at: string;
+            /** Player Name */
+            player_name: string;
         };
         /** RecipientAttestation */
         RecipientAttestation: {

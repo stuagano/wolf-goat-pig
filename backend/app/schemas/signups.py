@@ -250,6 +250,13 @@ class DailyMessageResponse(BaseModel):
     updated_at: str
 
 
+class RecentlyDroppedPlayer(BaseModel):
+    """Public drop notice: name and time only."""
+
+    player_name: str
+    dropped_at: str
+
+
 # Extended daily summary to include messages
 class DailySignupWithMessages(BaseModel):
     date: str
@@ -257,6 +264,7 @@ class DailySignupWithMessages(BaseModel):
     total_count: int
     messages: list[DailyMessageResponse]
     message_count: int
+    recently_dropped: list[RecentlyDroppedPlayer] = []
 
 
 class WeeklySignupWithMessagesView(BaseModel):

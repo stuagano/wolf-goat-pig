@@ -227,6 +227,7 @@ def admin_set_signup_time(
         if conflict:
             raise HTTPException(status_code=400, detail="Player already signed up for this date")
         signup.status = "signed_up"
+        signup.cancelled_at = None
         reactivated = True
 
     if body.signup_time is not None:

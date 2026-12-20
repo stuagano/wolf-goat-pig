@@ -345,6 +345,12 @@ def init_db():
                     connection.execute(
                         text("ALTER TABLE email_preferences ADD COLUMN same_day_signups_enabled INTEGER DEFAULT 0")
                     )
+            signup_tables = inspect(engine).get_table_names()
+            if "daily_signups" in signup_tables:
+                signup_columns = {column["name"] for column in inspect(engine).get_columns("daily_signups")}
+                if "cancelled_at" not in signup_columns:
+                    with engine.begin() as connection:
+                        connection.execute(text("ALTER TABLE daily_signups ADD COLUMN cancelled_at VARCHAR"))
             columns = {column["name"] for column in inspect(engine).get_columns("legacy_rounds")}
             if "submitted_by_profile_id" not in columns:
                 with engine.begin() as connection:
