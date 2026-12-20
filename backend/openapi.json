@@ -1447,6 +1447,14 @@
             "title": "Messages",
             "type": "array"
           },
+          "recently_dropped": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RecentlyDroppedPlayer"
+            },
+            "title": "Recently Dropped",
+            "type": "array"
+          },
           "signups": {
             "items": {
               "$ref": "#/components/schemas/DailySignupResponse"
@@ -5170,6 +5178,25 @@
           }
         },
         "title": "PublicProfileStats",
+        "type": "object"
+      },
+      "RecentlyDroppedPlayer": {
+        "description": "Public drop notice: name and time only.",
+        "properties": {
+          "dropped_at": {
+            "title": "Dropped At",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_name",
+          "dropped_at"
+        ],
+        "title": "RecentlyDroppedPlayer",
         "type": "object"
       },
       "RecipientAttestation": {

@@ -23,6 +23,7 @@ from ..services.legacy_player_service import (
     validate_player_for_legacy,
 )
 from ..services.legacy_signup_service import get_legacy_signup_service
+from ..services.recently_dropped import recently_dropped_for_day
 from ..services.same_day_signup_service import send_same_day_signup_notifications
 from ..services.signup_identity import roster_link, signup_display_name
 from ..utils.admin_auth import is_admin_profile, require_admin
@@ -454,10 +455,15 @@ def update_signup(
             db_signup.preferred_start_time = signup_update.preferred_start_time  # type: ignore
         if signup_update.notes is not None:
             db_signup.notes = signup_update.notes  # type: ignore
+        now = utc_now().isoformat()
         if signup_update.status is not None:
+            if signup_update.status == "cancelled" and db_signup.status != "cancelled":
+                db_signup.cancelled_at = now  # type: ignore
+            elif signup_update.status != "cancelled":
+                db_signup.cancelled_at = None  # type: ignore
             db_signup.status = signup_update.status  # type: ignore
 
-        db_signup.updated_at = utc_now().isoformat()  # type: ignore
+        db_signup.updated_at = now  # type: ignore
 
         db.commit()
         db.refresh(db_signup)
@@ -501,8 +507,10 @@ def cancel_signup(
             raise HTTPException(status_code=404, detail="Sign-up not found")
         _require_owner_or_admin(db_signup, current_user)
 
+        now = utc_now().isoformat()
         db_signup.status = "cancelled"  # type: ignore
-        db_signup.updated_at = utc_now().isoformat()  # type: ignore
+        db_signup.cancelled_at = now  # type: ignore
+        db_signup.updated_at = now  # type: ignore
 
         db.commit()
 
@@ -622,6 +630,7 @@ def get_weekly_signups_with_messages(week_start: str = Query(description="YYYY-M
                     total_count=len(signups),
                     messages=[schemas.DailyMessageResponse.from_orm(message) for message in messages],
                     message_count=len(messages),
+                    recently_dropped=recently_dropped_for_day(db, date_str),
                 )
             )
 

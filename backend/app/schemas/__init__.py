@@ -82,6 +82,7 @@ from .signups import (
     PlayerAvailabilityUpdate,
     PlayerAvailabilityWithMatchesResponse,
     PlayerWithAvailability,
+    RecentlyDroppedPlayer,
     WeeklySignupView,
     WeeklySignupWithMessagesView,
 )
@@ -154,6 +155,7 @@ __all__ = [
     "PlayerAvailabilityUpdate",
     "PlayerAvailabilityWithMatchesResponse",
     "PlayerWithAvailability",
+    "RecentlyDroppedPlayer",
     "WeeklySignupView",
     "WeeklySignupWithMessagesView",
     # betting

@@ -61,6 +61,7 @@ const weeklyResponse = (signups = []) => ({
       total_count: signups.length,
       messages: [],
       message_count: 0,
+      recently_dropped: [],
     },
   ],
 });
@@ -343,6 +344,54 @@ describe('DailySignupView', () => {
     const buttons = await screen.findAllByRole('button', { name: /Sign Up/i });
     expect(buttons).not.toHaveLength(0);
     buttons.forEach((button) => expect(button).toBeEnabled());
+  });
+
+  test('shows recently dropped players above the signed-up heading, newest first, in Pacific time', async () => {
+    fetch.mockImplementation((request) => {
+      if (request.url.includes('/pairings/')) return jsonResponse({ exists: false });
+      if (request.url.includes('/signups/weekly-with-messages')) {
+        return jsonResponse({
+          week_start: selectedDate,
+          daily_summaries: [{
+            date: selectedDate,
+            signups: [],
+            total_count: 0,
+            messages: [],
+            message_count: 0,
+            recently_dropped: [
+              { player_name: 'Late Drop', dropped_at: '2026-12-20T04:12:00' },
+              { player_name: 'Early Drop', dropped_at: '2026-12-19T17:00:00' },
+            ],
+          }],
+        });
+      }
+      if (request.url.includes('/signups/tee-times/')) return jsonResponse({ tee_times: '' });
+      throw new Error(`Unexpected fetch: ${request.url}`);
+    });
+    render(<DailySignupView selectedDate={selectedDate} />);
+
+    const droppedHeading = await screen.findByRole('heading', { name: 'Recently dropped' });
+    const signedUpHeading = screen.getByRole('heading', { name: 'Signed up for Sunday, January 4' });
+    expect(droppedHeading.compareDocumentPosition(signedUpHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const dropped = screen.getByRole('list', { name: 'Recently dropped players' });
+    const items = within(dropped).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Late DropSat Dec 19, 8:12 PM PT',
+      'Early DropSat Dec 19, 9:00 AM PT',
+    ]);
+  });
+
+  test('hides the recently dropped section when nobody has dropped', async () => {
+    fetch.mockImplementation((request) => {
+      if (request.url.includes('/pairings/')) return jsonResponse({ exists: false });
+      if (request.url.includes('/signups/weekly-with-messages')) return jsonResponse(weeklyResponse());
+      if (request.url.includes('/signups/tee-times/')) return jsonResponse({ tee_times: '' });
+      throw new Error(`Unexpected fetch: ${request.url}`);
+    });
+    render(<DailySignupView selectedDate={selectedDate} />);
+    expect(await screen.findByRole('heading', { name: 'Signed up for Sunday, January 4' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Recently dropped' })).not.toBeInTheDocument();
   });
 });
 
