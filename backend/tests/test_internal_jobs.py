@@ -86,6 +86,21 @@ def test_job_methods_resolve_on_scheduler():
         assert callable(getattr(sched, method_name, None)), method_name
 
 
+def test_commentary_prompt_requires_internal_token(client, token_set, no_side_effects):
+    resp = client.post("/internal/jobs/weekly-recap-commentary-prompt")
+    assert resp.status_code == 403
+    assert no_side_effects == []
+
+
+def test_commentary_prompt_dry_run(client, token_set, no_side_effects):
+    resp = client.post(
+        "/internal/jobs/weekly-recap-commentary-prompt?dry_run=true",
+        headers={"X-Internal-Job-Token": TOKEN},
+    )
+    assert resp.status_code == 200
+    assert no_side_effects == ["weekly-recap-commentary-prompt (dry run)"]
+
+
 def test_weekly_summaries_dry_run(client, token_set, no_side_effects):
     resp = client.post("/internal/jobs/weekly-summaries?dry_run=true", headers={"X-Internal-Job-Token": TOKEN})
     assert resp.status_code == 200

@@ -1290,6 +1290,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/commissioner/recap/{week_start}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Recap Preview */
+        get: operations["get_recap_preview_commissioner_recap__week_start__get"];
+        /** Save Recap Commentary */
+        put: operations["save_recap_commentary_commissioner_recap__week_start__put"];
+        post?: never;
+        /** Clear Recap Commentary */
+        delete: operations["clear_recap_commentary_commissioner_recap__week_start__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/config/features": {
         parameters: {
             query?: never;
@@ -7558,6 +7577,68 @@ export interface components {
              */
             total_earnings: number;
         };
+        /** RecapCommentaryEntry */
+        RecapCommentaryEntry: {
+            /** Author Name */
+            author_name: string;
+            /** Author Profile Id */
+            author_profile_id: number;
+            /** Created At */
+            created_at?: string | null;
+            /**
+             * Mine
+             * @default false
+             */
+            mine: boolean;
+            /** Text */
+            text: string;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** RecapCommentaryPreview */
+        RecapCommentaryPreview: {
+            /** Caller Profile Id */
+            caller_profile_id?: number | null;
+            /** Commentary */
+            commentary: components["schemas"]["RecapCommentaryEntry"][];
+            /** Highlights */
+            highlights?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Is Admin
+             * @default false
+             */
+            is_admin: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Own Text */
+            own_text?: string | null;
+            /** Week End */
+            week_end: string;
+            /** Week Start */
+            week_start: string;
+        };
+        /** RecapCommentarySave */
+        RecapCommentarySave: {
+            /** Author Profile Id */
+            author_profile_id?: number | null;
+            /** Text */
+            text: string;
+        };
+        /** RecapCommentarySaved */
+        RecapCommentarySaved: {
+            /** Author Profile Id */
+            author_profile_id: number;
+            /** Created At */
+            created_at?: string | null;
+            /** Text */
+            text: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Week Start */
+            week_start: string;
+        };
         /**
          * RecentlyDroppedPlayer
          * @description Public drop notice: name and time only.
@@ -10221,6 +10302,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_recap_preview_commissioner_recap__week_start__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapCommentaryPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_recap_commentary_commissioner_recap__week_start__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecapCommentarySave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapCommentarySaved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_recap_commentary_commissioner_recap__week_start__delete: {
+        parameters: {
+            query?: {
+                author_profile_id?: number | null;
+            };
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

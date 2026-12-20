@@ -65,6 +65,7 @@ const LivSowLeaderboard = React.lazy(() => import("./components/game/LivSowLeade
 const LivSowTeamPage = React.lazy(() => import("./components/game/livsow/LivSowTeamPage"));
 const GroupMeChat = React.lazy(() => import("./components/chat/GroupMeChat"));
 const CommissionerMediaPage = React.lazy(() => import("./components/game/livsow/CommissionerMediaPage"));
+const CommissionerRecapPage = React.lazy(() => import("./pages/CommissionerRecapPage"));
 
 function App() {
   const authenticatedFetch = useAuthenticatedFetch();
@@ -433,6 +434,14 @@ function App() {
               <Route path="/lobby/:gameId" element={<GameLobbyPage />} />
               <Route path="/games/active" element={<ActiveGamesPage />} />
               <Route path="/games/completed" element={<CompletedGamesPage />} />
+              <Route
+                path="/commissioner/recap/:weekStart"
+                element={
+                  <ProtectedRoute>
+                    <CommissionerRecapPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/rounds/post" element={<ProtectedRoute><PostRoundPage /></ProtectedRoute>} />
               <Route path="/feedback" element={<ProtectedRoute><FeedbackPage /></ProtectedRoute>} />
               <Route path="/account" element={<AccountPage />} />

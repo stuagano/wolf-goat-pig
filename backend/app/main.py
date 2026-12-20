@@ -316,9 +316,10 @@ app.include_router(notifications.router)
 from .routers import callouts
 
 app.include_router(callouts.router)
-from .routers import commissioner, ghin, scorecard
+from .routers import commissioner, ghin, recap_commentary, scorecard
 
 app.include_router(commissioner.router)
+app.include_router(recap_commentary.router)
 app.include_router(ghin.router)
 app.include_router(scorecard.router)
 app.include_router(analytics.router)

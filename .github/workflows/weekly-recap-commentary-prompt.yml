@@ -1,0 +1,31 @@
+name: Weekly Recap Commentary Prompt
+
+# Sunday evening: email every commissioner a link to add commentary before
+# Monday's weekly recap. Monday 04:00 UTC is Sunday 8:00 PM PST and Sunday
+# 9:00 PM PDT, so the Pacific clock time shifts by an hour with DST.
+# Re-runs are safe: the backend logs each (week, commissioner) send.
+on:
+  schedule:
+    - cron: '0 4 * * 1'  # Monday 04:00 UTC = Sunday 8pm PST / 9pm PDT
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: return recipient count, send nothing'
+        required: true
+        default: true
+        type: boolean
+
+concurrency:
+  group: weekly-recap-commentary-prompt
+  cancel-in-progress: false
+
+jobs:
+  prompt:
+    uses: ./.github/workflows/_cron-curl.yml
+    with:
+      label: Weekly recap commentary prompt (dry_run=${{ github.event.inputs.dry_run || 'false' }})
+      url: https://wolf-goat-pig-api-i5v2shrpoa-uc.a.run.app/internal/jobs/weekly-recap-commentary-prompt?dry_run=${{ github.event.inputs.dry_run || 'false' }}
+      headers: 'Content-Type: application/json'
+      max-time: 300
+    secrets:
+      INTERNAL_JOB_TOKEN: ${{ secrets.INTERNAL_JOB_TOKEN }}
