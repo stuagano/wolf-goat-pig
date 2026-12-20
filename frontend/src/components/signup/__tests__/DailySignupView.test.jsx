@@ -346,7 +346,7 @@ describe('DailySignupView', () => {
     buttons.forEach((button) => expect(button).toBeEnabled());
   });
 
-  test('shows recently dropped players above the signed-up heading, newest first, in Pacific time', async () => {
+  test('shows recently dropped players below the daily signup list, newest first, in Pacific time', async () => {
     fetch.mockImplementation((request) => {
       if (request.url.includes('/pairings/')) return jsonResponse({ exists: false });
       if (request.url.includes('/signups/weekly-with-messages')) {
@@ -354,8 +354,11 @@ describe('DailySignupView', () => {
           week_start: selectedDate,
           daily_summaries: [{
             date: selectedDate,
-            signups: [],
-            total_count: 0,
+            signups: [{
+              id: 201, player_profile_id: 5, player_name: 'Signed Up Player',
+              signup_time: '2026-01-03T17:00:00', notes: '', status: 'signed_up',
+            }],
+            total_count: 1,
             messages: [],
             message_count: 0,
             recently_dropped: [
@@ -372,7 +375,13 @@ describe('DailySignupView', () => {
 
     const droppedHeading = await screen.findByRole('heading', { name: 'Recently dropped' });
     const signedUpHeading = screen.getByRole('heading', { name: 'Signed up for Sunday, January 4' });
-    expect(droppedHeading.compareDocumentPosition(signedUpHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(signedUpHeading.compareDocumentPosition(droppedHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const signupList = screen.getByRole('table');
+    expect(within(signupList).getByText('Signed Up Player')).toBeInTheDocument();
+    expect(signupList.compareDocumentPosition(droppedHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const teeTimes = screen.getByRole('textbox', { name: 'Tee times' });
+    expect(teeTimes.compareDocumentPosition(droppedHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const dropped = screen.getByRole('list', { name: 'Recently dropped players' });
     const items = within(dropped).getAllByRole('listitem');

@@ -520,7 +520,6 @@ const DailySignupView = ({ selectedDate: initialDate, onBack }) => {
 
       {/* Day Content */}
       <div style={{ padding: '16px' }}>
-        <RecentlyDropped players={getDayData()?.recently_dropped} />
         {/* Day Header with Sign Up button */}
         <div style={{
           display: 'flex',
@@ -887,6 +886,8 @@ const DailySignupView = ({ selectedDate: initialDate, onBack }) => {
           {/* Tee Times Panel — stored per day on the server */}
           <DayTeeTimes date={selectedDate} />
         </div>
+
+        <RecentlyDropped players={getDayData()?.recently_dropped} />
 
         {/* Messages Section */}
         {dayData?.messages && dayData.messages.length > 0 && (
