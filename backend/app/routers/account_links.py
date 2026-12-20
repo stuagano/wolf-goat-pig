@@ -137,7 +137,10 @@ def relink_auth0_account(
             player.admin_granted = 0
             player.admin_granted_by = None
             player.admin_granted_at = None
-            logger.info("Admin cleared on profile %s: login changed by relink", player.id)
+            player.commissioner_granted = 0
+            player.commissioner_granted_by = None
+            player.commissioner_granted_at = None
+            logger.info("Admin and commissioner cleared on profile %s: login changed by relink", player.id)
     player.updated_at = utc_now().isoformat()
     try:
         db.commit()

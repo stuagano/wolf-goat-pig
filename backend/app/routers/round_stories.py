@@ -18,7 +18,7 @@ from ..services.round_identity import course_name
 from ..services.round_lookup import course_keys, discussion_location, foursome_players, shown_location
 from ..services.round_social import _date_keys, _notify_site_of_comment
 from ..services.unified_data_service import get_unified_data_service, shown_rounds
-from ..utils.admin_auth import admin_role
+from ..utils.admin_auth import admin_role, is_admin_role
 from ..utils.time import utc_now
 
 logger = logging.getLogger(__name__)
@@ -197,7 +197,7 @@ def delete_round_comment(
     from ..services.round_social import comment_game
 
     comment_game(db, comment)  # Reject ambiguous unbound ownership before any write.
-    is_admin = admin_role(db, auth0_user) != "normal"
+    is_admin = is_admin_role(admin_role(db, auth0_user))
     if comment.author_profile_id != current_user.id and not is_admin:
         raise HTTPException(status_code=403, detail="You can only delete your own comment")
     # Comment reactions go with the comment. Round reactions stay.

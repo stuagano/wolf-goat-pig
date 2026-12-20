@@ -238,6 +238,7 @@ export const usePlayerProfile = () => {
     isSuperAdmin: profile ? !!profile.is_super_admin : null,
     // Compatibility alias for existing admin screens.
     isAdmin: profile ? !!profile.is_admin : null,
+    isCommissioner: profile ? !!profile.is_commissioner : null,
     updateLegacyName,
     updateName,
     skipLegacyName,

@@ -360,6 +360,20 @@ def init_db():
                             "INTEGER REFERENCES player_profiles(id)"
                         )
                     )
+            # Fresh SQLite DBs get these from create_all. Existing local files
+            # need the same columns the Postgres commissioner migration adds.
+            if "player_profiles" in inspect(engine).get_table_names():
+                profile_columns = {column["name"] for column in inspect(engine).get_columns("player_profiles")}
+                sqlite_profile_columns = (
+                    ("is_commissioner", "INTEGER NOT NULL DEFAULT 0"),
+                    ("commissioner_granted_by", "VARCHAR"),
+                    ("commissioner_granted_at", "VARCHAR"),
+                )
+                missing = [(name, ddl) for name, ddl in sqlite_profile_columns if name not in profile_columns]
+                if missing:
+                    with engine.begin() as connection:
+                        for name, ddl in missing:
+                            connection.execute(text(f"ALTER TABLE player_profiles ADD COLUMN {name} {ddl}"))
         # Round stories and reactions are new tables; create_all covers fresh
         # SQLite. Production PostgreSQL uses add_round_comments_postgres.sql and
         # add_round_reactions_postgres.sql.

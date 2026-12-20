@@ -98,10 +98,11 @@ class PlayerProfileResponse(PlayerProfileBase):
     # Computed in GET /players/me only; never an ORM attribute (see PR #373).
     pending_claim: PendingClaimInfo | None = None
     # Computed authorization fields returned only by GET /players/me.
-    role: Literal["normal", "admin", "super_admin"] = "normal"
+    role: Literal["normal", "commissioner", "admin", "super_admin"] = "normal"
     is_super_admin: bool = False
     # Backwards-compatible alias while older clients still read is_admin.
     is_admin: bool = False
+    is_commissioner: bool = False
 
 
 class PublicPlayerProfileResponse(PlayerProfileResponse):

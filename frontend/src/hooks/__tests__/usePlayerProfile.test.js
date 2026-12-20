@@ -155,6 +155,21 @@ describe("usePlayerProfile synchronization", () => {
     expect(result.current.needsLegacyName).toBe(false);
   });
 
+  test("exposes isCommissioner from /players/me", async () => {
+    global.fetch.mockImplementation(() => profileResponse({
+      id: 1,
+      legacy_name: "Player One",
+      role: "commissioner",
+      is_admin: false,
+      is_commissioner: true,
+    }));
+    const { result } = renderHook(() => usePlayerProfile());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.isCommissioner).toBe(true);
+    expect(result.current.isAdmin).toBe(false);
+    expect(result.current.role).toBe("commissioner");
+  });
+
   test("a 202 claim_pending response broadcasts the merged profile to other hook instances", async () => {
     const { result } = renderHook(() => usePlayerProfile());
     const { result: other } = renderHook(() => usePlayerProfile());

@@ -11,6 +11,7 @@ export default function AdminManager() {
   const request = useAuthenticatedFetch();
   const { profile, isSuperAdmin } = usePlayerProfile();
   const [admins, setAdmins] = useState(null);
+  const [commissioners, setCommissioners] = useState(null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -25,8 +26,12 @@ export default function AdminManager() {
   }, [request]);
 
   const load = useCallback(async () => {
-    try { setAdmins(await jsonRequest('/players/admin/admins')); }
-    catch (err) { setError(err.message); }
+    try {
+      setAdmins(await jsonRequest('/players/admin/admins'));
+      setCommissioners(await jsonRequest('/players/admin/commissioners'));
+    } catch (err) {
+      setError(err.message);
+    }
   }, [jsonRequest]);
 
   useEffect(() => { load(); }, [load]);
@@ -56,6 +61,19 @@ export default function AdminManager() {
     run(() => jsonRequest(`/players/admin/admins/${player.id}`, { method: 'DELETE' }), `Removed admin access for ${label(player)}.`);
   };
 
+  const grantCommissioner = player => run(
+    () => jsonRequest(`/players/admin/commissioners/${player.id}`, { method: 'POST' }),
+    `${label(player)} is now a commissioner.`,
+  );
+
+  const revokeCommissioner = player => {
+    if (!window.confirm(`Remove commissioner for ${label(player)}?`)) return;
+    run(
+      () => jsonRequest(`/players/admin/commissioners/${player.id}`, { method: 'DELETE' }),
+      `Removed commissioner for ${label(player)}.`,
+    );
+  };
+
   return (
     <Card className="p-6 space-y-6">
       <div>
@@ -79,6 +97,21 @@ export default function AdminManager() {
           )}
         </li>)}
       </ul>}
+      <div className="border-t pt-5 space-y-3">
+        <div>
+          <h3 className="text-lg font-semibold">Commissioners</h3>
+          <p className="text-gray-600 mt-1">Admins can grant or remove this role here.</p>
+        </div>
+        {commissioners && <ul className="divide-y">
+          {commissioners.profile_commissioners.map(player => <li key={player.id} className="py-2 flex items-center justify-between gap-3">
+            <div>
+              <strong>{label(player)}</strong> <span className="text-gray-500">{player.email}</span>
+              <div className="text-sm text-gray-500">granted by {player.commissioner_granted_by || 'unknown'}{player.commissioner_granted_at ? ` on ${player.commissioner_granted_at.slice(0, 10)}` : ''}</div>
+            </div>
+            <button type="button" className="text-red-700 underline" disabled={busy} onClick={() => revokeCommissioner(player)} aria-label={`Remove commissioner ${label(player)}`}>Remove</button>
+          </li>)}
+        </ul>}
+      </div>
       <form onSubmit={search} className="flex flex-wrap items-end gap-3 border-t pt-5">
         <label className="flex-1 min-w-48"><span className="block font-medium mb-1">Find a player</span>
           <input className={inputClass} value={query} onChange={event => setQuery(event.target.value)} required minLength={2} maxLength={100} placeholder="Name or email" disabled={busy} />
@@ -89,7 +122,10 @@ export default function AdminManager() {
       {results?.length > 0 && <ul className="divide-y">{results.map(player => <li key={player.id} className="py-2 flex items-center justify-between gap-3">
         <div><strong>{label(player)}</strong> <span className="text-gray-500">{player.email || 'No email'}</span></div>
         {player.auth0_id
-          ? <button type="button" className={buttonClass} disabled={busy} onClick={() => grant(player)} aria-label={`Make admin ${label(player)}`}>Make admin</button>
+          ? <div className="flex flex-wrap gap-2">
+              <button type="button" className={buttonClass} disabled={busy} onClick={() => grant(player)} aria-label={`Make admin ${label(player)}`}>Make admin</button>
+              <button type="button" className={buttonClass} disabled={busy} onClick={() => grantCommissioner(player)} aria-label={`Make commissioner ${label(player)}`}>Make commissioner</button>
+            </div>
           : <span className="text-sm text-gray-500">Needs to sign in first</span>}
       </li>)}</ul>}
     </Card>

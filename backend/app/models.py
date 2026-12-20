@@ -248,6 +248,11 @@ class PlayerProfile(Base):
     admin_granted = Column("is_admin", Integer, default=0, server_default="0", nullable=False)
     admin_granted_by = Column(String, nullable=True)  # email of the granting admin
     admin_granted_at = Column(String, nullable=True)  # ISO timestamp
+    # In-app commissioner grant. Same storage convention as admin: INTEGER flag
+    # mapped from commissioner_granted onto column is_commissioner.
+    commissioner_granted = Column("is_commissioner", Integer, default=0, server_default="0", nullable=False)
+    commissioner_granted_by = Column(String, nullable=True)  # email of the granting admin
+    commissioner_granted_at = Column(String, nullable=True)  # ISO timestamp
     venmo_handle = Column(String, nullable=True)  # e.g. "@stuart-gano"
     foretees_username = Column(String, nullable=True)
     foretees_password_encrypted = Column(String, nullable=True)

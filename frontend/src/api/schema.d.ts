@@ -3984,6 +3984,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/admin/commissioners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Commissioners */
+        get: operations["list_commissioners_players_admin_commissioners_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/admin/commissioners/{player_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant Commissioner */
+        post: operations["grant_commissioner_players_admin_commissioners__player_id__post"];
+        /** Revoke Commissioner */
+        delete: operations["revoke_commissioner_players_admin_commissioners__player_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/admin/relink-auth0": {
         parameters: {
             query?: never;
@@ -7034,6 +7069,11 @@ export interface components {
              */
             is_ai: boolean;
             /**
+             * Is Commissioner
+             * @default false
+             */
+            is_commissioner: boolean;
+            /**
              * Is Super Admin
              * @default false
              */
@@ -7058,7 +7098,7 @@ export interface components {
              * @default normal
              * @enum {string}
              */
-            role: "normal" | "admin" | "super_admin";
+            role: "normal" | "commissioner" | "admin" | "super_admin";
             /** Updated At */
             updated_at?: string | null;
             /** Venmo Handle */
@@ -7329,6 +7369,11 @@ export interface components {
              */
             is_ai: boolean;
             /**
+             * Is Commissioner
+             * @default false
+             */
+            is_commissioner: boolean;
+            /**
              * Is Super Admin
              * @default false
              */
@@ -7349,7 +7394,7 @@ export interface components {
              * @default normal
              * @enum {string}
              */
-            role: "normal" | "admin" | "super_admin";
+            role: "normal" | "commissioner" | "admin" | "super_admin";
             /** Updated At */
             updated_at?: string | null;
         };
@@ -14466,6 +14511,94 @@ export interface operations {
             header?: never;
             path: {
                 claim_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_commissioners_players_admin_commissioners_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    grant_commissioner_players_admin_commissioners__player_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_commissioner_players_admin_commissioners__player_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
             };
             cookie?: never;
         };
