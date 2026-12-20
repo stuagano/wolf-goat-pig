@@ -1,0 +1,45 @@
+name: Merge notice
+
+# Posts a short comment on every merged pull request, saying whether GitHub auto-merge merged it,
+# so each auto-merge is visible on the PR.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  notice:
+    name: merge-notice
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comment on the merged PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # GraphQL keeps autoMergeRequest after the merge; REST auto_merge is null once merged.
+          info=$(gh api graphql -F owner="${REPO%/*}" -F name="${REPO#*/}" -F pr="$PR" -f query='
+            query($owner:String!, $name:String!, $pr:Int!) {
+              repository(owner:$owner, name:$name) {
+                pullRequest(number:$pr) {
+                  autoMergeRequest { enabledBy { login } }
+                  mergedBy { login }
+                  mergeCommit { abbreviatedOid }
+                }
+              }
+            }')
+          enabled_by=$(jq -r '.data.repository.pullRequest.autoMergeRequest.enabledBy.login // empty' <<<"$info")
+          merged_by=$(jq -r '.data.repository.pullRequest.mergedBy.login // "unknown"' <<<"$info")
+          sha=$(jq -r '.data.repository.pullRequest.mergeCommit.abbreviatedOid // "unknown"' <<<"$info")
+          if [ -n "$enabled_by" ]; then
+            body="Auto-merged by GitHub after the required checks passed (auto-merge enabled by @$enabled_by, merge commit $sha)."
+          else
+            body="Merged by @$merged_by (merge commit $sha)."
+          fi
+          gh pr comment "$PR" --repo "$REPO" --body "$body"
