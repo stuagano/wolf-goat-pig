@@ -1,0 +1,96 @@
+name: Auto-merge gate
+
+# Always-running gate for green-only auto-merge. Branch protection on main requires only the
+# "auto-merge-gate" check. It has no path filters, so it runs on every PR (path-filtered
+# workflows such as Backend CI / Frontend CI / test.yml do not run on every PR, and a required
+# check that never starts would block those PRs forever).
+#
+# It waits until every other check run and commit status on the PR head has completed, then
+# passes only if none of them failed. Checks that are skipped (path filters) or neutral count
+# as OK. While it waits, auto-merge waits too.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  checks: read
+  statuses: read
+
+concurrency:
+  group: auto-merge-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge-gate:
+    name: auto-merge-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Wait for the other checks and require them to pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          GATE_NAME: auto-merge-gate
+          GRACE_SECONDS: "120"     # let the other workflows register their check runs first
+          STABLE_POLLS: "3"        # consecutive polls with nothing pending before deciding
+          POLL_SECONDS: "30"
+          MAX_WAIT_SECONDS: "4800"
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time, urllib.request, urllib.error
+
+          repo, sha, token = os.environ["REPO"], os.environ["SHA"], os.environ["GH_TOKEN"]
+          gate = os.environ["GATE_NAME"]
+          grace = int(os.environ["GRACE_SECONDS"]); stable_needed = int(os.environ["STABLE_POLLS"])
+          poll = int(os.environ["POLL_SECONDS"]); max_wait = int(os.environ["MAX_WAIT_SECONDS"])
+          BAD = {"failure", "timed_out", "cancelled", "action_required", "startup_failure", "error", "stale"}
+
+          def api(path):
+              req = urllib.request.Request("https://api.github.com/" + path, headers={
+                  "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28"})
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          return json.load(r)
+                  except (urllib.error.URLError, TimeoutError) as e:
+                      print("API error (%s), retrying" % e, flush=True); time.sleep(10)
+              raise SystemExit("GitHub API kept failing: " + path)
+
+          def snapshot():
+              runs, page = [], 1
+              while True:
+                  d = api("repos/%s/commits/%s/check-runs?filter=latest&per_page=100&page=%d" % (repo, sha, page))
+                  runs += d.get("check_runs", [])
+                  if len(d.get("check_runs", [])) < 100: break
+                  page += 1
+              others = [c for c in runs if c.get("name") != gate]
+              st = api("repos/%s/commits/%s/status?per_page=100" % (repo, sha)).get("statuses", [])
+              pending = [c["name"] for c in others if c.get("status") != "completed"]
+              failed = ["%s=%s" % (c["name"], c.get("conclusion")) for c in others if c.get("status") == "completed" and c.get("conclusion") in BAD]
+              pending += ["status:" + s["context"] for s in st if s.get("state") == "pending"]
+              failed += ["status:%s=%s" % (s["context"], s.get("state")) for s in st if s.get("state") in ("failure", "error")]
+              done = ["%s=%s" % (c["name"], c.get("conclusion")) for c in others if c.get("status") == "completed"]
+              done += ["status:%s=%s" % (s["context"], s.get("state")) for s in st if s.get("state") != "pending"]
+              return pending, failed, done
+
+          start = time.time(); stable = 0
+          time.sleep(grace)
+          while True:
+              pending, failed, done = snapshot()
+              elapsed = int(time.time() - start)
+              if failed:
+                  print("auto-merge-gate: FAILED checks on %s: %s" % (sha[:8], ", ".join(sorted(failed))))
+                  sys.exit(1)
+              stable = stable + 1 if not pending else 0
+              print("[%4ds] pending: %s | completed: %s | stable %d/%d" % (elapsed, ", ".join(pending) or "none", ", ".join(sorted(done)) or "none", stable, stable_needed), flush=True)
+              if stable >= stable_needed:
+                  print("auto-merge-gate: all %d other checks completed without failure." % len(done))
+                  sys.exit(0)
+              if elapsed > max_wait:
+                  print("auto-merge-gate: timed out waiting for: %s" % ", ".join(pending))
+                  sys.exit(1)
+              time.sleep(poll)
+          PY
