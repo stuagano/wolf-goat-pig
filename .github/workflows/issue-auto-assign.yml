@@ -1,0 +1,35 @@
+name: Issue auto-assign
+
+# Assigns newly opened issues to stuagano, but only when a trusted author opened them:
+# the repository owner, or the Cursor app (issues show author app/cursor, login cursor[bot]).
+# A routine that listens for issue-assigned events can then start a coding session for
+# each of those issues. Issues from anyone else are left unassigned.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  assign:
+    name: assign-trusted-issue
+    if: >-
+      github.event.issue.author_association == 'OWNER' ||
+      github.event.issue.user.login == 'cursor[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assign stuagano unless already assigned
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          if gh issue view "$ISSUE_NUMBER" --repo "$REPO" --json assignees --jq '.assignees[].login' | grep -qx 'stuagano'; then
+            echo "Issue #$ISSUE_NUMBER is already assigned to stuagano; nothing to do."
+            exit 0
+          fi
+          gh issue edit "$ISSUE_NUMBER" --repo "$REPO" --add-assignee stuagano
+          echo "Assigned issue #$ISSUE_NUMBER to stuagano."
