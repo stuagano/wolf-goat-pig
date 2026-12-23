@@ -7330,6 +7330,8 @@ export interface components {
             duration?: string | null;
             /** Group */
             group?: string | null;
+            /** Image Base64 */
+            image_base64?: string | null;
             /** Location */
             location?: string | null;
             /** Results */
