@@ -8,7 +8,7 @@ import {
 } from "react-router-dom";
 import { useAuth0 } from "@auth0/auth0-react";
 import ColdStartHandler from "./components/ui/ColdStartHandler";
-import ErrorBoundary from "./components/ui/ErrorBoundary";
+import ErrorBoundary, { AppErrorFallback } from "./components/common/ErrorBoundary";
 import Leaderboard from "./components/game/Leaderboard";
 import { ThemeProvider, useTheme } from "./theme/Provider";
 import { SheetSyncProvider } from "./context";
@@ -342,7 +342,7 @@ function App() {
           <BadgeNotificationManager />
           <UpdateNotification />
           <div style={{ flex: 1 }}>
-            <ErrorBoundary>
+            <ErrorBoundary FallbackComponent={AppErrorFallback}>
             <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>Loading...</div>}>
             <Routes>
               <Route path="/" element={<HomePage />} />

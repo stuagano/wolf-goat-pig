@@ -146,6 +146,93 @@ ErrorBoundary.propTypes = {
 };
 
 /**
+ * App-level error fallback (moved unchanged from components/ui/ErrorBoundary.jsx)
+ */
+export const AppErrorFallback = ({ error, resetError }) => {
+  const isDev = import.meta.env.DEV;
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: "300px",
+        padding: "40px 20px",
+        textAlign: "center",
+      }}
+    >
+      <div
+        style={{
+          background: "#1a1a2e",
+          borderRadius: "12px",
+          padding: "32px 40px",
+          maxWidth: "480px",
+          width: "100%",
+          boxShadow: "0 4px 24px rgba(0,0,0,0.3)",
+        }}
+      >
+        <div style={{ fontSize: "48px", marginBottom: "16px" }}>
+          Something went wrong
+        </div>
+        <p
+          style={{
+            color: "#b0b0c0",
+            fontSize: "16px",
+            marginBottom: "24px",
+            lineHeight: 1.5,
+          }}
+        >
+          An unexpected error occurred. Please try again.
+        </p>
+        {isDev && error && (
+          <pre
+            style={{
+              background: "#12121e",
+              color: "#ff6b6b",
+              padding: "12px 16px",
+              borderRadius: "8px",
+              fontSize: "13px",
+              textAlign: "left",
+              overflow: "auto",
+              maxHeight: "160px",
+              marginBottom: "24px",
+              whiteSpace: "pre-wrap",
+              wordBreak: "break-word",
+            }}
+          >
+            {error.toString()}
+          </pre>
+        )}
+        <button
+          onClick={resetError}
+          style={{
+            background: "#4CAF50",
+            color: "#fff",
+            border: "none",
+            borderRadius: "8px",
+            padding: "12px 32px",
+            fontSize: "16px",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          Try Again
+        </button>
+      </div>
+    </div>
+  );
+};
+
+AppErrorFallback.propTypes = {
+  error: PropTypes.shape({
+    toString: PropTypes.func,
+  }),
+  resetError: PropTypes.func,
+};
+
+/**
  * Game-specific error fallback with retry functionality
  */
 export const GameErrorFallback = ({ error, resetError }) => (
