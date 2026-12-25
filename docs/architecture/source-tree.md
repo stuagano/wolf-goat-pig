@@ -159,7 +159,6 @@ backend/tests/
 ├── bdd/                 # behave e2e (non-CI; needs live backend)
 ├── infra/               # Infra/startup tests
 ├── fixtures/            # Shared fixtures
-├── manual/              # Manual/excluded-from-CI tests
 └── conftest.py          # Pytest configuration
 ```
 
