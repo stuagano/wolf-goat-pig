@@ -142,15 +142,6 @@ class TestCourseEndpoints:
             assert data["status"] == "success"
             assert "Test Golf Course" in data["message"]
 
-    def test_get_import_sources(self):
-        """Test getting course import sources"""
-        with TestClient(app) as client:
-            response = client.get("/courses/import/sources")
-            assert response.status_code == 200
-            data = response.json()
-            assert "sources" in data
-            assert len(data["sources"]) > 0
-
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

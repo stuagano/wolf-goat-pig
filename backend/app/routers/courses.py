@@ -1,25 +1,22 @@
 """
 Courses Router (Refactored)
 
-Course management and import functionality, including course CRUD operations,
-course import from external sources, and course preview functionality.
+Course management functionality, including course CRUD operations.
 
 Uses new utility patterns:
 - @handle_api_errors decorator for consistent error handling
 - Dependency injection for database sessions
 """
 
-import json
 import logging
 import traceback
 from typing import Any, cast
 
-from fastapi import APIRouter, Depends, File, HTTPException, Path, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Path
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
-from ..course_import import import_course_by_name, import_course_from_json
 from ..database import get_db
 from ..state.course_manager import CourseManager
 from ..utils.admin_auth import require_admin
@@ -438,72 +435,3 @@ def delete_course(course_name: str = Path(...), db: Session = Depends(get_db)) -
     logger.info(f"Deleted course '{course_name}' from database")
 
     return ApiResponse.success(message=f"Course '{course_name}' deleted successfully")
-
-
-# ============================================================================
-# Course Import Endpoints
-# ============================================================================
-
-
-@router.post("/import/search", dependencies=[Depends(require_admin)])
-@handle_api_errors(operation_name="import course by search")
-async def import_course_by_search(
-    request: schemas.CourseImportRequest,
-) -> dict[str, Any]:
-    """Search and import a course by name"""
-    result = await import_course_by_name(request.course_name, request.state, request.city)
-    return cast("dict[str, Any]", result if result else {})
-
-
-@router.post("/import/file", dependencies=[Depends(require_admin)])
-@handle_api_errors(operation_name="import course from file")
-async def import_course_from_file(file: UploadFile = File(...)) -> dict[str, Any]:
-    """Import a course from uploaded JSON file"""
-    filename = file.filename or ""
-    if not filename.endswith(".json"):
-        raise ValueError("File must be a JSON file")
-
-    content = await file.read()
-    course_data = json.loads(content.decode("utf-8"))
-
-    result = await import_course_from_json(course_data)
-    return cast("dict[str, Any]", result if result else {})
-
-
-@router.get("/import/sources")
-@handle_api_errors(operation_name="get import sources")
-def get_import_sources() -> dict[str, Any]:
-    """Get available course import sources"""
-    return {
-        "sources": [
-            {
-                "name": "USGA Course Database",
-                "description": "Official USGA course database with ratings and slopes",
-                "endpoint": "/courses/import/search",
-            },
-            {
-                "name": "JSON File Upload",
-                "description": "Upload custom course data in JSON format",
-                "endpoint": "/courses/import/file",
-            },
-        ]
-    }
-
-
-@router.post("/import/preview", dependencies=[Depends(require_admin)])
-@handle_api_errors(operation_name="preview course import")
-async def preview_course_import(request: schemas.CourseImportRequest) -> dict[str, Any]:
-    """Preview course data before importing"""
-    return {
-        "course_name": request.course_name,
-        "preview_data": {
-            "holes": 18,
-            "par": 72,
-            "rating": 72.5,
-            "slope": 135,
-            "sample_holes": [
-                {"hole": 1, "par": 4, "yards": 400, "handicap": 7},
-                {"hole": 2, "par": 3, "yards": 175, "handicap": 15},
-            ],
-        },
-    }

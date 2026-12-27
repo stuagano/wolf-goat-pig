@@ -133,9 +133,3 @@ class CourseComparison(BaseModel):
     course2: CourseResponse
     stats1: CourseStats
     stats2: CourseStats
-
-
-class CourseImportRequest(BaseModel):
-    course_name: str
-    state: str | None = None
-    city: str | None = None

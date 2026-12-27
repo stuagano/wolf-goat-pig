@@ -185,7 +185,6 @@ GET /courses                   # List available courses
 POST /courses                  # Create new course
 PUT /courses/{name}            # Update course
 DELETE /courses/{name}         # Delete course
-POST /courses/import/*         # Course import endpoints
 ```
 
 #### External Integrations

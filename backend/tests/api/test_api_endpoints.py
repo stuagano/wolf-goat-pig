@@ -140,26 +140,5 @@ class TestGameEndpoints:
         assert len(rules) > 0
 
 
-@pytest.mark.usefixtures("signed_in_admin")
-class TestCourseImport:
-    """Test course import endpoints"""
-
-    def test_get_import_sources(self, client):
-        response = client.get("/courses/import/sources")
-        assert response.status_code == 200
-        data = response.json()
-        assert "sources" in data
-        assert len(data["sources"]) > 0
-
-    def test_preview_course_import(self, client):
-        request_data = {"course_name": "Pebble Beach Golf Links", "state": "CA", "city": "Pebble Beach"}
-
-        response = client.post("/courses/import/preview", json=request_data)
-        assert response.status_code == 200
-        data = response.json()
-        assert "course_name" in data
-        assert "preview_data" in data
-
-
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
