@@ -91,7 +91,7 @@ class RuleViolationError(ValidationError):
     """
     Raised when a game rule is violated.
 
-    This is a high-level exception used by the RuleManager to indicate
+    This is a high-level exception used to indicate
     that a requested action violates the game rules. It extends ValidationError
     to provide consistent error handling across the application.
 

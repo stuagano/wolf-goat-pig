@@ -36,7 +36,6 @@ backend/
 │   ├── services/        # Service layer (email, ghin, foretees, callouts, ...)
 │   ├── domain/          # Domain models and game-type handlers
 │   ├── engine/          # Scoring / betting / partnership engine modules
-│   ├── managers/        # Rule, scoring, and websocket managers
 │   ├── state/           # App/course/player/shot state
 │   ├── middleware/      # Caching, rate limiting
 │   ├── mixins/          # Reusable model mixins (persistence)

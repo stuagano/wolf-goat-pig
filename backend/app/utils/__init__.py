@@ -6,7 +6,7 @@ This package contains reusable utilities:
 - validators: Centralized validation logic
 
 Related services:
-- (deprecated) scoring logic lives in domain/managers; legacy modules quarantined under `backend/_unused/`
+- scoring, betting and partnership rules live in `app/engine/`
 """
 
 from .api_helpers import ApiResponse, handle_api_errors, require_not_none, with_db_session
