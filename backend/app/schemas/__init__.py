@@ -13,7 +13,6 @@ from .betting import (
 from .courses import (
     CourseComparison,
     CourseCreate,
-    CourseImportRequest,
     CourseList,
     CourseResponse,
     CourseStats,
@@ -97,7 +96,6 @@ __all__ = [
     # courses
     "CourseComparison",
     "CourseCreate",
-    "CourseImportRequest",
     "CourseList",
     "CourseResponse",
     "CourseStats",

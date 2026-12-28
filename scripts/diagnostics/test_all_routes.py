@@ -317,22 +317,6 @@ class RouteTestSuite:
         except Exception as e:
             self.log_result("/courses", "GET", "FAIL", str(e)[:50])
         
-        # Test course import preview
-        try:
-            response = await client.post(
-                f"{API_BASE_URL}/courses/import/preview",
-                json={"course_name": "Pebble Beach"}
-            )
-            if response.status_code in [200, 404]:
-                self.log_result("/courses/import/preview", "POST", 
-                              "PASS" if response.status_code == 200 else "WARN", 
-                              "Course not found" if response.status_code == 404 else "",
-                              response.status_code)
-            else:
-                self.log_result("/courses/import/preview", "POST", "FAIL", "", response.status_code)
-        except Exception as e:
-            self.log_result("/courses/import/preview", "POST", "FAIL", str(e)[:50])
-
     def print_summary(self):
         """Print test summary"""
         print(f"\n{BLUE}{'='*60}{RESET}")
