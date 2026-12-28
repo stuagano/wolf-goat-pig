@@ -8,6 +8,7 @@ intact and can still be attested through the legacy API.
 from __future__ import annotations
 
 import logging
+import uuid
 from datetime import datetime
 from typing import Any
 
@@ -18,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import LegacyRound, PlayerProfile
+from ..models import GameStateModel, LegacyRound, PlayerProfile
 from ..services.auth_service import get_current_user
 from ..services.legacy_player_service import get_canonical_name
 from ..services.unified_data_service import get_unified_data_service
@@ -28,6 +29,9 @@ from ..utils.time import utc_now
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["member-rounds"])
+
+# Same ceiling as /games/from-scorecard — oversized payloads are ignored, not rejected.
+_SCORECARD_IMAGE_MAX_CHARS = 2_000_000
 
 
 class PlayerRoundResult(BaseModel):
@@ -44,6 +48,63 @@ class PostRoundRequest(BaseModel):
     location: str | None = None
     group: str | None = None
     duration: str | None = None
+    # Optional downscaled JPEG data-URL / base64, same pattern as scorecard scans.
+    image_base64: str | None = None
+
+
+def _usable_scorecard_image(image_base64: str | None) -> str | None:
+    if not image_base64 or len(image_base64) > _SCORECARD_IMAGE_MAX_CHARS:
+        return None
+    return image_base64
+
+
+def _attach_scorecard_image(db: Session, game_id: str | None, image_base64: str | None) -> None:
+    """Best-effort: store the photo on the round's GameStateModel when one exists."""
+    image = _usable_scorecard_image(image_base64)
+    if not game_id or not image:
+        return
+    game = db.query(GameStateModel).filter_by(game_id=game_id).one_or_none()
+    if game is not None:
+        game.scorecard_image = image
+
+
+def _ensure_photo_game(
+    db: Session,
+    *,
+    body: PostRoundRequest,
+    results: dict[str, int],
+    profile_ids: dict[str, int],
+    now: str,
+) -> str | None:
+    """Legacy writer path has no game row; create one so the optional photo can live there."""
+    image = _usable_scorecard_image(body.image_base64)
+    if not image:
+        return None
+    game_id = str(uuid.uuid4())
+    players = [
+        {"id": f"p{i}", "name": name, "player_profile_id": profile_ids.get(name.lower())}
+        for i, name in enumerate(results, 1)
+    ]
+    standings = {f"p{i}": score for i, (_name, score) in enumerate(results.items(), 1)}
+    db.add(
+        GameStateModel(
+            game_id=game_id,
+            game_status="completed",
+            state={
+                "game_status": "completed",
+                "source": "member_post",
+                "course_name": body.location,
+                "played_at": body.date,
+                "player_count": len(players),
+                "players": players,
+                "standings": standings,
+            },
+            scorecard_image=image,
+            created_at=now,
+            updated_at=now,
+        )
+    )
+    return game_id
 
 
 def _serialize(r: LegacyRound) -> dict[str, Any]:
@@ -207,6 +268,7 @@ def post_my_round(
             db.commit()
             response.status_code = 202
             return canonical_result
+        _attach_scorecard_image(db, canonical_result["game_id"], body.image_base64)
         # Preserve the old index until coordinated cutover. Confirmed distinct
         # same-day games retain their UUID without making competing legacy rows.
         if existing:
@@ -215,6 +277,11 @@ def post_my_round(
             db.commit()
             return canonical_result
     now = utc_now().isoformat()
+    linked_game_id = canonical_result["game_id"] if canonical_result else None
+    if linked_game_id is None:
+        linked_game_id = _ensure_photo_game(db, body=body, results=results, profile_ids=profile_ids, now=now)
+    else:
+        _attach_scorecard_image(db, linked_game_id, body.image_base64)
     rows = [
         LegacyRound(
             date=body.date,
@@ -230,7 +297,7 @@ def post_my_round(
             player_profile_id=profile_ids.get(name.lower()),
             submitted_by_profile_id=current_user.id,
             foursome=[partner for partner in results if partner != name],
-            game_id=canonical_result["game_id"] if canonical_result else None,
+            game_id=linked_game_id,
         )
         for name, score in results.items()
     ]
@@ -238,6 +305,8 @@ def post_my_round(
     try:
         db.flush()
         result = {"rounds": [_serialize(row) for row in rows]}
+        if linked_game_id:
+            result["game_id"] = linked_game_id
         if canonical_result:
             result.update(canonical_result)
             receipt.outcome = result
