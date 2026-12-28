@@ -421,11 +421,12 @@ capabilities:
       carries, special bets)
     tier: cheap
     deps:
-    - backend/app/managers/rule_manager.py
-    - backend/app/managers/scoring_manager.py
+    - backend/app/engine/scoring.py
+    - backend/app/engine/betting_actions.py
+    - backend/app/engine/partnership.py
     - backend/app/wolf_goat_pig.py
     check:
-      shell: cd backend && venv/bin/python -m pytest tests/unit/engine/test_rule_manager.py
+      shell: cd backend && venv/bin/python -m pytest tests/unit/engine/test_engine_rules_characterization.py
         -q -p no:cacheprovider
   - id: post-hole-analytics
     description: post-hole analytics compute the expected per-hole summaries/insights

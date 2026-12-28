@@ -39,7 +39,6 @@ Backend-specific operational guides:
 - [DB linting rules](./backend/DB_LINTING_RULES.md) - Database query linting
 - [Migration guide](./backend/MIGRATION_GUIDE.md) - Schema migrations
 - [Type checking](./backend/README_TYPE_CHECKING.md) - mypy usage
-- [Rule manager quickstart](./backend/RULE_MANAGER_QUICKSTART.md) - Rules engine
 - [Sheet sync scheduler](./backend/SHEET_SYNC_SCHEDULER.md) - Scheduled sheet sync
 
 ## Features
