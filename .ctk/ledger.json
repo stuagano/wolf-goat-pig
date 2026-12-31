@@ -1,9 +1,11 @@
 {
   "admin-banner-readback": {
-    "at": "2026-11-10T20:31:40.048144+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 2.713,
+    "files": {
+      "backend/app/routers/admin.py": "sha256:948bc96382b04f82333f064b239dab8bbe021906836ff9c529f6056e3b65f42e"
+    },
     "fingerprint": "sha256:09e5aa6d59cd46799ba58f7c6d17787cd91077a1c45013b577e12fb8567d6454",
     "result": "pass",
     "tier": "cheap",
@@ -40,53 +42,57 @@
     "waiver": null
   },
   "api-surface-no-drift": {
-    "at": "2026-12-15T19:23:50.779899+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
+    "duration": 2.442,
     "files": null,
-    "fingerprint": "sha256:cda46af2e093fe972785e177a768cef82aa644476c18e83caf503731d481fb43",
+    "fingerprint": "sha256:950b631ec661acb206f8e58f4c4deba83ab1a27dbcf6b20749463587f769eec2",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "auth-refresh-token-scope-paired": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.193,
+    "files": {
+      "frontend/src/context/AuthContext.jsx": "sha256:28d3212b689d2e48ff42e7175b433258d8b82817eb4fdbd5588c3a9fa541e0f6"
+    },
     "fingerprint": "sha256:cff6872227c12861c63f4e3fd078f5e8c951f919bbd7a49bd875ece0cefeba63",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "auth-rejects-junk-token": {
-    "at": "2026-12-15T19:25:15.878388+00:00",
+    "at": "2026-12-31T18:25:43.555034+00:00",
     "detail": null,
-    "duration": null,
+    "duration": 0.22,
     "files": null,
     "fingerprint": null,
-    "result": "waived",
+    "result": "pass",
     "tier": "live",
-    "waiver": {
-      "reason": "Sandbox denies outbound to the Cloud Run API host; junk-token 401 check unverifiable from here",
-      "until": "2026-12-17T19:25:15.878388+00:00"
-    }
+    "waiver": null
   },
   "auth0-contract": {
-    "at": "2026-11-10T20:31:24.500534+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.19,
+    "files": {
+      "backend/app/services/auth_service.py": "sha256:b9cb0a350176fc3a2cb4ba468e2a64d840fb31b5d32b4ab37256035841901b78"
+    },
     "fingerprint": "sha256:34d2bd1636f47fe69c4f2e939d5d05d36f62c7ac9da60fe3ae36c9f4b9245ec0",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "badges-awarded": {
-    "at": "2026-11-10T20:31:58.056158+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 3.236,
+    "files": {
+      "backend/app/badge_engine.py": "sha256:f4b8e3151c844650d62aaaf02981572296d1205cfc14e55b0703efdab31f1905",
+      "backend/app/badge_routes.py": "sha256:c757e0b85cb83071d30e00707b0fb7a3b0fddcd6e67ee3dcd1dc797d20caae1f"
+    },
     "fingerprint": "sha256:e953fc0f9ca521688d20c7dfe5cc04886660810fd943f72dd6bb0120c6db7d86",
     "result": "pass",
     "tier": "cheap",
@@ -103,10 +109,13 @@
     "waiver": null
   },
   "betting-odds-probabilities": {
-    "at": "2026-11-10T20:31:50.869333+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 2.717,
+    "files": {
+      "backend/app/routers/betting_odds.py": "sha256:fcaceb5724c059b52e9e9ed12afb0ddd260a60262f4b1e91a066b602deadbff3",
+      "backend/app/services/odds_calculator.py": "sha256:c5f5fe5643ea70d4a285aba26bd7e53dcd32a061e81a45bff3d14f669c6948ca"
+    },
     "fingerprint": "sha256:7fccd249d59af256e09f5167e0626f113b2b3c1e1f8cd2a708a31b536c78b589",
     "result": "pass",
     "tier": "cheap",
@@ -123,17 +132,19 @@
     "waiver": null
   },
   "callout-fires-and-dedups": {
-    "at": "2026-10-14T02:52:47.452599+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 2.926,
+    "files": {
+      "backend/app/services/callout_service.py": "sha256:ab114d182d28ea7acf398de650f3e28f6d294a507eb0b39443144f674ddbf578"
+    },
     "fingerprint": "sha256:81dfeb94a2b6034f7660440c492fe25f0e07b8c3ee7b7cc834472bbffec2d601",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "completed-correction-postgres-readback": {
-    "at": "2026-12-15T19:24:25.559012+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
     "duration": null,
     "files": null,
@@ -141,226 +152,260 @@
     "result": "waived",
     "tier": "cheap",
     "waiver": {
-      "reason": "Read-only leaderboard diff; correction/scoring write paths untouched; Postgres readback env (ROUND_MIGRATION_PG URLs) unavailable in sandbox",
-      "until": "2026-12-17T19:24:25.559012+00:00"
+      "branch": "cursor/agent-verify-gate-a8c7",
+      "reason": "No disposable Postgres on 127.0.0.1:5432 in this environment; CI verify job re-proves this capability against Postgres",
+      "sha": "01a52198ecea8624b70eb9d123a8bca18631c7b0",
+      "until": "2027-01-02T18:52:02.762190+00:00"
     }
   },
   "completed-game-persists-results": {
-    "at": "2026-11-10T20:32:16.084356+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.234,
+    "files": {
+      "backend/app/services/completed_game_service.py": "sha256:4544b406b4161489c0d491976c20ce13d62950bb4e69f5a7efdb5063362608e4"
+    },
     "fingerprint": "sha256:8f4682157b6b0dc54fb3e4cc2f3aa3c923ff4a4748a058f79b60d78806d9d9cc",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "correction-save-feedback": {
-    "at": "2026-12-15T19:24:25.618100+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": null,
-    "result": "waived",
+    "duration": 4.292,
+    "files": {
+      "frontend/src/components/game/EditHoleModal.jsx": "sha256:16cc344d88cf95d9ea99e03e0cc6243f04b09f45e7b240cf4fa5831fde1abc2d",
+      "frontend/src/components/game/Scorecard.jsx": "sha256:f19869f56a287364a9a4707e4e044933d251afd7072b219bf2220f02e80a3d1a",
+      "frontend/src/components/game/__tests__/EditHoleModal.save.test.jsx": "sha256:324c7aca033e6ff032757d698a2305c632d3ffe233a33ebe7f0bab3c9e9a07aa",
+      "frontend/src/hooks/__tests__/useGameData.test.js": "sha256:f6df8d2f22b35413f7a7b9ed2340248a373cb6b928614ffed98773896e0048ae",
+      "frontend/src/hooks/useCorrectionSyncFeedback.js": "sha256:08a0b2a0aad8fb3c3fc939023cf48d4c4d5f9c2bf1640c204598ba0affa0d714",
+      "frontend/src/hooks/useGameData.js": "sha256:0d790e0d2b3bbe0ec770a99bd46dac4f62936b579642d90e03ffa0523e83ecdd",
+      "frontend/src/hooks/useHoleSubmission.js": "sha256:5f9e4ff267a0a585d889e3975faeedca6a9a56892ad05ea25887cbb544ba7d7d",
+      "frontend/src/pages/SimpleScorekeeperPage.jsx": "sha256:02b90dc7c32ce2258fa56e6300a78c89de0521cf628e544917a1654c2c7bcab7",
+      "frontend/src/pages/__tests__/SimpleScorekeeperPage.syncWarning.test.jsx": "sha256:dd8c0d2de420192584a2cca663c4e512b02737279c70e07f935f3d47feee6ad7",
+      "frontend/src/services/__tests__/syncManager.correlation.test.js": "sha256:61e871df53610537dd24c8fe6b6c1c75df67d452af53a50f11ac917bcc90bc11",
+      "frontend/src/services/syncManager.jsx": "sha256:51d4b5395abe0b748fe423f5fa69db440a09c27788ef18b36f4c1258fe29e052"
+    },
+    "fingerprint": "sha256:d9af513e584686e3fa9c0c355c227fc1d978635caab0e5188b8b59c3f55c635c",
+    "result": "pass",
     "tier": "cheap",
-    "waiver": {
-      "reason": "Diff adds a leaderboard tab only; correction save/confirm flow untouched",
-      "until": "2026-12-17T19:24:25.618100+00:00"
-    }
+    "waiver": null
   },
   "course-update-preserves-holes": {
-    "at": "2026-11-10T20:31:28.204116+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": "sha256:93ea8218d3d6b46da82e657d5ab2ae54094f4f57eb17cd13487593fad8c1f19a",
+    "duration": 3.028,
+    "files": {
+      "backend/app/routers/courses.py": "sha256:5dffda4fe9eb75310494c5f1be6ad9011e1a7f1f61269c79f255ea30a302e252"
+    },
+    "fingerprint": "sha256:fc67092f79e35670a286ce2f4e10dbdaa37079d075df79127bd5d4db4f46c201",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "daily-signup-uses-current-player": {
-    "at": "2026-12-15T19:24:25.871475+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": null,
-    "result": "waived",
+    "duration": 2.984,
+    "files": {
+      "frontend/src/components/signup/DailySignupView.jsx": "sha256:0dd33f466f359312eee3c19ff0ca408953226755a7303522778b7766d690ae07",
+      "frontend/src/components/signup/__tests__/DailySignupView.test.jsx": "sha256:9d6fccf6dcb96773da62168e25a220db591b3ac69e255df2326a7c4f199ace29"
+    },
+    "fingerprint": "sha256:60b553f00d9a5bf7bbd49bbf0422a08f69f0a612e57c051b838dc1fa5c18a187",
+    "result": "pass",
     "tier": "cheap",
-    "waiver": {
-      "reason": "Signup flow untouched by this read-only leaderboard diff",
-      "until": "2026-12-17T19:24:25.871475+00:00"
-    }
+    "waiver": null
   },
   "deploy-cache-busting-preserves-auth": {
-    "at": "2026-12-15T19:24:26.077533+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": null,
-    "result": "waived",
+    "duration": 1.123,
+    "files": {
+      "frontend/src/services/cacheManager.jsx": "sha256:f1ea874026a17f7ab97bc8fcdee2e12eb12cd04b749e91a818090d60b12bcd3d"
+    },
+    "fingerprint": "sha256:8575b03e65668f8d6f8e255d3d07c1ef31f841088db7740d1e78e75b036c6394",
+    "result": "pass",
     "tier": "cheap",
-    "waiver": {
-      "reason": "Deploy/service-worker cache logic untouched (build artifacts not committed)",
-      "until": "2026-12-17T19:24:26.077533+00:00"
-    }
+    "waiver": null
   },
   "email-scheduler-sheet-dedup": {
-    "at": "2026-12-10T21:07:20.565885+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": "sha256:899e05db1cfd856b0e2be4294380a1dc4dd95e694a8e5639217fdebe8dd7b321",
+    "duration": 1.839,
+    "files": {
+      "backend/app/services/email_scheduler.py": "sha256:4d8f6a2270033c8a9e94e23eaa488fdb6a96d9622f17f441bf7b77c6b6efaa6f",
+      "backend/tests/unit/services/test_email_scheduler.py": "sha256:07f12127538581a63dead757c16a681b6b46294a73805d18b120c93ec034d034"
+    },
+    "fingerprint": "sha256:aa8eb7890ef385f49f159d285c44a27f15553e17998ba3b4650a1e8679af63fd",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "encryption-roundtrip": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.121,
+    "files": {
+      "backend/app/services/encryption_service.py": "sha256:2e005b0f09ad3edc9c7a0081e29a3c83d2a10eb1c2b2c889fb2eb714a25b25fd"
+    },
     "fingerprint": "sha256:bf00f0e810cb5d1f13af50a25b8150d075b2e112cda118ac2ff2b0b04894a271",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "external-health-monitoring": {
-    "at": "2026-10-13T17:22:17.825514+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 2.711,
+    "files": {
+      "backend/app/observability/external_checks.py": "sha256:c3f5bed6dc600b457506c84d23f775534c55c4b5c5c5da4fd3dd94e6aea6f2de",
+      "backend/app/routers/health.py": "sha256:117bbf4f0206959b0df8bf75b8e063ce613f87031a7d2f42174caec53c2d0ab2"
+    },
     "fingerprint": "sha256:d49bd97082ddce75683231eda2ed813379e7534f7a4bcbce94fc159da5bba72a",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "foretees-contract": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.121,
+    "files": {
+      "backend/app/services/foretees_service.py": "sha256:e9f66c7330996f30b6e9643436bb1d77ebd562dd5eb132bdb70f4f8adf2ddef0"
+    },
     "fingerprint": "sha256:a2aa15af4f444caeceaeb7189c072e31122c004a562d9240b4d56afaf324920e",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "frontend-live-production": {
-    "at": "2026-12-15T19:25:15.942233+00:00",
+    "at": "2026-12-31T18:25:43.890178+00:00",
     "detail": null,
-    "duration": null,
+    "duration": 0.095,
     "files": null,
     "fingerprint": null,
-    "result": "waived",
+    "result": "pass",
     "tier": "live",
-    "waiver": {
-      "reason": "Sandbox denies outbound to Firebase Hosting; live frontend check unverifiable from here",
-      "until": "2026-12-17T19:25:15.942233+00:00"
-    }
+    "waiver": null
   },
   "game-lifecycle-status-transitions": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.121,
+    "files": {
+      "backend/app/services/game_lifecycle_service.py": "sha256:c35a94dff6313459ed150e80fec2fd7fd603c0df0527e803c7616e316b44aa9a",
+      "backend/tests/unit/engine/test_game_lifecycle_service.py": "sha256:81b24017c0015c11692311f8a3eb11fb1924c41506c517d813cecff7b90d069e"
+    },
     "fingerprint": "sha256:7932d07e4a9e469df7f13c8e408937c093cf7230f7e21bda485e5e9f5601352e",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "game-state-db-authoritative": {
-    "at": "2026-11-10T20:31:25.429808+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 3.917,
+    "files": {
+      "backend/app/routers/games.py": "sha256:029069f56c232a6a581c0439fe40518792e3eb58d01bc6d48c62b43f6ca45520"
+    },
     "fingerprint": "sha256:33019f2ad1ea06b36a536402af945ddcd5cd51f31e8e862cc8ae81230715f406",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "ghin-client-contract": {
-    "at": "2026-12-15T19:24:25.681032+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": null,
-    "result": "waived",
+    "duration": 1.701,
+    "files": {
+      "backend/app/routers/ghin.py": "sha256:f8c9fa9a76ba83411cfa014c7805e5612889a0221ac5fa71d496ead5c068a74e",
+      "backend/app/services/ghin_service.py": "sha256:72ce662da73930932e8694c8b19b97f10ef0ad428c11e0830b618811e0d3c79b"
+    },
+    "fingerprint": "sha256:0ce78fea156d2ed17402f2221d893078257712ae71f95bdcee16b1bff815e9e1",
+    "result": "pass",
     "tier": "cheap",
-    "waiver": {
-      "reason": "Sandbox denies outbound to api2.ghin.com; GHIN code untouched",
-      "until": "2026-12-17T19:24:25.681032+00:00"
-    }
+    "waiver": null
   },
   "google-sheets-contract": {
-    "at": "2026-12-10T21:06:52.928822+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.167,
+    "files": {
+      "backend/app/services/spreadsheet_sync_service.py": "sha256:9e5a90474cff87df55e3f380390b4bfa4e1fca1e0847e4857071f36d81af2880"
+    },
     "fingerprint": "sha256:f842075f847f385f7f9451b65f7ac877937c0b5c327d19e3076082769e825884",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "groq-commissioner-contract": {
-    "at": "2026-12-15T19:24:25.805281+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": null,
-    "result": "waived",
+    "duration": 1.52,
+    "files": {
+      "backend/app/routers/commissioner.py": "sha256:e23f062614c60be0c33613aeae3ba3be7983a1387753c9c8e96a5c2b13b95445"
+    },
+    "fingerprint": "sha256:157b2b57fd138c4edd64f706a730be078580af1d607c7914b22c8d43536df791",
+    "result": "pass",
     "tier": "cheap",
-    "waiver": {
-      "reason": "Needs Groq/Vertex and google-adk, uninstallable offline in sandbox; commissioner untouched",
-      "until": "2026-12-17T19:24:25.805281+00:00"
-    }
+    "waiver": null
   },
   "groupme-contract": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.032,
+    "files": {
+      "backend/app/services/groupme_service.py": "sha256:e289e65a3ecde24737342ca4f059bf65e8dc2fa356b5e9118ca2cabf25c9b045"
+    },
     "fingerprint": "sha256:18bf88d9a6e4d8bf8798b2b13ff89537a0ff29fa737c1e76dfed843eddf5913d",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "health-live-production": {
-    "at": "2026-12-15T19:25:15.816745+00:00",
+    "at": "2026-12-31T18:25:43.276230+00:00",
     "detail": null,
-    "duration": null,
+    "duration": 0.157,
     "files": null,
     "fingerprint": null,
-    "result": "waived",
+    "result": "pass",
     "tier": "live",
-    "waiver": {
-      "reason": "Sandbox denies outbound to the Cloud Run API host; health endpoint unverifiable from here",
-      "until": "2026-12-17T19:25:15.816745+00:00"
-    }
+    "waiver": null
   },
   "hole-completion-distinct-18": {
-    "at": "2026-11-10T20:31:14.150449+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 3.936,
+    "files": {
+      "backend/app/routers/games_holes.py": "sha256:e06da8bfbb6842f39653b0927ad88851ce493b9fd4e639b42f99b8b9b3fa558b"
+    },
     "fingerprint": "sha256:60e0b29e658019ea6498783306ea2eec51fb043b0999a6ea020f87eb133e6c02",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "leaderboard-from-db": {
-    "at": "2026-12-10T21:06:53.947363+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 2.936,
+    "files": {
+      "backend/app/routers/leaderboard.py": "sha256:868e0864c18e1b4b8e552db7b3501517c67770aed5ff981ead101681185edc3d",
+      "backend/app/services/leaderboard_service.py": "sha256:11ef918e21cc61da1e45fed36575536bbf8c5ba2597dd6bb5007c5fdc4cc67f4"
+    },
     "fingerprint": "sha256:e2da50b6253c19c86f863805142ab4c9accff356b0db7485795ed1677385e3b3",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "league-media-harvest-upserts": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.5,
+    "files": {
+      "backend/app/services/league_media_service.py": "sha256:46588a7608bcad0cfca8d93092ff0c5a41545d28203e8e247dec4916015a59bd",
+      "backend/tests/unit/services/test_league_media_service.py": "sha256:32bc8cc29ef1ce1a1034008e445e5f13fc4746c7048ade92ef77ff6b1e4bcd5a"
+    },
     "fingerprint": "sha256:e05a117106992c9ffb1252eff16a64544073bdaa8015ff1cc0ae221815806b6c",
     "result": "pass",
     "tier": "cheap",
@@ -377,40 +422,49 @@
     "waiver": null
   },
   "legacy-signup-syncs-payload": {
-    "at": "2026-12-10T21:07:19.950041+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.267,
+    "files": {
+      "backend/app/services/legacy_signup_service.py": "sha256:eabb24ab994aa8c6150d013aba12653e54919e6ed9de2bee278a4babd06c66af"
+    },
     "fingerprint": "sha256:320f98d3873f568c63338c9655e7ddc4793419fde1570cf5036836a38f921c4c",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "livsow-sheet-parse-contract": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.07,
+    "files": {
+      "backend/app/services/livsow_service.py": "sha256:49caf6f38c6c19d85b8a67cf0eae60365933c8657eac4e71c12b069f48b27cd8",
+      "backend/tests/unit/services/test_livsow_service.py": "sha256:6c977ebfec275af4ae17adddd6efb007b60340646fdfd9ab84e5aa4591d38269"
+    },
     "fingerprint": "sha256:0858cd8b9c5d766e0f26ae3943a921768a6ef289013e4ab8f8a4dc42f01feebe",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "livsow-transactions": {
-    "at": "2026-12-10T21:07:11.057825+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.138,
+    "files": {
+      "backend/app/services/livsow_transactions.py": "sha256:ccdf72fb5d7857a0b795e7a9119ab1ca1773aa2502af141f9420f1f2223570b9"
+    },
     "fingerprint": "sha256:efec10cc168f0a2b3a2702edc5c1859f689a365627989bb07b6251e443007f35",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "matchmaking-pairs": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.12,
+    "files": {
+      "backend/app/services/matchmaking_service.py": "sha256:300ae0f3b4d71ceaaf866c179e6f4494e025424ce18faec35009537c119562bf"
+    },
     "fingerprint": "sha256:cd65b449219d75ccce365cb0734c0c95a47513221382e4a137141dcb66afab3e",
     "result": "pass",
     "tier": "cheap",
@@ -427,10 +481,12 @@
     "waiver": null
   },
   "messages-create-readback": {
-    "at": "2026-11-10T20:31:37.154490+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 2.652,
+    "files": {
+      "backend/app/routers/messages.py": "sha256:06f26a9b30fb3e03795681ca7244e2b68695f5d31d078662f50443eebb549e63"
+    },
     "fingerprint": "sha256:5aeb7d28c4ef8c67d15800d0ebfd4d97eea0eda573917053d8a79600d95ce4df",
     "result": "pass",
     "tier": "cheap",
@@ -447,40 +503,50 @@
     "waiver": null
   },
   "migrations-apply-on-startup": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.141,
+    "files": {
+      "backend/app/migrations_runner.py": "sha256:7c745569a0dd8295739170c9914045b6d3183ae641e2c231d922b527b10ef203"
+    },
     "fingerprint": "sha256:f6262668eb20197511742ece3852d2a671b3902d9e22d67dd1ad0a182fd689cc",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "new-player-capture-persists": {
-    "at": "2026-12-10T21:07:13.387768+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": "sha256:6c04c4353ba476e5f34db49f972eccc85d47c8dbe084567a460620bbbe076e36",
+    "duration": 6.837,
+    "files": {
+      "backend/app/routers/signups.py": "sha256:5293525b0664021a495fc1c649bcc147895e4ce1d1fe16640b251c9bc59df4f4",
+      "backend/app/services/auth_service.py": "sha256:b9cb0a350176fc3a2cb4ba468e2a64d840fb31b5d32b4ab37256035841901b78",
+      "backend/app/services/legacy_player_service.py": "sha256:aa3d2ea6a48b89eddf338625a6a8599c64488c0a18a4ad7abb1c32ffc255d97d"
+    },
+    "fingerprint": "sha256:02e578f14775d5bcc34c9da362f1049b282ad488c8374833a51ab4acc61c0a33",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "notifications-mark-read-persists": {
-    "at": "2026-11-10T15:26:33.204380+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 2.646,
+    "files": {
+      "backend/app/routers/notifications.py": "sha256:bdc330cd05a945cc3871abc321366125e86245c5cbc69305d8d34618fb0f2d72"
+    },
     "fingerprint": "sha256:9d49f222aaa59cd16c291be7c5e5ba72e94d360190848d374ffe7a656bd7c011",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "notifications-persist-and-readback": {
-    "at": "2026-11-10T15:26:38.000788+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 3.093,
+    "files": {
+      "backend/app/services/notification_service.py": "sha256:cccdc0f1c951fe0b5760681ee0af990c1c795f478f0fd158367d27edea0d431b"
+    },
     "fingerprint": "sha256:af43dd71060389bd09eacefe8576720c4288312a11b73cea9eec99a444319158",
     "result": "pass",
     "tier": "cheap",
@@ -497,93 +563,110 @@
     "waiver": null
   },
   "pairing-scheduler-builds-from-signups": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.519,
+    "files": {
+      "backend/app/services/pairing_scheduler_service.py": "sha256:18003dae82c540e75f4d2aac60a97421c4a42fc8c07d76b5a752034c7b706717"
+    },
     "fingerprint": "sha256:633b72414d1465b593826d204248352348137552e6e9e98feeb2cb5bebced025",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "player-profiles-persist": {
-    "at": "2026-12-15T19:24:03.614728+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": "sha256:e9bff19f0f5178ea47ded42420a5963bfa2347a34260473fed3d9472b2fdbc50",
+    "duration": 5.998,
+    "files": {
+      "backend/app/services/player_service.py": "sha256:4c774111262dfc8e7787b4b16444cfc1ee5d2ccc9033a0e3fd4b9e3d63b344b4"
+    },
+    "fingerprint": "sha256:575beb313fa92b7d1721f71871c507d79c34d079bfb6dd10b9b5b1bf905390ac",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "player-updates-persist": {
-    "at": "2026-11-10T20:31:31.658871+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 3.386,
+    "files": {
+      "backend/app/routers/games_players.py": "sha256:0a04872dc14d1504292b6bf5fc8b3da0eae91b8fb4cdefc5f777a6e2d9d57f4c"
+    },
     "fingerprint": "sha256:58e6fea2f9145d0660612a67a423cc2fc6cbfaeb10aa521a6afb8f825ffeff87",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "post-hole-analysis-service-shape": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.075,
+    "files": {
+      "backend/app/services/post_hole_analysis_service.py": "sha256:a731e669eb702a453564101f30aaeaa5d75aa50d3aaa42de35e8db7e299e595b",
+      "backend/tests/unit/services/test_post_hole_analysis_service.py": "sha256:d79f5dfcfc75d8f747a2e4bbd111e661b90b0d3563d47a5109f9610d527f4b4f"
+    },
     "fingerprint": "sha256:2c60258ee7c80fbbbcaa5eb5a58116246503b1f894e8c63d903b6f182aa8f190",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "post-hole-analytics": {
-    "at": "2026-11-10T20:31:57.205807+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.076,
+    "files": {
+      "backend/app/post_hole_analytics.py": "sha256:49c6819eebfe589e54f80c891b9213c7f77815ac1e8d356d204f9337ca93bc39"
+    },
     "fingerprint": "sha256:0230cb4b899a07adc0f3decf972760848f2b5eedf8d3015b8f298639699eee60",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "request-shape-validation-on-models": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 2.394,
+    "files": {
+      "backend/app/routers/_validators.py": "sha256:9dc8ea3fa1d49fcd52559d30888fcdbfeeb36d0ed20e9775022f2d2888f09541"
+    },
     "fingerprint": "sha256:641e3882cb938f12d28153548bdea69016f0fbc9513ab6ebebdc3fc252d606e9",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "request-validation-422-envelope": {
-    "at": "2026-11-10T20:31:17.212581+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": "sha256:687272cc9b28f85ed0dbb55a6d95c0715addb733b10383fee0edaf298700873e",
+    "duration": 2.491,
+    "files": {
+      "backend/app/main.py": "sha256:4e74ad3d4a1db3755a1c9f70383696c663b430fc653e0a6d51df1c0594ab0835"
+    },
+    "fingerprint": "sha256:edd11b21d4a09f772ce46d870aa84f74f342bc9ae17fd1de2292beb0a20d827f",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "resend-email-contract": {
-    "at": "2026-12-15T19:24:25.740720+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": null,
-    "result": "waived",
+    "duration": 1.125,
+    "files": {
+      "backend/app/services/email_service.py": "sha256:7be8afa6236231963b576b5e28abfaa7d57da3cdadd994947eafccfa0b027ea7",
+      "backend/app/services/providers/resend_provider.py": "sha256:fc168e72400db5d943387de48715bc1a4effa43546cd1c163548c8297f54249f"
+    },
+    "fingerprint": "sha256:685a28ec0b28b2c0cc2fc02453d977d5be2c776a7ef6ff66d25991b963f7551f",
+    "result": "pass",
     "tier": "cheap",
-    "waiver": {
-      "reason": "Sandbox denies outbound mail APIs; email provider untouched",
-      "until": "2026-12-17T19:24:25.740720+00:00"
-    }
+    "waiver": null
   },
   "scorecard-preprocess-pipeline": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 2.638,
+    "files": {
+      "backend/app/services/scorecard_preprocess.py": "sha256:998a2be72f39ca4745b7e538aa69463cc7f6b615fe0a6d12b6cda05b1044ec07"
+    },
     "fingerprint": "sha256:3d3f2b8832f1ce44c4843b7c65fe1ba032027a25352a44538e7beadba592a37a",
     "result": "pass",
     "tier": "cheap",
@@ -600,44 +683,53 @@
     "waiver": null
   },
   "scorecard-scan": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": "sha256:da40dde5cf0fbc9c3fa7afa331482108950c61a451fb0ebd7efc364d513dca18",
+    "duration": 1.482,
+    "files": {
+      "backend/app/services/scorecard_scan_service.py": "sha256:fd04a431504914f836224ebddc8d89320a101a0ec83a365ceb8f45f4d3eda3fa"
+    },
+    "fingerprint": "sha256:52cbc4bb46e474d2e23d4d2d377f37e685bb7a9dbe1e14dd73552bb4f402fac5",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "sheet-sync-tolerates-bad-rows": {
-    "at": "2026-11-10T20:32:17.014632+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.338,
+    "files": {
+      "backend/app/services/sheet_integration_service.py": "sha256:aa97691474035c896092fb6ba45615c49ba4652b985a6f4f6dfc09448e1c2f50"
+    },
     "fingerprint": "sha256:ea196d9b6292bc409d17b181472b8c5f94046fce575bc1d9d462cf1559e757d6",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "signup-server-owns-identity": {
-    "at": "2026-12-15T19:24:26.151360+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": null,
-    "result": "waived",
+    "duration": 5.857,
+    "files": {
+      "backend/app/routers/signups.py": "sha256:5293525b0664021a495fc1c649bcc147895e4ce1d1fe16640b251c9bc59df4f4",
+      "backend/app/schemas/signups.py": "sha256:30b01b6b42aed9696735537e25eb3b7a4ca888334944c94c8c2b87c3efcdf89f",
+      "backend/tests/unit/routers/test_signups_router.py": "sha256:9eb90ff62c3bcee4a71f88ed9e1ab562cd93b3657076f81b3161f4ea056a72d2",
+      "frontend/src/components/signup/DailySignupView.jsx": "sha256:0dd33f466f359312eee3c19ff0ca408953226755a7303522778b7766d690ae07",
+      "frontend/src/components/signup/__tests__/DailySignupView.test.jsx": "sha256:9d6fccf6dcb96773da62168e25a220db591b3ac69e255df2326a7c4f199ace29"
+    },
+    "fingerprint": "sha256:329f05b2768cad86dd38c851a6a349b2591528193a4b306b610d545b0aec087f",
+    "result": "pass",
     "tier": "cheap",
-    "waiver": {
-      "reason": "Signup identity path untouched by this read-only leaderboard diff",
-      "until": "2026-12-17T19:24:26.151360+00:00"
-    }
+    "waiver": null
   },
   "signups-create-persists": {
-    "at": "2026-12-10T21:06:56.328629+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": "sha256:aed54f53c20311a898ce02d192895948b394b9f0a0a2ef2376f74a68415c6dd6",
+    "duration": 2.773,
+    "files": {
+      "backend/app/routers/signups.py": "sha256:5293525b0664021a495fc1c649bcc147895e4ce1d1fe16640b251c9bc59df4f4"
+    },
+    "fingerprint": "sha256:9f049076ddc1b2757abb7302cd56bc32d1d267537a110bd10117b99ba4d140d2",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
@@ -653,56 +745,64 @@
     "waiver": null
   },
   "stale-local-heals-from-server": {
-    "at": "2026-12-15T19:24:26.009131+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": null,
-    "result": "waived",
+    "duration": 1.171,
+    "files": {
+      "frontend/src/services/syncManager.jsx": "sha256:51d4b5395abe0b748fe423f5fa69db440a09c27788ef18b36f4c1258fe29e052"
+    },
+    "fingerprint": "sha256:a5c5236b5c5fdec2a70757ef2bb1aa370eca717d0fa432392ab326f020e14db1",
+    "result": "pass",
     "tier": "cheap",
-    "waiver": {
-      "reason": "Scorecard local/server sync untouched by this diff",
-      "until": "2026-12-17T19:24:26.009131+00:00"
-    }
+    "waiver": null
   },
   "statistics-computed": {
-    "at": "2026-12-15T19:23:58.807818+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 4.782,
+    "files": {
+      "backend/app/services/statistics_service.py": "sha256:dfc2fea0b501660a6215d9cc49c4f59d573738bb64aef358d819485df901f424"
+    },
     "fingerprint": "sha256:a251c7b12288c9a30ff5b5b5fb221150923de05178b6a4bd7ea65f84d95a3faf",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "sunday-game-pairings-seeded": {
-    "at": "2026-09-02T16:16:54.165694+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.101,
+    "files": {
+      "backend/app/services/sunday_game_service.py": "sha256:00dc3cb51dcad8c5cb20d1907572631c4c5043141d53959c87bd0ccbb99c51fd"
+    },
     "fingerprint": "sha256:5b879a51cd7c95825a9daeccaa23c504c16321e42c7bdb39eb2fcfc5e41393a4",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "swallowed-outages-are-captured": {
-    "at": "2026-12-15T19:24:25.939427+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": null,
-    "result": "waived",
+    "duration": 1.379,
+    "files": {
+      "backend/app/services/foretees_service.py": "sha256:e9f66c7330996f30b6e9643436bb1d77ebd562dd5eb132bdb70f4f8adf2ddef0",
+      "backend/app/services/ghin_service.py": "sha256:72ce662da73930932e8694c8b19b97f10ef0ad428c11e0830b618811e0d3c79b",
+      "backend/app/services/providers/resend_provider.py": "sha256:fc168e72400db5d943387de48715bc1a4effa43546cd1c163548c8297f54249f",
+      "backend/app/services/spreadsheet_sync_service.py": "sha256:9e5a90474cff87df55e3f380390b4bfa4e1fca1e0847e4857071f36d81af2880"
+    },
+    "fingerprint": "sha256:6c82d24783f01758c1bf0a5fbea813f5edb68801e61ce87c9657017f997129ce",
+    "result": "pass",
     "tier": "cheap",
-    "waiver": {
-      "reason": "Outage-reporting paths untouched by this diff",
-      "until": "2026-12-17T19:24:25.939427+00:00"
-    }
+    "waiver": null
   },
   "team-formation-partitions-roster": {
-    "at": "2026-12-10T21:06:58.001212+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 3.319,
+    "files": {
+      "backend/app/routers/team_formation.py": "sha256:ae3408434815b00a7226766aec590a11bb0bb1dc7083e6a4d8db4979a556ba50",
+      "backend/app/services/team_formation_service.py": "sha256:867ef52e8e16c268cc60821f02da4b315cc643ad7118084b9d234a6c20efccfb"
+    },
     "fingerprint": "sha256:ee8b120a2ae45fbaa7f6b4aabdc486f101271fb01f3ed67dad0d34ba0d4005f5",
     "result": "pass",
     "tier": "cheap",
@@ -719,20 +819,24 @@
     "waiver": null
   },
   "tee-sheet-contract": {
-    "at": "2026-11-01T17:02:08.332910+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.502,
+    "files": {
+      "backend/app/routers/tee_sheet.py": "sha256:a2fd7ce91c0a367e07a17c48517278d958dab0de781a9c01608973d653ffef15"
+    },
     "fingerprint": "sha256:a120b5f9cc0119ffa8fb16170c6d1c23aaabfdc11ea9d5af991e358bf700b293",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "unified-data-aggregation": {
-    "at": "2026-12-15T19:23:55.451326+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
+    "duration": 1.456,
+    "files": {
+      "backend/app/services/unified_data_service.py": "sha256:a975d6979819e7012b3c7493c42efca6d7b41f2f21b37238c739e0565d849da8"
+    },
     "fingerprint": "sha256:42f121c1f52c4c23b58350f6533ec4e2deaf33d2e20e446c554cbf0a67f2cf7b",
     "result": "pass",
     "tier": "cheap",
@@ -749,21 +853,29 @@
     "waiver": null
   },
   "welcome-email-sent": {
-    "at": "2026-12-10T21:07:11.608022+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": "sha256:fbf496d18df4c442757f35c1dfd26a87e90f2042014c36cbc41537e85e6a7860",
+    "duration": 2.061,
+    "files": {
+      "backend/app/services/auth_service.py": "sha256:b9cb0a350176fc3a2cb4ba468e2a64d840fb31b5d32b4ab37256035841901b78",
+      "backend/app/services/email_service.py": "sha256:7be8afa6236231963b576b5e28abfaa7d57da3cdadd994947eafccfa0b027ea7"
+    },
+    "fingerprint": "sha256:ad5e90105c943e2556df8c730636b3e7df6a150add61fa5534fb892a896af22b",
     "result": "pass",
     "tier": "cheap",
     "waiver": null
   },
   "wgp-scoring-rules": {
-    "at": "2026-11-10T20:31:56.355117+00:00",
+    "at": "2026-12-31T18:52:02.762190+00:00",
     "detail": null,
-    "duration": null,
-    "files": null,
-    "fingerprint": "sha256:80513a702cb9db57af382123573e5e82dfb420f6e91597b10704e65c79a14c85",
+    "duration": 1.141,
+    "files": {
+      "backend/app/engine/betting_actions.py": "sha256:0d73e20b2c2e001f061fc25ce5ba79bcb2c94dbace619e8152d9f4d8265affc5",
+      "backend/app/engine/partnership.py": "sha256:c4538d8fccd704c781ea94adf4d16f46961b99110e0126c48399bbecb7907c2e",
+      "backend/app/engine/scoring.py": "sha256:fe4f5e43e3b5bcf0eaa90616993bf0760dc9d9eafedf17e53752974bac269212",
+      "backend/app/wolf_goat_pig.py": "sha256:ec532f3ce3ba9ef16253d3ad2d94cdf2fe0f5a8aa5f1913fe63a2e96c8706a0f"
+    },
+    "fingerprint": "sha256:6938e87afd3b5ed100e46d5f3350f1a21ddc48f4c7132e169b39d4ee8547092e",
     "result": "pass",
     "tier": "cheap",
     "waiver": null

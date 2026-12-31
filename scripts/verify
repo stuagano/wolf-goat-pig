@@ -1,0 +1,242 @@
+#!/usr/bin/env bash
+# Production-quality verify gate for agent-written PRs.
+# Mirrors CI (frontend + backend), re-proves cheap capabilities, then boots the
+# app and runs a short Playwright read-after-write flow.
+# Writes a pass/fail report tied to HEAD under .ctk/verify-reports/<sha>.{json,md}
+#
+# Usage:
+#   ./scripts/verify
+#   ./scripts/verify --skip-e2e
+#   ./scripts/verify --e2e-only
+#   ./scripts/verify --skip-caps
+#   make verify
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+SKIP_E2E=0
+E2E_ONLY=0
+SKIP_CAPS=0
+for arg in "$@"; do
+  case "$arg" in
+    --skip-e2e) SKIP_E2E=1 ;;
+    --e2e-only) E2E_ONLY=1 ;;
+    --skip-caps) SKIP_CAPS=1 ;;
+    -h|--help)
+      sed -n '2,14p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "unknown arg: $arg" >&2
+      exit 2
+      ;;
+  esac
+done
+
+SHA="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+BRANCH="$(git branch --show-current 2>/dev/null || echo unknown)"
+REPORT_DIR="${VERIFY_REPORT_DIR:-$ROOT/.ctk/verify-reports}"
+mkdir -p "$REPORT_DIR"
+REPORT_JSON="$REPORT_DIR/${SHA}.json"
+REPORT_MD="$REPORT_DIR/${SHA}.md"
+STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+STEPS_FILE="$(mktemp)"
+echo '[]' > "$STEPS_FILE"
+trap 'rm -f "$STEPS_FILE"' EXIT
+
+record_step() {
+  python3 - "$STEPS_FILE" "$1" "$2" "${3:-}" <<'PY'
+import json, sys
+from pathlib import Path
+path, name, status, detail = sys.argv[1:5]
+steps = json.loads(Path(path).read_text() or "[]")
+steps.append({"name": name, "status": status, "detail": detail})
+Path(path).write_text(json.dumps(steps))
+PY
+}
+
+write_report() {
+  local overall="$1"
+  local finished
+  finished="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  VERIFY_STEPS_JSON="$(cat "$STEPS_FILE")"
+  export VERIFY_STEPS_JSON
+  python3 - "$REPORT_JSON" "$REPORT_MD" "$SHA" "$BRANCH" "$STARTED_AT" "$finished" "$overall" <<'PY'
+import json, os, sys
+from pathlib import Path
+report_json, report_md, sha, branch, started, finished, overall = sys.argv[1:8]
+steps = json.loads(os.environ.get("VERIFY_STEPS_JSON", "[]"))
+payload = {
+    "sha": sha,
+    "branch": branch,
+    "started_at": started,
+    "finished_at": finished,
+    "overall": overall,
+    "steps": steps,
+}
+Path(report_json).write_text(json.dumps(payload, indent=2) + "\n")
+lines = [
+    f"# Verify report — `{sha[:12]}`",
+    "",
+    f"- branch: `{branch}`",
+    f"- started: {started}",
+    f"- finished: {finished}",
+    f"- overall: **{overall}**",
+    "",
+    "| Step | Status |",
+    "|---|---|",
+]
+for s in steps:
+    lines.append(f"| {s['name']} | {s['status']} |")
+    if s.get("detail") and s["status"] != "pass":
+        lines.append(f"| ↳ | `{s['detail'][:200]}` |")
+Path(report_md).write_text("\n".join(lines) + "\n")
+print(f"Wrote {report_json}")
+print(f"Wrote {report_md}")
+PY
+}
+
+fail_step() {
+  local name="$1" rc="$2" log="$3"
+  local tail
+  tail="$(tail -n 40 "$log" | tr '\n' ' ' | cut -c1-800)"
+  record_step "$name" "fail" "$tail"
+  write_report "fail"
+  echo ""
+  echo "✗ FAILED: $name (exit $rc)"
+  echo "Report: $REPORT_JSON"
+  exit "$rc"
+}
+
+run_step() {
+  local name="$1"
+  shift
+  echo ""
+  echo "════════════════════════════════════════════════════════════"
+  echo "▸ $name"
+  echo "════════════════════════════════════════════════════════════"
+  local log
+  log="$(mktemp)"
+  set +e
+  "$@" > >(tee "$log") 2>&1
+  local rc=$?
+  set -e
+  if [ "$rc" -ne 0 ]; then
+    fail_step "$name" "$rc" "$log"
+  fi
+  record_step "$name" "pass" ""
+  rm -f "$log"
+}
+
+have_postgres() {
+  python3 - <<'PY'
+import os, socket, sys
+host = os.environ.get("VERIFY_PG_HOST", "127.0.0.1")
+port = int(os.environ.get("VERIFY_PG_PORT", "5432"))
+try:
+    with socket.create_connection((host, port), timeout=1):
+        sys.exit(0)
+except OSError:
+    sys.exit(1)
+PY
+}
+
+resolve_backend_python() {
+  if [ -x "$ROOT/backend/venv/bin/python" ]; then
+    echo "$ROOT/backend/venv/bin/python"
+  elif [ -x "$ROOT/backend/.venv/bin/python" ]; then
+    echo "$ROOT/backend/.venv/bin/python"
+  else
+    echo "python3"
+  fi
+}
+
+BACKEND_PY="$(resolve_backend_python)"
+export PYTHONPATH="$ROOT/.ctk${PYTHONPATH:+:$PYTHONPATH}"
+
+echo "verify — sha=$SHA branch=$BRANCH"
+echo "backend python: $BACKEND_PY"
+echo "report → $REPORT_JSON"
+
+if [ "$E2E_ONLY" -eq 0 ]; then
+  run_step "frontend.lockfile" bash -lc "cd '$ROOT/frontend' && npm run check:lockfile"
+  run_step "frontend.typecheck" bash -lc "cd '$ROOT/frontend' && npm run typecheck"
+  run_step "frontend.vitest" bash -lc "cd '$ROOT/frontend' && npx vitest run"
+  run_step "frontend.build" bash -lc "
+    cd '$ROOT/frontend'
+    # Bake the same local/dev Auth0 placeholders the e2e suite uses so the
+    # static build can boot without a production Auth0 tenant.
+    export VITE_API_URL=\"\${VITE_API_URL:-http://127.0.0.1:8333}\"
+    export VITE_USE_MOCK_AUTH=\"\${VITE_USE_MOCK_AUTH:-true}\"
+    export VITE_AUTH0_DOMAIN=\"\${VITE_AUTH0_DOMAIN:-test.auth0.com}\"
+    export VITE_AUTH0_CLIENT_ID=\"\${VITE_AUTH0_CLIENT_ID:-test-e2e-client-id}\"
+    npm run build
+  "
+
+  run_step "backend.ruff" bash -lc "
+    cd '$ROOT/backend'
+    if ! command -v ruff >/dev/null 2>&1; then '$BACKEND_PY' -m pip install -q 'ruff==0.15.18'; fi
+    ruff check app/ tests/
+    ruff format --check app/ tests/
+  "
+  run_step "backend.openapi" bash -lc "cd '$ROOT/backend' && '$BACKEND_PY' scripts/export_openapi.py --check"
+
+  if have_postgres; then
+    run_step "backend.pytest" bash -lc "
+      cd '$ROOT/backend'
+      export DATABASE_URL='${DATABASE_URL:-postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/round_identity_test}'
+      export SCORE_SAVE_REQUIRE_POSTGRES=1
+      export SCORE_SAVE_TEST_DATABASE_URL=\"\${SCORE_SAVE_TEST_DATABASE_URL:-\$DATABASE_URL}\"
+      export ROUND_IDENTITY_TEST_DATABASE_URL=\"\${ROUND_IDENTITY_TEST_DATABASE_URL:-\$DATABASE_URL}\"
+      # Match backend-ci disposable migration URLs when the caller did not set them.
+      export ROUND_MIGRATION_PG15_URL=\"\${ROUND_MIGRATION_PG15_URL:-\$DATABASE_URL}\"
+      export ROUND_MIGRATION_PG17_URL=\"\${ROUND_MIGRATION_PG17_URL:-\${ROUND_MIGRATION_PG15_URL}}\"
+      export SECRET_KEY='${SECRET_KEY:-test-secret-key-for-verify}'
+      export ENVIRONMENT=test
+      export RUN_INPROCESS_SCHEDULERS=false
+      '$BACKEND_PY' -m pytest tests/ --ignore=tests/manual --ignore=tests/_diagnostic -q
+    "
+  else
+    echo "(Postgres not listening on 127.0.0.1:5432 — skipping Postgres-gated modules/params)"
+    run_step "backend.pytest" bash -lc "
+      cd '$ROOT/backend'
+      # Ensure PG-only fixtures skip instead of pytest.fail when env leaks in.
+      unset DATABASE_URL SCORE_SAVE_TEST_DATABASE_URL ROUND_IDENTITY_TEST_DATABASE_URL
+      unset ROUND_MIGRATION_PG15_URL ROUND_MIGRATION_PG17_URL
+      export SCORE_SAVE_REQUIRE_POSTGRES=0
+      export SECRET_KEY='${SECRET_KEY:-test-secret-key-for-verify}'
+      export ENVIRONMENT=test
+      export RUN_INPROCESS_SCHEDULERS=false
+      # Deselect postgresql / ROUND_MIGRATION parametrizations that call pytest.fail
+      # when disposable DBs are missing (sqlite variants still run).
+      '$BACKEND_PY' -m pytest tests/ --ignore=tests/manual --ignore=tests/_diagnostic \
+        --ignore=tests/unit/test_score_save_postgres.py \
+        --ignore=tests/unit/services/test_round_migration_postgres.py \
+        -k 'not postgresql and not ROUND_MIGRATION_PG' -q
+    "
+  fi
+
+  if [ "$SKIP_CAPS" -eq 0 ]; then
+    run_step "caps.verify-cheap" bash -lc "
+      cd '$ROOT'
+      export PYTHONPATH='$ROOT/.ctk'
+      '$BACKEND_PY' '$ROOT/scripts/verify-caps-cheap.py'
+    "
+    run_step "caps.status-check" bash -lc "
+      cd '$ROOT'
+      export PYTHONPATH='$ROOT/.ctk'
+      # Live caps are enforced in the workflow's live job, not the local sandbox.
+      CAPS_STATUS_SKIP_LIVE=1 '$BACKEND_PY' -m caps status --check
+    "
+  fi
+fi
+
+if [ "$SKIP_E2E" -eq 0 ]; then
+  run_step "e2e.read-after-write" bash -lc "'$ROOT/scripts/verify-e2e'"
+fi
+
+write_report "pass"
+echo ""
+echo "✓ verify passed for $SHA"
+echo "Report: $REPORT_JSON"

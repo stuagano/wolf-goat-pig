@@ -244,9 +244,11 @@ def test_cancelled_at_migration_is_idempotent():
         for line in MIGRATION.read_text().splitlines()
         if line.strip() and not line.strip().startswith("--")
     ]
+    created_schema = False
     try:
         with engine.begin() as conn:
             conn.execute(text(f'CREATE SCHEMA "{schema}"'))
+            created_schema = True
             conn.execute(text(f'SET search_path TO "{schema}"'))
             conn.execute(text("CREATE TABLE daily_signups (id INTEGER PRIMARY KEY, status VARCHAR)"))
             for _ in range(2):
@@ -268,6 +270,11 @@ def test_cancelled_at_migration_is_idempotent():
             pytest.skip(f"PostgreSQL is not available for the migration check: {exc}")
         raise
     finally:
-        with engine.begin() as conn:
-            conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+        # Don't mask a skip/connection-refused with a second connect failure.
+        if created_schema:
+            try:
+                with engine.begin() as conn:
+                    conn.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+            except Exception:
+                pass
         engine.dispose()

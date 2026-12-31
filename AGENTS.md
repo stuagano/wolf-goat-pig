@@ -30,13 +30,21 @@ cd frontend && npm run typecheck
 
 ## Definition of done — REQUIRED before every push
 
-Pushing to main auto-deploys to GCP when `GCP_AUTO_DEPLOY=true`. The local gate must mirror CI
-**exactly** — a subset is not a gate. Run ALL of these and check real exit
-codes (don't pipe away failures):
+Pushing to main auto-deploys to GCP when `GCP_AUTO_DEPLOY=true`. Prefer the
+unified gate (mirrors the `verify` workflow + re-proves cheap capabilities +
+Playwright read-after-write):
+
+```bash
+./scripts/verify          # or: make verify
+```
+
+If you need the split form, the local gate must mirror CI **exactly** — a subset
+is not a gate. Run ALL of these and check real exit codes (don't pipe away
+failures):
 
 ```bash
 # Frontend changes (mirrors .github/workflows/frontend-ci.yml):
-cd frontend && npm run typecheck && npx vitest run && npm run build
+cd frontend && npm run check:lockfile && npm run typecheck && npx vitest run && npm run build
 # ⚠️ typecheck is NOT optional — esbuild/vite tolerate syntax tsc rejects,
 #    so "build passed" alone has shipped broken code before.
 

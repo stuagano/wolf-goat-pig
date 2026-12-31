@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Boot backend + built frontend, run the short Playwright read-after-write flow.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+BACKEND_PORT="${VERIFY_BACKEND_PORT:-8333}"
+FRONTEND_PORT="${VERIFY_FRONTEND_PORT:-4173}"
+API_BASE="http://127.0.0.1:${BACKEND_PORT}"
+WEB_BASE="http://127.0.0.1:${FRONTEND_PORT}"
+
+if [ ! -d "$ROOT/frontend/build" ] && [ ! -d "$ROOT/frontend/dist" ]; then
+  echo "No frontend build found — running npm run build first"
+  (cd "$ROOT/frontend" && npm run build)
+fi
+
+DIST="$ROOT/frontend/build"
+if [ ! -d "$DIST" ]; then
+  DIST="$ROOT/frontend/dist"
+fi
+if [ ! -d "$DIST" ]; then
+  echo "frontend build output missing" >&2
+  exit 1
+fi
+
+resolve_backend_python() {
+  if [ -x "$ROOT/backend/venv/bin/python" ]; then
+    echo "$ROOT/backend/venv/bin/python"
+  elif [ -x "$ROOT/backend/.venv/bin/python" ]; then
+    echo "$ROOT/backend/.venv/bin/python"
+  else
+    echo "python3"
+  fi
+}
+BACKEND_PY="$(resolve_backend_python)"
+
+PIDS=()
+cleanup() {
+  local pid
+  for pid in "${PIDS[@]:-}"; do
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  done
+}
+trap cleanup EXIT
+
+wait_http() {
+  local url="$1" name="$2" tries="${3:-90}"
+  local i
+  for i in $(seq 1 "$tries"); do
+    if curl -sf -o /dev/null "$url"; then
+      echo "$name ready: $url"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "$name failed to become ready: $url" >&2
+  return 1
+}
+
+LOG_DIR="$(mktemp -d)"
+echo "Starting backend on :$BACKEND_PORT (log $LOG_DIR/backend.log)"
+(
+  cd "$ROOT/backend"
+  ENVIRONMENT=development \
+  RUN_INPROCESS_SCHEDULERS=false \
+  "$BACKEND_PY" -m uvicorn app.main:app --host 127.0.0.1 --port "$BACKEND_PORT"
+) >"$LOG_DIR/backend.log" 2>&1 &
+PIDS+=($!)
+
+echo "Starting static frontend on :$FRONTEND_PORT from $DIST"
+(
+  cd "$DIST"
+  # stdlib server — no npx/serve binary noise, works offline once Python exists
+  python3 -m http.server "$FRONTEND_PORT" --bind 127.0.0.1
+) >"$LOG_DIR/frontend.log" 2>&1 &
+PIDS+=($!)
+
+wait_http "$API_BASE/ready" "backend" 90
+wait_http "$WEB_BASE/" "frontend" 60
+
+E2E_DIR="$ROOT/frontend/tests/e2e"
+if [ ! -d "$E2E_DIR/node_modules/@playwright/test" ]; then
+  (cd "$E2E_DIR" && npm ci --no-audit)
+fi
+if ! npx --yes --prefix "$E2E_DIR" playwright --version >/dev/null 2>&1; then
+  (cd "$E2E_DIR" && npx playwright install chromium)
+fi
+# Ensure chromium is present
+(cd "$E2E_DIR" && npx playwright install chromium >/dev/null)
+
+export VERIFY_API_BASE="$API_BASE"
+export VERIFY_WEB_BASE="$WEB_BASE"
+cd "$E2E_DIR"
+npx playwright test --config playwright.verify.config.js tests/verify-read-after-write.spec.js
