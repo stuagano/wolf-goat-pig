@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Boot backend + built frontend, run the short Playwright read-after-write flow.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+BACKEND_PORT="${VERIFY_BACKEND_PORT:-8333}"
+FRONTEND_PORT="${VERIFY_FRONTEND_PORT:-4173}"
+API_BASE="http://127.0.0.1:${BACKEND_PORT}"
+WEB_BASE="http://127.0.0.1:${FRONTEND_PORT}"
+
+port_in_use() {
+  python3 - "$1" <<'PY'
+import socket, sys
+port = int(sys.argv[1])
+s = socket.socket()
+s.settimeout(0.5)
+try:
+    s.connect(("127.0.0.1", port))
+except OSError:
+    sys.exit(1)
+else:
+    sys.exit(0)
+finally:
+    s.close()
+PY
+}
+
+if port_in_use "$BACKEND_PORT"; then
+  echo "backend port ${BACKEND_PORT} is already in use" >&2
+  exit 1
+fi
+if port_in_use "$FRONTEND_PORT"; then
+  echo "frontend port ${FRONTEND_PORT} is already in use" >&2
+  exit 1
+fi
+
+build_frontend() {
+  (
+    cd "$ROOT/frontend"
+    export VITE_API_URL="${VITE_API_URL:-http://127.0.0.1:${BACKEND_PORT}}"
+    export VITE_USE_MOCK_AUTH="${VITE_USE_MOCK_AUTH:-true}"
+    export VITE_AUTH0_DOMAIN="${VITE_AUTH0_DOMAIN:-test.auth0.com}"
+    export VITE_AUTH0_CLIENT_ID="${VITE_AUTH0_CLIENT_ID:-test-e2e-client-id}"
+    npm run build
+  )
+}
+
+DIST="$ROOT/frontend/build"
+if [ ! -d "$DIST" ]; then
+  DIST="$ROOT/frontend/dist"
+fi
+# Always rebuild when invoked directly / --e2e-only so a stale build cannot pass.
+if [ "${VERIFY_E2E_REUSE_BUILD:-0}" != "1" ] || [ ! -d "$DIST" ]; then
+  echo "Building frontend for verify e2e"
+  build_frontend
+  DIST="$ROOT/frontend/build"
+  if [ ! -d "$DIST" ]; then
+    DIST="$ROOT/frontend/dist"
+  fi
+fi
+if [ ! -d "$DIST" ]; then
+  echo "frontend build output missing" >&2
+  exit 1
+fi
+
+resolve_backend_python() {
+  if [ -x "$ROOT/backend/venv/bin/python" ]; then
+    echo "$ROOT/backend/venv/bin/python"
+  elif [ -x "$ROOT/backend/.venv/bin/python" ]; then
+    echo "$ROOT/backend/.venv/bin/python"
+  else
+    echo "python3"
+  fi
+}
+BACKEND_PY="$(resolve_backend_python)"
+
+PIDS=()
+DB_FILE="$(mktemp -u /tmp/wgp-verify-e2e-XXXXXX.db)"
+cleanup() {
+  local pid
+  for pid in "${PIDS[@]:-}"; do
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  done
+  rm -f "$DB_FILE"
+}
+trap cleanup EXIT
+
+wait_http() {
+  local url="$1" name="$2" pid="$3" tries="${4:-90}"
+  local i
+  for i in $(seq 1 "$tries"); do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "$name process exited before becoming ready" >&2
+      return 1
+    fi
+    if curl -sf -o /dev/null "$url"; then
+      echo "$name ready: $url"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "$name failed to become ready: $url" >&2
+  return 1
+}
+
+LOG_DIR="$(mktemp -d)"
+echo "Starting backend on :$BACKEND_PORT (log $LOG_DIR/backend.log)"
+(
+  cd "$ROOT/backend"
+  ENVIRONMENT=development \
+  RUN_INPROCESS_SCHEDULERS=false \
+  DATABASE_URL="sqlite:///${DB_FILE}" \
+  "$BACKEND_PY" -m uvicorn app.main:app --host 127.0.0.1 --port "$BACKEND_PORT"
+) >"$LOG_DIR/backend.log" 2>&1 &
+BACKEND_PID=$!
+PIDS+=("$BACKEND_PID")
+
+echo "Starting static frontend on :$FRONTEND_PORT from $DIST"
+(
+  cd "$DIST"
+  python3 -m http.server "$FRONTEND_PORT" --bind 127.0.0.1
+) >"$LOG_DIR/frontend.log" 2>&1 &
+FRONTEND_PID=$!
+PIDS+=("$FRONTEND_PID")
+
+wait_http "$API_BASE/ready" "backend" "$BACKEND_PID" 90
+wait_http "$WEB_BASE/" "frontend" "$FRONTEND_PID" 60
+
+E2E_DIR="$ROOT/frontend/tests/e2e"
+if [ ! -d "$E2E_DIR/node_modules/@playwright/test" ]; then
+  (cd "$E2E_DIR" && npm ci --no-audit)
+fi
+(cd "$E2E_DIR" && npx playwright install chromium >/dev/null)
+
+export VERIFY_API_BASE="$API_BASE"
+export VERIFY_WEB_BASE="$WEB_BASE"
+cd "$E2E_DIR"
+npx playwright test --config playwright.verify.config.js tests/verify-read-after-write.spec.js

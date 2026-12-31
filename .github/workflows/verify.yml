@@ -1,0 +1,233 @@
+name: verify
+
+# Always-on production-quality gate for every PR. No path filters — auto-merge-gate
+# already fails if any check fails, so this becoming red blocks merge without
+# branch-protection changes.
+#
+# Re-executes capability checks (does not trust the committed ledger alone),
+# runs the same CI mirrors as frontend/backend workflows, then boots the app
+# for a short Playwright read-after-write. Live/network caps run in a separate
+# job (CI has egress; sandboxes often don't).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PGCLIENTENCODING: UTF8
+      RUN_INPROCESS_SCHEDULERS: "false"
+      SCORE_SAVE_REQUIRE_POSTGRES: "1"
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/round_identity_test
+      SCORE_SAVE_TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/round_identity_test
+      ROUND_IDENTITY_TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/round_identity_test
+      ROUND_MIGRATION_PG15_URL: postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/round_identity_test
+      ROUND_MIGRATION_PG17_URL: postgresql+psycopg2://postgres:postgres@127.0.0.1:5433/round_identity_test
+      SECRET_KEY: verify-ci-secret
+      ENVIRONMENT: test
+      GITHUB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      GITHUB_HEAD_REF: ${{ github.head_ref || github.ref_name }}
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: round_identity_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+      postgres17:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: round_identity_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5433:5432
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20.x"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci --legacy-peer-deps --no-audit
+
+      - name: Install backend deps
+        run: |
+          cd backend
+          python -m venv venv
+          source venv/bin/activate
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-testing.txt
+          pip install PyYAML
+
+      - name: Install ctk deps
+        run: pip install -r .ctk/requirements.txt
+
+      - name: Install Playwright Chromium (verify e2e)
+        working-directory: frontend/tests/e2e
+        run: |
+          npm ci --no-audit
+          npx playwright install --with-deps chromium
+
+      - name: Print active / expired waivers
+        env:
+          PYTHONPATH: .ctk
+        run: |
+          {
+            echo "## Capability waivers"
+            echo ""
+            python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import sys
+          sys.path.insert(0, ".ctk")
+          from caps.freshness import waiver_active, parse_iso
+          from caps.ledger import load_ledger
+          from caps.gitinfo import current_sha, current_branch
+          now = datetime.now(timezone.utc)
+          ledger = load_ledger(Path(".ctk/ledger.json"))
+          sha = current_sha(Path("."))
+          branch = current_branch(Path("."))
+          print(f"checkout: sha={sha} branch={branch}")
+          print("")
+          active = []
+          stale = []
+          for cid, entry in sorted(ledger.items()):
+              w = entry.waiver
+              if not w:
+                  continue
+              row = f"- `{cid}`: {w.get('reason','(no reason)')} (until {w.get('until')}, sha={w.get('sha')}, branch={w.get('branch')})"
+              if waiver_active(entry, now, Path(".")):
+                  active.append(row)
+              else:
+                  stale.append(row)
+          print("### Active (PR-scoped)")
+          print("\n".join(active) if active else "_none_")
+          print("")
+          print("### Present but not valid for this checkout")
+          print("\n".join(stale) if stale else "_none_")
+          PY
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run ./scripts/verify
+        env:
+          VITE_API_URL: http://127.0.0.1:8333
+          VITE_USE_MOCK_AUTH: "true"
+          VITE_AUTH0_DOMAIN: test.auth0.com
+          VITE_AUTH0_CLIENT_ID: test-e2e-client-id
+        run: |
+          chmod +x scripts/verify scripts/verify-e2e scripts/verify-caps-cheap.py
+          source backend/venv/bin/activate
+          export PYTHONPATH="$PWD/.ctk"
+          ./scripts/verify
+
+      - name: Upload verify report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verify-report
+          path: .ctk/verify-reports/
+          if-no-files-found: warn
+
+  live-caps:
+    name: live-caps
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: []
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install PyYAML
+        run: pip install PyYAML
+      - name: Prove live capabilities
+        env:
+          PYTHONPATH: .ctk
+        run: |
+          python - <<'PY'
+          import sys
+          from datetime import UTC, datetime
+          from pathlib import Path
+          sys.path.insert(0, ".ctk")
+          from caps.cli import cmd_verify
+          from caps.manifest import load_manifest
+          from caps.project import MANIFEST_NAME, find_root
+          root = find_root(Path.cwd())
+          caps = [c for c in load_manifest(root / MANIFEST_NAME) if c.tier == "live"]
+          now = datetime.now(UTC)
+          rc = 0
+          for cap in caps:
+              print(f"— verifying live {cap.id}")
+              r = cmd_verify(root, now, only=cap.id, stale=False)
+              if r != 0:
+                  rc = r
+          sys.exit(rc)
+          PY
+      - name: Enforce live status
+        env:
+          PYTHONPATH: .ctk
+        run: |
+          # Only live caps: temporarily filter via a small wrapper
+          python - <<'PY'
+          import sys
+          from datetime import UTC, datetime
+          from pathlib import Path
+          sys.path.insert(0, ".ctk")
+          from caps.ledger import load_ledger
+          from caps.manifest import load_manifest
+          from caps.project import LEDGER_REL, MANIFEST_NAME, find_root
+          from caps.state import BLOCK_STATES, capability_state
+          root = find_root(Path.cwd())
+          now = datetime.now(UTC)
+          ledger = load_ledger(root / LEDGER_REL)
+          blocking = []
+          for cap in load_manifest(root / MANIFEST_NAME):
+              if cap.tier != "live":
+                  continue
+              st = capability_state(cap, ledger.get(cap.id), root, now)
+              print(f"{cap.id}: {st}")
+              if st in BLOCK_STATES:
+                  blocking.append(cap.id)
+          if blocking:
+              print("live caps not proven:", ", ".join(blocking), file=sys.stderr)
+              sys.exit(1)
+          PY
