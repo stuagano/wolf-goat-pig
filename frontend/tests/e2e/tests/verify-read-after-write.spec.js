@@ -49,7 +49,13 @@ test.describe('verify read-after-write', () => {
     expect(Array.isArray(history), `no hole_history in ${JSON.stringify(state).slice(0, 400)}`).toBeTruthy();
     const hole1 = history.find((h) => (h.hole ?? h.hole_number) === 1);
     expect(hole1, `hole 1 missing after write; history=${JSON.stringify(history).slice(0, 400)}`).toBeTruthy();
-    expect(hole1.points_delta || hole1.quarters || hole1).toBeTruthy();
+    const persisted = hole1.points_delta || hole1.quarters;
+    expect(persisted, `hole 1 missing quarters; hole=${JSON.stringify(hole1).slice(0, 400)}`).toBeTruthy();
+    for (const [playerId, expected] of Object.entries(quarters)) {
+      expect(Number(persisted[playerId]), `points_delta[${playerId}]`).toBe(expected);
+    }
+    const currentHole = state?.current_hole ?? state?.state?.current_hole;
+    expect(currentHole, `current_hole missing in ${JSON.stringify(state).slice(0, 400)}`).toBe(2);
 
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -59,7 +65,7 @@ test.describe('verify read-after-write', () => {
     expect(body && body.length).toBeGreaterThan(0);
     expect(body).not.toMatch(/Something went wrong|VITE_AUTH0/i);
     expect(body).toMatch(/wolf|goat|pig|golf|score|play|login|home/i);
-
-    await request.delete(`${API}/games/${gameId}`, { headers: AUTH }).catch(() => {});
+    // Default development identity is not admin, so DELETE is best-effort.
+    // The backend uses a disposable sqlite file created by scripts/verify-e2e.
   });
 });

@@ -217,7 +217,12 @@ def cmd_verify(root: Path, now: datetime, only: str | None, stale: bool = False)
         caps = [cap]
     elif stale:
         # Re-prove exactly the set the Stop-hook gate would block on, in one go.
-        caps = [c for c in caps if capability_state(c, ledger.get(c.id), root, now) in BLOCK_STATES]
+        caps = [
+            c
+            for c in caps
+            if c.tier != "live"
+            and capability_state(c, ledger.get(c.id), root, now) in BLOCK_STATES
+        ]
         if not caps:
             print("nothing stale — all capabilities are proven & fresh (or waived)")
             return 0
@@ -231,17 +236,28 @@ def cmd_verify(root: Path, now: datetime, only: str | None, stale: bool = False)
             print(f"{cap.id}: skipped (waived)")
             continue
         prev = ledger.get(cap.id)
-        result, detail, duration = run_capability(cap, root)
-        fmap = None
+        before_fp = fingerprint(cap, root) if cap.freshness == "code" else None
+        before_fmap = None
         if cap.freshness == "code":
-            fmap = file_fingerprints(cap, root)
-            if len(fmap) > FILE_MAP_LIMIT:
-                fmap = None  # broad glob: keep the ledger lean, skip itemizing
+            before_fmap = file_fingerprints(cap, root)
+            if len(before_fmap) > FILE_MAP_LIMIT:
+                before_fmap = None  # broad glob: keep the ledger lean, skip itemizing
+        result, detail, duration = run_capability(cap, root)
+        after_fp = fingerprint(cap, root) if cap.freshness == "code" else None
+        after_fmap = None
+        if cap.freshness == "code":
+            after_fmap = file_fingerprints(cap, root)
+            if len(after_fmap) > FILE_MAP_LIMIT:
+                after_fmap = None
+        if cap.freshness == "code" and (before_fp != after_fp or before_fmap != after_fmap):
+            result = "fail"
+            detail = ((detail or "") + "\nsource changed while the capability check was running; re-prove").strip()
+        fmap = before_fmap if result == "pass" else after_fmap
         updated[cap.id] = LedgerEntry(
             result=result,
             at=now.isoformat(),
             tier=cap.tier,
-            fingerprint=fingerprint(cap, root) if cap.freshness == "code" else None,
+            fingerprint=before_fp if result == "pass" else after_fp,
             waiver=None,
             detail=detail if result != "pass" else None,
             files=fmap,

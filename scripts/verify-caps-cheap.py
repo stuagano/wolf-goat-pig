@@ -45,15 +45,26 @@ def needs_postgres(cap) -> bool:
     return any(m in target for m in POSTGRES_MARKERS)
 
 
+def _code_proof(cap, root):
+    fmap = None
+    fp = None
+    if cap.freshness == "code":
+        fp = fingerprint(cap, root)
+        fmap = file_fingerprints(cap, root)
+        if len(fmap) > FILE_MAP_LIMIT:
+            fmap = None
+    return fp, fmap
+
+
 def main() -> int:
     root = find_root(ROOT) or ROOT
     caps = [c for c in load_manifest(root / MANIFEST_NAME) if c.tier != "live"]
     now = datetime.now(UTC)
-    ledger = load_ledger(root / LEDGER_REL)
     pg = have_postgres()
     sha = current_sha(root)
     branch = current_branch(root)
     rc = 0
+    updated: dict[str, LedgerEntry] = {}
 
     for cap in caps:
         if needs_postgres(cap) and not pg:
@@ -67,7 +78,7 @@ def main() -> int:
                 waiver["sha"] = sha
             if branch:
                 waiver["branch"] = branch
-            ledger[cap.id] = LedgerEntry(
+            updated[cap.id] = LedgerEntry(
                 result="waived",
                 at=now.isoformat(),
                 tier=cap.tier,
@@ -78,20 +89,23 @@ def main() -> int:
             continue
 
         print(f"— verifying {cap.id}", flush=True)
+        before_fp, before_fmap = _code_proof(cap, root)
         result, detail, duration = run_capability(cap, root)
-        fmap = None
-        if cap.freshness == "code":
-            fmap = file_fingerprints(cap, root)
-            if len(fmap) > FILE_MAP_LIMIT:
-                fmap = None
-        ledger[cap.id] = LedgerEntry(
+        after_fp, after_fmap = _code_proof(cap, root)
+        if cap.freshness == "code" and (before_fp != after_fp or before_fmap != after_fmap):
+            result = "fail"
+            detail = (
+                (detail or "")
+                + "\nsource changed while the capability check was running; re-prove"
+            ).strip()
+        updated[cap.id] = LedgerEntry(
             result=result,
             at=now.isoformat(),
             tier=cap.tier,
-            fingerprint=fingerprint(cap, root) if cap.freshness == "code" else None,
+            fingerprint=before_fp if result == "pass" else after_fp,
             waiver=None,
             detail=detail if result != "pass" else None,
-            files=fmap,
+            files=before_fmap if result == "pass" else after_fmap,
             duration=round(duration, 3),
         )
         print(f"{cap.id}: {result} ({duration:.2f}s)", flush=True)
@@ -100,6 +114,9 @@ def main() -> int:
             if detail:
                 print(detail[-2000:], file=sys.stderr, flush=True)
 
+    # Reload and merge so concurrent live proofs / acks are not clobbered.
+    ledger = load_ledger(root / LEDGER_REL)
+    ledger.update(updated)
     save_ledger(root / LEDGER_REL, ledger)
     return rc
 

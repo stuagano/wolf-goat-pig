@@ -240,7 +240,8 @@ describe('correction save through the real handler and editor', () => {
       submit();
       expect(await screen.findByRole('status')).toHaveTextContent(/pending sync/i);
       act(() => syncManager.clearQueue());
-      expect(screen.getByRole('status')).toHaveTextContent(/not confirmed/i);
+      // Listener-driven status updates can land after the sync call returns.
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/not confirmed/i));
       expect(screen.queryByText(/retry automatically/i)).toBeNull();
       expect(String(strokesInput().value)).toBe('6');
     });

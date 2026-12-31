@@ -24,7 +24,7 @@ This mirrors CI:
 
 1. Frontend: `check:lockfile`, `typecheck`, vitest, production build
 2. Backend: ruff + format check, OpenAPI `--check`, pytest (Postgres when available)
-3. Re-proves every **cheap** capability (`scripts/verify-caps-cheap.py`) — does **not** trust the committed ledger
+3. Re-proves every **cheap** capability (`scripts/verify-caps-cheap.py`) — does **not** trust the committed ledger. If disposable Postgres is missing, `completed-correction-postgres-readback` is PR-waived and remains unproven locally; CI re-proves it.
 4. `caps status --check` (live/network caps deferred to CI)
 5. Boots backend + **built** frontend and runs a Playwright read-after-write
 6. Writes `.ctk/verify-reports/<sha>.{json,md}`
@@ -40,7 +40,7 @@ PYTHONPATH=.ctk python3 -m caps doctor --settings .claude/settings.json
 ```
 
 - Prefer re-proving over waiving.
-- Waivers are **PR-scoped** (bound to current branch + SHA), require a real `--reason`, and are printed in the CI job summary.
+- Waivers are **PR-scoped** (current branch **or** SHA must still match), require a real `--reason`, and are printed in the CI job summary. A new commit on the same PR branch keeps the waiver active.
 - Ban reasons like "this diff doesn't touch it" — the tool rejects them.
 - **Live** (network/production) caps are enforced in the `live-caps` CI job / post-deploy smoke, not in the local sandbox Stop hook.
 

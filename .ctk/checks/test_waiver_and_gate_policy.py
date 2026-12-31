@@ -34,6 +34,8 @@ def test_waiver_requires_reason_and_scope():
 
 
 def test_waiver_active_matches_env(monkeypatch, tmp_path):
+    for key in ("GITHUB_SHA", "GITHUB_HEAD_REF", "GITHUB_REF_NAME", "VERIFY_SHA", "VERIFY_BRANCH"):
+        monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("CAPS_WAIVER_SHA", "abc123")
     monkeypatch.setenv("CAPS_WAIVER_BRANCH", "cursor/agent-verify-gate-a8c7")
     until = (datetime.now(UTC) + timedelta(hours=1)).isoformat()

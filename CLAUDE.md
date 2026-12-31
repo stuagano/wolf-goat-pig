@@ -38,9 +38,11 @@ Playwright read-after-write):
 ./scripts/verify          # or: make verify
 ```
 
-If you need the split form, the local gate must mirror CI **exactly** — a subset
-is not a gate. Run ALL of these and check real exit codes (don't pipe away
-failures):
+Prefer `./scripts/verify` over the split form. The split commands below do **not**
+re-prove capabilities, run `caps status --check`, or execute the Playwright
+read-after-write; they are only a fallback when you also run those extra steps.
+The local gate must mirror CI **exactly** — a subset is not a gate. Run ALL of
+these and check real exit codes (don't pipe away failures):
 
 ```bash
 # Frontend changes (mirrors .github/workflows/frontend-ci.yml):

@@ -171,13 +171,13 @@
     "waiver": null
   },
   "correction-save-feedback": {
-    "at": "2026-12-31T18:52:02.762190+00:00",
+    "at": "2026-12-31T19:21:59.922906+00:00",
     "detail": null,
-    "duration": 4.292,
+    "duration": 4.823,
     "files": {
       "frontend/src/components/game/EditHoleModal.jsx": "sha256:16cc344d88cf95d9ea99e03e0cc6243f04b09f45e7b240cf4fa5831fde1abc2d",
       "frontend/src/components/game/Scorecard.jsx": "sha256:f19869f56a287364a9a4707e4e044933d251afd7072b219bf2220f02e80a3d1a",
-      "frontend/src/components/game/__tests__/EditHoleModal.save.test.jsx": "sha256:324c7aca033e6ff032757d698a2305c632d3ffe233a33ebe7f0bab3c9e9a07aa",
+      "frontend/src/components/game/__tests__/EditHoleModal.save.test.jsx": "sha256:d610ef75086313748508622766e556a3d3014edf77fa9e622456c77056be7a37",
       "frontend/src/hooks/__tests__/useGameData.test.js": "sha256:f6df8d2f22b35413f7a7b9ed2340248a373cb6b928614ffed98773896e0048ae",
       "frontend/src/hooks/useCorrectionSyncFeedback.js": "sha256:08a0b2a0aad8fb3c3fc939023cf48d4c4d5f9c2bf1640c204598ba0affa0d714",
       "frontend/src/hooks/useGameData.js": "sha256:0d790e0d2b3bbe0ec770a99bd46dac4f62936b579642d90e03ffa0523e83ecdd",
@@ -187,7 +187,7 @@
       "frontend/src/services/__tests__/syncManager.correlation.test.js": "sha256:61e871df53610537dd24c8fe6b6c1c75df67d452af53a50f11ac917bcc90bc11",
       "frontend/src/services/syncManager.jsx": "sha256:51d4b5395abe0b748fe423f5fa69db440a09c27788ef18b36f4c1258fe29e052"
     },
-    "fingerprint": "sha256:d9af513e584686e3fa9c0c355c227fc1d978635caab0e5188b8b59c3f55c635c",
+    "fingerprint": "sha256:215eb6ba315f5e6ed4fa44473fec13d9575bbb73f037cb94b47983fd1d388a6b",
     "result": "pass",
     "tier": "cheap",
     "waiver": null

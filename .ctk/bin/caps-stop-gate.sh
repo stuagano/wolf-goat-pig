@@ -72,20 +72,60 @@ run_gate() {
   printf '%s' "$input" | PYTHONPATH="$KIT${PYTHONPATH:+:$PYTHONPATH}" "$@" -m caps gate
 }
 
+# Fail closed: empty/non-JSON stdout would otherwise let the Stop hook allow.
+forward_or_block() {
+  local out="$1" rc="$2" context="$3"
+  if printf '%s' "$out" | grep -q '"decision"[[:space:]]*:[[:space:]]*"block"'; then
+    printf '%s\n' "$out"
+    return 0
+  fi
+  if [ "$rc" -eq 0 ] && [ -n "$out" ]; then
+    printf '%s\n' "$out"
+    return 0
+  fi
+  if [ "$rc" -eq 0 ] && [ -z "$out" ]; then
+    # Allow decisions are empty stdout by design.
+    return 0
+  fi
+  emit_block "caps Stop gate failed (${context}, exit ${rc}). Fix Python/PyYAML or the gate, then retry."
+}
+
 if [ -n "$PYTHON" ]; then
-  run_gate "$PYTHON"
+  gate_out=""
+  set +e
+  gate_out="$(run_gate "$PYTHON")"
+  gate_rc=$?
+  set -e
+  forward_or_block "$gate_out" "$gate_rc" "python=$PYTHON"
   exit 0
 fi
 
-# uv can inject PyYAML without a persistent venv.
+# uv can inject PyYAML without a persistent venv. Bound the call under the
+# 30s hook timeout so a cold download still emits a visible block.
 if command -v uv >/dev/null 2>&1; then
-  if printf '%s' "$input" | PYTHONPATH="$KIT${PYTHONPATH:+:$PYTHONPATH}" \
-      uv run --with pyyaml --python python3 -m caps gate; then
-    exit 0
-  fi
-  # uv could not start the gate (missing deps / uv failure). Block visibly —
-  # do not silently allow the turn.
-  emit_block "caps Stop gate cannot run via uv (exit nonzero). Install PyYAML in backend/venv or fix uv, then retry."
+  uv_out_file="$(mktemp)"
+  (
+    printf '%s' "$input" | PYTHONPATH="$KIT${PYTHONPATH:+:$PYTHONPATH}" \
+      uv run --with pyyaml --python python3 -m caps gate
+  ) >"$uv_out_file" 2>/dev/null &
+  uv_pid=$!
+  uv_deadline=$((SECONDS + 20))
+  uv_rc=0
+  while kill -0 "$uv_pid" 2>/dev/null; do
+    if [ "$SECONDS" -ge "$uv_deadline" ]; then
+      kill "$uv_pid" 2>/dev/null || true
+      wait "$uv_pid" 2>/dev/null || true
+      rm -f "$uv_out_file"
+      emit_block "caps Stop gate timed out waiting for uv to install/run PyYAML. Install PyYAML in backend/venv, then retry."
+      exit 0
+    fi
+    sleep 0.2
+  done
+  wait "$uv_pid"
+  uv_rc=$?
+  uv_out="$(cat "$uv_out_file")"
+  rm -f "$uv_out_file"
+  forward_or_block "$uv_out" "$uv_rc" "uv"
   exit 0
 fi
 

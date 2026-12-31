@@ -160,10 +160,11 @@ echo "backend python: $BACKEND_PY"
 echo "report → $REPORT_JSON"
 
 if [ "$E2E_ONLY" -eq 0 ]; then
-  run_step "frontend.lockfile" bash -lc "cd '$ROOT/frontend' && npm run check:lockfile"
-  run_step "frontend.typecheck" bash -lc "cd '$ROOT/frontend' && npm run typecheck"
-  run_step "frontend.vitest" bash -lc "cd '$ROOT/frontend' && npx vitest run"
+  run_step "frontend.lockfile" bash -lc "set -euo pipefail; cd '$ROOT/frontend' && npm run check:lockfile"
+  run_step "frontend.typecheck" bash -lc "set -euo pipefail; cd '$ROOT/frontend' && npm run typecheck"
+  run_step "frontend.vitest" bash -lc "set -euo pipefail; cd '$ROOT/frontend' && npx vitest run"
   run_step "frontend.build" bash -lc "
+    set -euo pipefail
     cd '$ROOT/frontend'
     # Bake the same local/dev Auth0 placeholders the e2e suite uses so the
     # static build can boot without a production Auth0 tenant.
@@ -173,17 +174,21 @@ if [ "$E2E_ONLY" -eq 0 ]; then
     export VITE_AUTH0_CLIENT_ID=\"\${VITE_AUTH0_CLIENT_ID:-test-e2e-client-id}\"
     npm run build
   "
+  # The e2e step may reuse this just-built tree.
+  export VERIFY_E2E_REUSE_BUILD=1
 
   run_step "backend.ruff" bash -lc "
+    set -euo pipefail
     cd '$ROOT/backend'
     if ! command -v ruff >/dev/null 2>&1; then '$BACKEND_PY' -m pip install -q 'ruff==0.15.18'; fi
     ruff check app/ tests/
     ruff format --check app/ tests/
   "
-  run_step "backend.openapi" bash -lc "cd '$ROOT/backend' && '$BACKEND_PY' scripts/export_openapi.py --check"
+  run_step "backend.openapi" bash -lc "set -euo pipefail; cd '$ROOT/backend' && '$BACKEND_PY' scripts/export_openapi.py --check"
 
   if have_postgres; then
     run_step "backend.pytest" bash -lc "
+      set -euo pipefail
       cd '$ROOT/backend'
       export DATABASE_URL='${DATABASE_URL:-postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/round_identity_test}'
       export SCORE_SAVE_REQUIRE_POSTGRES=1
@@ -200,6 +205,7 @@ if [ "$E2E_ONLY" -eq 0 ]; then
   else
     echo "(Postgres not listening on 127.0.0.1:5432 — skipping Postgres-gated modules/params)"
     run_step "backend.pytest" bash -lc "
+      set -euo pipefail
       cd '$ROOT/backend'
       # Ensure PG-only fixtures skip instead of pytest.fail when env leaks in.
       unset DATABASE_URL SCORE_SAVE_TEST_DATABASE_URL ROUND_IDENTITY_TEST_DATABASE_URL
@@ -219,11 +225,13 @@ if [ "$E2E_ONLY" -eq 0 ]; then
 
   if [ "$SKIP_CAPS" -eq 0 ]; then
     run_step "caps.verify-cheap" bash -lc "
+      set -euo pipefail
       cd '$ROOT'
       export PYTHONPATH='$ROOT/.ctk'
       '$BACKEND_PY' '$ROOT/scripts/verify-caps-cheap.py'
     "
     run_step "caps.status-check" bash -lc "
+      set -euo pipefail
       cd '$ROOT'
       export PYTHONPATH='$ROOT/.ctk'
       # Live caps are enforced in the workflow's live job, not the local sandbox.
@@ -233,7 +241,7 @@ if [ "$E2E_ONLY" -eq 0 ]; then
 fi
 
 if [ "$SKIP_E2E" -eq 0 ]; then
-  run_step "e2e.read-after-write" bash -lc "'$ROOT/scripts/verify-e2e'"
+  run_step "e2e.read-after-write" bash -lc "set -euo pipefail; '$ROOT/scripts/verify-e2e'"
 fi
 
 write_report "pass"
